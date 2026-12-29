@@ -1,6 +1,6 @@
 import { CELULA, areaPiso, paredes, type Garagem } from './garagem';
 import type { Retangulo, Vetor } from './geometria';
-import { criarMalha, noMaisProximo, separarRegioes } from './malha';
+import { criarMalha, noMaisProximo, posicaoDoNo, separarRegioes } from './malha';
 import { CORPO, encontrarColisao } from './movimento';
 
 /** Lado para onde a frente do objeto aponta, em sentido horário. */
@@ -12,10 +12,35 @@ export interface Tamanho {
   linhas: number;
 }
 
+export interface Modelo extends Tamanho {
+  nome: string;
+  /**
+   * O que segura quem anda, em pixels a partir do canto da área ocupada. O
+   * resto da área é piso livre, mas nenhum outro objeto pode ficar sobre ela.
+   */
+  solidos: Record<Rotacao, readonly Retangulo[]>;
+  /** Linha do piso que separa quem passa atrás de quem passa na frente, a partir do topo da área. */
+  base: Record<Rotacao, number>;
+}
+
 /** Medidas com a frente, o lado onde a pessoa usa, voltada para o sul. */
 export const CATALOGO = {
-  'kit-basico': { colunas: 3, linhas: 2 },
-} satisfies Record<string, Tamanho>;
+  'kit-basico': {
+    nome: 'Kit de computador básico',
+    colunas: 3,
+    linhas: 2,
+    // Mesa e cadeira, medidas em MESA e ASSENTO de ferramentas/gerar_arte.py. A cadeira
+    // encosta na mesa porque o vão entre as duas é menor do que o corpo.
+    solidos: {
+      sul: [{ x: 0, y: 0, largura: 96, altura: 38 }, { x: 37, y: 38, largura: 22, altura: 19 }],
+      oeste: [{ x: 26, y: 0, largura: 38, altura: 96 }, { x: 6, y: 38, largura: 20, altura: 20 }],
+      norte: [{ x: 0, y: 26, largura: 96, altura: 38 }, { x: 37, y: 6, largura: 22, altura: 20 }],
+      leste: [{ x: 0, y: 0, largura: 38, altura: 96 }, { x: 38, y: 38, largura: 20, altura: 20 }],
+    },
+    // De lado, quem passa ao sul da cadeira fica na frente dela.
+    base: { sul: 38, oeste: 58, norte: 64, leste: 58 },
+  },
+} satisfies Record<string, Modelo>;
 export type TipoObjeto = keyof typeof CATALOGO;
 
 /** `coluna` e `linha` são a célula do canto superior esquerdo da área ocupada. */
@@ -50,7 +75,7 @@ export function celulasDe(o: Objeto): { coluna: number; linha: number }[] {
   }));
 }
 
-/** Área ocupada no piso, em pixels do mundo. É toda sólida. */
+/** Área ocupada no piso, em pixels do mundo. Nenhum outro objeto pode ficar sobre ela. */
 export function retanguloDe(o: Objeto): Retangulo {
   const { colunas, linhas } = tamanhoDe(o);
   return {
@@ -59,6 +84,12 @@ export function retanguloDe(o: Objeto): Retangulo {
     largura: colunas * CELULA,
     altura: linhas * CELULA,
   };
+}
+
+/** As partes do objeto que seguram o personagem, em pixels do mundo. */
+export function solidosDe(o: Objeto): Retangulo[] {
+  const { x, y } = retanguloDe(o);
+  return CATALOGO[o.tipo].solidos[o.rotacao].map((s) => ({ ...s, x: x + s.x, y: y + s.y }));
 }
 
 /** Onde ficam os pés de quem usa o objeto: no meio da célula em frente ao centro dele. */
@@ -99,7 +130,19 @@ function manterCentro(inicio: number, antes: number, depois: number, limite: num
 }
 
 export function obstaculosDe(g: Garagem, objetos: readonly Objeto[]): Retangulo[] {
-  return [...paredes(g), ...objetos.map(retanguloDe)];
+  return [...paredes(g), ...objetos.flatMap(solidosDe)];
+}
+
+/** O piso em que se pode andar, já separado em regiões que não se comunicam. */
+function analisarPiso(g: Garagem, objetos: readonly Objeto[]) {
+  const obstaculos = obstaculosDe(g, objetos);
+  const malha = criarMalha(g, obstaculos);
+  const { doNo, tamanhos } = separarRegioes(malha);
+  const principal = tamanhos.indexOf(Math.max(...tamanhos));
+  /** Diz se o corpo cabe no ponto e dali alcança o resto do piso. */
+  const alcancavel = (p: Vetor): boolean =>
+    !encontrarColisao(p, obstaculos) && doNo[noMaisProximo(malha, p)] === principal;
+  return { obstaculos, malha, doNo, principal, alcancavel };
 }
 
 /**
@@ -108,7 +151,8 @@ export function obstaculosDe(g: Garagem, objetos: readonly Objeto[]): Retangulo[
  *
  * É 'sem-acesso' quando o corpo do personagem não alcança a frente de algum
  * computador, ou quando o piso fica dividido em partes sem passagem entre elas.
- * Só conta como parte o lugar onde o corpo cabe.
+ * Só conta como parte o lugar onde o corpo cabe, fora da área dos objetos: o
+ * canto ao lado de uma cadeira pode ficar fechado.
  */
 export function validarPosicao(objeto: Objeto, objetos: readonly Objeto[], g: Garagem): Validade {
   const piso = areaPiso(g);
@@ -121,11 +165,14 @@ export function validarPosicao(objeto: Objeto, objetos: readonly Objeto[], g: Ga
   if (outros.some((o) => sobrepoe(r, retanguloDe(o)))) return 'ocupado';
 
   const todos = [...outros, objeto];
-  const obstaculos = obstaculosDe(g, todos);
-  // Com o piso todo ligado, basta a frente estar livre para ser alcançável.
-  const ligado = separarRegioes(criarMalha(g, obstaculos)).tamanhos.length === 1;
-  const frentesLivres = todos.every((o) => !encontrarColisao(pontoDeUso(o), obstaculos));
-  return ligado && frentesLivres ? 'valido' : 'sem-acesso';
+  const { malha, doNo, principal, alcancavel } = analisarPiso(g, todos);
+  if (!todos.every((o) => alcancavel(pontoDeUso(o)))) return 'sem-acesso';
+  const areas = todos.map(retanguloDe);
+  const dividido = doNo.some(
+    (regiao, no) =>
+      regiao !== -1 && regiao !== principal && !areas.some((a) => contem(a, posicaoDoNo(malha, no))),
+  );
+  return dividido ? 'sem-acesso' : 'valido';
 }
 
 /**
@@ -133,12 +180,8 @@ export function validarPosicao(objeto: Objeto, objetos: readonly Objeto[], g: Ga
  * preso em um canto fechado. Se ele já estiver livre, devolve a própria posição.
  */
 export function posicaoLivre(posicao: Vetor, objetos: readonly Objeto[], g: Garagem): Vetor {
-  const obstaculos = obstaculosDe(g, objetos);
-  if (!encontrarColisao(posicao, obstaculos)) return { ...posicao };
-
-  const malha = criarMalha(g, obstaculos);
-  const { doNo, tamanhos } = separarRegioes(malha);
-  const maior = tamanhos.indexOf(Math.max(...tamanhos));
+  const { obstaculos, alcancavel } = analisarPiso(g, objetos);
+  if (alcancavel(posicao)) return { ...posicao };
 
   // A posição livre mais próxima sempre encosta em um obstáculo, em um ou nos dois eixos.
   const xs = [posicao.x];
@@ -151,10 +194,14 @@ export function posicaoLivre(posicao: Vetor, objetos: readonly Objeto[], g: Gara
   const piso = areaPiso(g);
   const livre = xs
     .flatMap((x) => ys.map((y) => ({ x, y })))
-    .filter((p) => p.x > 0 && p.y > 0 && p.x < piso.largura && p.y < piso.altura)
+    .filter((p) => contem(piso, p))
     .sort((a, b) => distancia(a) - distancia(b))
-    .find((p) => !encontrarColisao(p, obstaculos) && doNo[noMaisProximo(malha, p)] === maior);
+    .find(alcancavel);
   return livre ?? { ...posicao };
+}
+
+function contem(r: Retangulo, p: Vetor): boolean {
+  return p.x >= r.x && p.x <= r.x + r.largura && p.y >= r.y && p.y <= r.y + r.altura;
 }
 
 function sobrepoe(a: Retangulo, b: Retangulo): boolean {

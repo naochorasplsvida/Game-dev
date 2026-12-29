@@ -4,7 +4,8 @@ import { encontrarColisao } from './movimento';
 
 /**
  * Distância entre os pontos da malha, em pixels do mundo. Divide a meia célula,
- * então o meio de um corredor de uma célula sempre tem pontos.
+ * então o meio de um corredor de uma célula sempre tem pontos. Os vãos em volta
+ * das partes sólidas do catálogo também têm, ou são estreitos demais para o corpo.
  */
 const PASSO = 8;
 

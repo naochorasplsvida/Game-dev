@@ -48,7 +48,7 @@ export class Joystick {
     this.alavanca.style.translate = `${x * fator * raio * 0.6}px ${y * fator * raio * 0.6}px`;
   }
 
-  private soltar(): void {
+  soltar(): void {
     this.ponteiro = null;
     this.vetor = { x: 0, y: 0 };
     this.alavanca.style.translate = '';

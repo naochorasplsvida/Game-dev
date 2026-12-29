@@ -2,10 +2,9 @@ import type { ControleCamera } from '../entrada/controle-camera';
 import { emCampoDeTexto } from '../entrada/teclado';
 import type { Margens } from '../regras/camera';
 import { formatarDinheiro, type Partida } from '../regras/partida';
+import { HudConstrucao } from './hud-construcao';
+import { icone } from './icone';
 import './hud.css';
-
-const icone = (desenho: string): string =>
-  `<svg viewBox="0 0 24 24" aria-hidden="true">${desenho}</svg>`;
 
 const ICONES = {
   dinheiro: icone('<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>'),
@@ -36,6 +35,21 @@ const MODELO = `
       <dt>Zoom</dt><dd>Pinça com dois dedos</dd>
       <dt>Ver a garagem toda</dt><dd>Botão de enquadrar</dd>
     </dl>
+    <h2>Na construção</h2>
+    <dl class="so-teclado">
+      <dt>Entrar e sair</dt><dd>B</dd>
+      <dt>Escolher um móvel</dt><dd>Clique, ou Tab e Enter</dd>
+      <dt>Mudar de lugar</dt><dd>Arraste, WASD ou setas</dd>
+      <dt>Girar</dt><dd>R</dd>
+      <dt>Confirmar</dt><dd>Enter</dd>
+      <dt>Cancelar ou voltar</dt><dd>Esc ou botão direito</dd>
+    </dl>
+    <dl class="so-toque">
+      <dt>Entrar e sair</dt><dd>Botão do martelo</dd>
+      <dt>Escolher um móvel</dt><dd>Toque nele</dd>
+      <dt>Mudar de lugar</dt><dd>Mover e arraste o móvel</dd>
+      <dt>Girar</dt><dd>Botão Girar</dd>
+    </dl>
   </section>
   <div class="painel camera" role="group" aria-label="Câmera">
     <button class="botao" type="button" data-acao="aproximar" aria-label="Aproximar" title="Aproximar (+)">${ICONES.mais}</button>
@@ -49,12 +63,14 @@ const MODELO = `
 
 /** Interface em HTML sobre o canvas. Só mostra o estado e repassa ações. */
 export class Hud {
+  readonly construcao: HudConstrucao;
   private camera: ControleCamera | null = null;
   private readonly aproximar: HTMLButtonElement;
   private readonly afastar: HTMLButtonElement;
 
   constructor(private readonly raiz: HTMLElement) {
     raiz.innerHTML = MODELO;
+    this.construcao = new HudConstrucao(raiz);
     this.aproximar = this.achar('[data-acao=aproximar]');
     this.afastar = this.achar('[data-acao=afastar]');
     this.aproximar.addEventListener('click', () => this.camera?.aproximar());
@@ -62,6 +78,7 @@ export class Hud {
     this.achar('[data-acao=centralizar]').addEventListener('click', () => this.camera?.centralizar());
     this.achar('.ajuda').addEventListener('click', () => this.alternarControles());
     window.addEventListener('keydown', (e) => this.atalho(e));
+    raiz.addEventListener('contextmenu', (e) => e.preventDefault());
 
     // Um toque em qualquer momento troca a interface para o modo de toque.
     const usarToque = (sim: boolean): void => void document.body.classList.toggle('toque', sim);
@@ -81,11 +98,12 @@ export class Hud {
 
   /** Espaço que a interface ocupa em volta da garagem, em pixels CSS. */
   margens(largura: number, altura: number): Margens {
+    // Em pé, a garagem fica acima do direcional e do botão Construir.
     const joystickEmbaixo = document.body.classList.contains('toque') && altura > largura;
     // Em telas largas a interface cabe nas laterais e a garagem pode usar toda a altura.
     const sobraLateral = (largura - altura * 1.27) / 2;
     if (sobraLateral >= 160) return { topo: 16, base: 16, lados: 12 };
-    return { topo: 68, base: joystickEmbaixo ? 176 : 20, lados: 12 };
+    return { topo: 68, base: joystickEmbaixo ? 218 : 20, lados: 12 };
   }
 
   atualizar(andando: boolean): void {
@@ -112,6 +130,9 @@ export class Hud {
     else if (e.repeat) return;
     else if (e.code === 'KeyC') this.camera?.centralizar();
     else if (e.code === 'KeyH') this.alternarControles();
-    else if (e.key === 'Escape') this.alternarControles(false);
+    else if (e.key === 'Escape' && !this.achar('#controles').hidden) {
+      e.preventDefault(); // esta tecla já serviu; a construção continua como está
+      this.alternarControles(false);
+    }
   }
 }

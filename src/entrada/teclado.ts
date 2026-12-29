@@ -1,7 +1,7 @@
 import type { Vetor } from '../regras/geometria';
 
 /** Teclas pela posição física, para WASD funcionar em qualquer layout. */
-const EIXOS: Record<string, readonly [number, number]> = {
+export const EIXOS: Record<string, readonly [number, number]> = {
   KeyW: [0, -1], ArrowUp: [0, -1],
   KeyS: [0, 1], ArrowDown: [0, 1],
   KeyA: [-1, 0], ArrowLeft: [-1, 0],
@@ -24,14 +24,18 @@ export class Teclado {
     window.addEventListener('keydown', (e) => {
       if (!(e.code in EIXOS) || e.ctrlKey || e.metaKey || e.altKey || emCampoDeTexto(e)) return;
       e.preventDefault(); // as setas rolariam a página
-      this.pressionadas.add(e.code);
+      if (!e.repeat) this.pressionadas.add(e.code); // depois de `soltar`, só vale apertar de novo
     });
     window.addEventListener('keyup', (e) => this.pressionadas.delete(e.code));
     // Ao perder o foco o navegador não avisa que a tecla foi solta.
-    window.addEventListener('blur', () => this.pressionadas.clear());
+    window.addEventListener('blur', () => this.soltar());
     window.addEventListener('focusin', (e) => {
-      if (emCampoDeTexto(e)) this.pressionadas.clear();
+      if (emCampoDeTexto(e)) this.soltar();
     });
+  }
+
+  soltar(): void {
+    this.pressionadas.clear();
   }
 
   direcao(): Vetor {

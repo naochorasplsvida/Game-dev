@@ -47,9 +47,9 @@ A HUD fixa usa duas colunas embaixo. Nada da construção ocupa o topo, reservad
 | Painel de canto | `left: 12`, `bottom: 12`, no lugar do direcional. Largura fixa de 240 |
 | Painel de canto em tela baixa | Com `(orientation: landscape) and (max-height: 500px)`: largura de 126 e botões empilhados |
 | Controles de câmera, dinheiro e ajuda | Não mudam |
-| Direcional e dica inicial | Escondidos na construção. A dica volta ao sair, se ainda não tiver sido dispensada |
+| Direcional e dica inicial | Escondidos na construção. A dica volta ao sair, se ainda não tiver sido dispensada. No toque com a tela em pé, ela fica em `left: 12`, `bottom: 164`, ao lado do botão Construir |
 
-As margens de enquadramento (`Hud.margens`) não mudam entre os estados. O painel de canto pode cobrir um pedaço do piso em janelas de computador mais quadradas; o jogador arrasta a câmera.
+As margens de enquadramento (`Hud.margens`) não mudam entre os estados. No toque com a tela em pé, a de baixo é de 218, para a garagem ficar acima do botão Construir. O painel de canto pode cobrir um pedaço do piso em janelas de computador mais quadradas; o jogador arrasta a câmera.
 
 **Celular em pé (320 × 568), selecionado e movendo**
 
@@ -216,7 +216,7 @@ Girar é sempre permitido, até em posição inválida.
 - Setas e WASD não fazem nada em construção e selecionado.
 - Ignore a repetição de tecla em B, R, Enter e Esc. Isso evita que o mesmo Enter que aciona Mover já confirme o movimento.
 - Ignore atalhos com Ctrl, Alt ou Meta e em campos de texto. Enter com foco em um botão aciona só esse botão.
-- **Mover com o teclado:** se a base sair da tela ou ficar sob a HUD fixa, a câmera desliza o mínimo para mostrá-la.
+- **Selecionar ou mover com o teclado:** se a base sair da tela ou ficar sob a HUD fixa, a câmera desliza o mínimo para mostrá-la.
 
 **Móveis acessíveis.** Na construção, crie na HUD um `button` transparente por móvel, com o nome dele, sobre o desenho e com `pointer-events: none`. Ele recebe Tab e mostra o contorno de foco. Remova ao sair e desative ao mover.
 

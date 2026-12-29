@@ -42,7 +42,7 @@ test('mudar o tamanho da tela reenquadra e nenhum controle fica cortado ou sobre
       .toBeCloseTo(width!, 0);
     await expect.poll(() => garagemInteiraVisivel(jogo)).toBe(true);
     const caixas = await jogo.evaluate(() =>
-      [...document.querySelectorAll('.dinheiro, .ajuda, .camera, .joystick')]
+      [...document.querySelectorAll('.dinheiro, .ajuda, .construir, .camera, .joystick')]
         .map((e) => e.getBoundingClientRect())
         .filter((r) => r.width > 0)
         .map((r) => ({ x: r.x, y: r.y, r: r.right, b: r.bottom })),

@@ -1,10 +1,11 @@
 import type { Retangulo, Vetor } from '../regras/geometria';
 import {
-  aplicarZoom, enquadrar, interpolar, limitarVista, limitesZoom,
+  aplicarZoom, areaNaTela, enquadrar, interpolar, limitarVista, limitesZoom, telaParaMundo,
   type LimitesZoom, type Margens, type Tela, type Vista,
 } from '../regras/camera';
 
 const DURACAO_CENTRALIZAR = 0.45;
+const DURACAO_DESLIZAR = 0.18;
 const FATOR_BOTAO = 1.3;
 const SENSIBILIDADE_RODA = 0.0016;
 /** Quanto o ponteiro anda, em pixels CSS, antes de o toque virar arraste. */
@@ -40,7 +41,7 @@ export interface Gestos {
    * Chamado ao encostar, para decidir quem se move se o toque virar arraste.
    * Sem dono, é a câmera. Um toque curto não chama nenhum método do dono.
    */
-  capturarArraste?(inicio: Vetor): DonoDoArraste | null;
+  capturarArraste?(inicio: Vetor, comMouse: boolean): DonoDoArraste | null;
 }
 
 type Gesto =
@@ -58,7 +59,8 @@ export class ControleCamera {
   /** Enquanto ninguém mexe na câmera, mudar o tamanho da janela reenquadra a garagem. */
   private intocada = true;
   private zoomSuave: { alvo: number; ponto: Vetor } | null = null;
-  private retorno: { de: Vista; tempo: number } | null = null;
+  /** Sem `para`, o destino é o enquadramento inicial, que muda com a janela. */
+  private transicao: { de: Vista; para?: Vista; duracao: number; tempo: number } | null = null;
   private readonly ponteiros = new Map<number, Vetor>();
   private gesto: Gesto = { tipo: 'nenhum' };
   private readonly ouvintes = new AbortController();
@@ -101,7 +103,7 @@ export class ControleCamera {
     this.limites = limitesZoom(this.inicial.zoom, cenario.densidade);
     this.zoomSuave = null;
     if (this.intocada) {
-      this.retorno = null;
+      this.transicao = null;
       this.vista = { ...this.inicial };
       return;
     }
@@ -110,14 +112,15 @@ export class ControleCamera {
   }
 
   atualizar(dt: number): void {
-    if (this.retorno) {
-      this.retorno.tempo += dt;
-      const t = this.semAnimacao.matches ? 1 : this.retorno.tempo / DURACAO_CENTRALIZAR;
+    if (this.transicao) {
+      const { de, para = this.inicial, duracao } = this.transicao;
+      this.transicao.tempo += dt;
+      const t = this.semAnimacao.matches ? 1 : this.transicao.tempo / duracao;
       if (t >= 1) {
-        this.vista = { ...this.inicial };
-        this.retorno = null;
+        this.vista = { ...para };
+        this.transicao = null;
       } else {
-        this.vista = interpolar(this.retorno.de, this.inicial, t);
+        this.vista = interpolar(de, para, t);
       }
     } else if (this.zoomSuave) {
       const { alvo, ponto } = this.zoomSuave;
@@ -132,7 +135,30 @@ export class ControleCamera {
   centralizar(): void {
     this.zoomSuave = null;
     this.intocada = true;
-    this.retorno = { de: { ...this.vista }, tempo: 0 };
+    this.transicao = { de: { ...this.vista }, duracao: DURACAO_CENTRALIZAR, tempo: 0 };
+  }
+
+  /** Anda na hora, em pixels do canvas. */
+  deslocar(dx: number, dy: number): void {
+    this.assumirControle();
+    this.ajustar(this.deslocada(dx, dy));
+  }
+
+  /** Anda com uma transição curta, em pixels do canvas. */
+  deslizar(dx: number, dy: number): void {
+    this.assumirControle();
+    this.zoomSuave = null;
+    const para = limitarVista(this.deslocada(dx, dy), this.cenario.piso, this.limites);
+    this.transicao = { de: { ...this.vista }, para, duracao: DURACAO_DESLIZAR, tempo: 0 };
+  }
+
+  paraMundo(ponto: Vetor): Vetor {
+    return telaParaMundo(this.vista, ponto, this.cenario.tela);
+  }
+
+  /** Área do mundo em pixels do canvas. */
+  paraTela(area: Retangulo): Retangulo {
+    return areaNaTela(this.vista, area, this.cenario.tela);
   }
 
   aproximar(): void {
@@ -151,13 +177,18 @@ export class ControleCamera {
     return (this.zoomSuave?.alvo ?? this.vista.zoom) > this.limites.minimo * 1.001;
   }
 
+  private deslocada(dx: number, dy: number): Vista {
+    const { x, y, zoom } = this.vista;
+    return { x: x + dx / zoom, y: y + dy / zoom, zoom };
+  }
+
   private meio(): Vetor {
     return { x: this.cenario.tela.largura / 2, y: this.cenario.tela.altura / 2 };
   }
 
   private assumirControle(): void {
     this.intocada = false;
-    this.retorno = null;
+    this.transicao = null;
   }
 
   private ajustar(vista: Vista): void {
@@ -186,7 +217,10 @@ export class ControleCamera {
       const inicio = this.posicao(e);
       // O botão do meio e a pinça são sempre da câmera e não esperam o limite.
       if (meio || this.ponteiros.size === 1) this.passarParaCamera();
-      else this.gesto = { tipo: 'espera', inicio, dono: this.gestos.capturarArraste?.(inicio) ?? null };
+      else {
+        const dono = this.gestos.capturarArraste?.(inicio, e.pointerType === 'mouse') ?? null;
+        this.gesto = { tipo: 'espera', inicio, dono };
+      }
       this.ponteiros.set(e.pointerId, inicio);
       c.setPointerCapture(e.pointerId);
     }, { signal });

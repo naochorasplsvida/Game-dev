@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ROTACOES, celulasDe, girar, obstaculosDe, pontoDeUso, posicaoLivre, retanguloDe, validarPosicao,
+  ROTACOES, celulasDe, girar, obstaculosDe, pontoDeUso, posicaoLivre, retanguloDe, solidosDe,
+  validarPosicao,
   type Objeto, type Rotacao,
 } from '../src/regras/construcao';
 import { GARAGEM_INICIAL, centro } from '../src/regras/garagem';
+import { criarMalha, separarRegioes } from '../src/regras/malha';
 import { encontrarColisao, mover } from '../src/regras/movimento';
 
 const G = GARAGEM_INICIAL;
@@ -62,9 +64,39 @@ describe('girar', () => {
   });
 });
 
-it('o personagem para encostado no kit', () => {
-  const solidos = obstaculosDe(G, [kit(8, 4)]);
-  expect(mover({ x: 100, y: 160 }, { x: 999, y: 0 }, solidos)).toEqual({ x: 256 - 9, y: 160 });
+describe('partes sólidas', () => {
+  it('ficam dentro da área ocupada em todas as rotações', () => {
+    for (const rotacao of ROTACOES) {
+      const o = kit(4, 3, rotacao);
+      const area = retanguloDe(o);
+      for (const s of solidosDe(o)) {
+        expect(s.x).toBeGreaterThanOrEqual(area.x);
+        expect(s.y).toBeGreaterThanOrEqual(area.y);
+        expect(s.x + s.largura).toBeLessThanOrEqual(area.x + area.largura);
+        expect(s.y + s.altura).toBeLessThanOrEqual(area.y + area.altura);
+      }
+    }
+  });
+
+  it('a mesa e a cadeira seguram o personagem, o piso ao lado da cadeira não', () => {
+    const solidos = obstaculosDe(G, [kit(8, 4)]); // mesa até y = 166, cadeira de x = 293 a 315
+    expect(mover({ x: 100, y: 150 }, { x: 999, y: 0 }, solidos)).toEqual({ x: 256 - 9, y: 150 });
+    expect(mover({ x: 100, y: 180 }, { x: 999, y: 0 }, solidos)).toEqual({ x: 293 - 9, y: 180 });
+    expect(mover({ x: 304, y: 300 }, { x: 0, y: -999 }, solidos)).toEqual({ x: 304, y: 185 + 4 });
+  });
+
+  it('um kit sozinho não deixa nenhum vão sem saída', () => {
+    for (const rotacao of ROTACOES) {
+      for (let linha = 0; linha < G.linhas; linha++) {
+        for (let coluna = 0; coluna < G.colunas; coluna++) {
+          const o = kit(coluna, linha, rotacao);
+          if (validarPosicao(o, [], G) !== 'valido') continue;
+          const { tamanhos } = separarRegioes(criarMalha(G, obstaculosDe(G, [o])));
+          expect(tamanhos).toHaveLength(1);
+        }
+      }
+    }
+  });
 });
 
 describe('validarPosicao', () => {
@@ -102,11 +134,12 @@ describe('validarPosicao', () => {
     expect(validarPosicao(kit(8, 2, 'sul'), [existente], G)).toBe('valido');
   });
 
-  it('recusa fechar um canto quando os kits só se tocam pela quina', () => {
+  it('recusa fechar um canto da garagem, mas aceita se sobrar passagem', () => {
     const lateral = kit(0, 2);
-    // Pela quina o corpo de 18 x 8 não passa, embora as células se toquem.
-    expect(validarPosicao(kit(3, 0), [lateral], G)).toBe('sem-acesso');
-    expect(validarPosicao(kit(4, 0), [lateral], G)).toBe('valido');
+    expect(validarPosicao(kit(3, 0, 'leste'), [lateral], G)).toBe('sem-acesso');
+    expect(validarPosicao(kit(4, 0, 'leste'), [lateral], G)).toBe('valido');
+    // Aqui as áreas se tocam pela quina, mas dá para passar ao lado da cadeira.
+    expect(validarPosicao(kit(3, 0, 'sul'), [lateral], G)).toBe('valido');
   });
 
   it('recusa dividir a garagem em duas', () => {
@@ -126,15 +159,16 @@ describe('posicaoLivre', () => {
 
   it('sai pelo lado mais perto', () => {
     const o = kit(6, 4); // de 192 a 288 e de 128 a 192
-    expect(posicaoLivre({ x: 200, y: 160 }, [o], G)).toEqual({ x: 183, y: 160 });
-    expect(posicaoLivre({ x: 240, y: 185 }, [o], G)).toEqual({ x: 240, y: 196 });
+    expect(posicaoLivre({ x: 200, y: 145 }, [o], G)).toEqual({ x: 183, y: 145 });
+    expect(posicaoLivre({ x: 200, y: 160 }, [o], G)).toEqual({ x: 200, y: 170 });
+    expect(posicaoLivre({ x: 240, y: 180 }, [o], G)).toEqual({ x: 240, y: 189 });
   });
 
   it('nunca escolhe um canto fechado, mesmo que seja o mais perto', () => {
     // Situação que a validação recusa: o canto de cima à esquerda ficou sem saída.
-    const objetos = [kit(0, 2), kit(3, 0)];
-    const p = posicaoLivre({ x: 48, y: 66 }, objetos, G);
-    expect(p).toEqual({ x: 105, y: 68 }); // do outro lado da quina, já no piso aberto
+    const objetos = [kit(0, 2), kit(3, 0, 'leste')];
+    expect(posicaoLivre({ x: 50, y: 66 }, objetos, G)).toEqual({ x: 68, y: 106 });
+    expect(posicaoLivre({ x: 30, y: 30 }, objetos, G)).not.toEqual({ x: 30, y: 30 });
   });
 
   it('em qualquer posição válida, sai de dentro, e perto de onde estava', () => {

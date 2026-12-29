@@ -25,7 +25,7 @@ export { expect };
 
 type Ponto = { x: number; y: number; id: number };
 
-/** Envia toques reais, com quantos dedos for preciso. */
+/** Envia toques reais, com quantos dedos for preciso. No `touchEnd`, os pontos são os que sobem; vazio, todos. */
 export async function dedos(page: Page) {
   const cdp = await page.context().newCDPSession(page);
   return (tipo: 'touchStart' | 'touchMove' | 'touchEnd', pontos: Ponto[]) =>

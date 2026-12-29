@@ -1,0 +1,140 @@
+[hidden] { display: none !important; }
+
+#hud .construir {
+  right: var(--margem);
+  bottom: 164px; /* 8 acima dos controles de câmera */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.construir svg:nth-of-type(2), .construir span { display: none; }
+#hud.construindo .construir {
+  width: 84px;
+  border-color: transparent;
+  background: var(--destaque);
+  color: #241b2e;
+  font-weight: 600;
+}
+#hud.construindo .construir svg:nth-of-type(1) { display: none; }
+#hud.construindo .construir svg:nth-of-type(2), #hud.construindo .construir span { display: block; }
+
+#hud.construindo .joystick, #hud.construindo .dica { display: none; }
+
+#hud .primario { background: var(--destaque); color: #241b2e; font-weight: 600; }
+@media (hover: hover) {
+  #hud.construindo .construir:hover, #hud .primario:hover:not([aria-disabled='true']) { background: #ffa268; }
+}
+
+.canto, .contextual { animation: surgir 0.12s; }
+@keyframes surgir { from { opacity: 0; } }
+
+.contextual {
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  pointer-events: auto;
+}
+/* Transparente, e não oculta, para o foco do teclado continuar nela. */
+.contextual.longe { opacity: 0; }
+.contextual.longe, .contextual.longe .botao { pointer-events: none; }
+.contextual .botao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: auto;
+  padding: 0 13px 0 11px;
+  border: 0;
+  border-radius: 10px;
+}
+.contextual .botao:not(.primario) { background: none; }
+.contextual svg { width: 20px; height: 20px; }
+
+.canto {
+  bottom: var(--margem);
+  left: var(--margem);
+  width: 240px;
+  padding: 10px;
+  pointer-events: auto;
+}
+.canto:focus { outline: none; }
+.canto:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+.canto h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 20px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.canto p { margin: 0; color: var(--apoio); font-size: 14px; line-height: 20px; }
+.canto.movendo .instrucao, .canto:not(.movendo) :is(.situacao, .acoes) { display: none; }
+
+/* A altura fixa impede que os botões mudem de lugar quando o texto muda. */
+.canto .situacao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-bottom: 6px;
+  padding: 0 4px;
+  border-radius: 8px;
+  color: #7ddba3;
+}
+.situacao.invalida { color: #ff9d94 !important; }
+.situacao svg:nth-of-type(2), .situacao.invalida svg:nth-of-type(1) { display: none; }
+.situacao.invalida svg:nth-of-type(2) { display: block; }
+.situacao.recusado { animation: recusar 0.2s steps(1); }
+@keyframes recusar { from { background: rgb(255 255 255 / 0.1); } }
+
+.acoes { display: grid; grid-template-columns: 0.9fr 1fr 1.1fr; gap: 4px; }
+.acoes .botao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: auto;
+  height: 56px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.08);
+  font-size: 13px;
+  line-height: 16px;
+}
+#hud .acoes [aria-disabled='true'] {
+  border-color: var(--apoio);
+  background: none;
+  color: var(--apoio);
+}
+
+/* Só para foco e leitor de tela: o clique passa para o canvas. */
+.movel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+.movel:focus-visible { outline: 3px solid var(--destaque); outline-offset: 4px; border-radius: 6px; }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .canto { width: 126px; padding: 7px; }
+  .canto p { font-size: 13px; line-height: 17px; }
+  .canto .situacao { gap: 6px; min-height: 68px; margin-bottom: 4px; padding: 0; }
+  .acoes { grid-template-columns: minmax(0, 1fr); }
+  .acoes .botao { flex-direction: row; justify-content: flex-start; gap: 6px; height: 44px; padding: 0 7px; }
+  .canto svg { width: 20px; height: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canto, .contextual { animation: none; }
+  .situacao.recusado { animation-duration: 1s; }
+}

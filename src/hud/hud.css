@@ -115,6 +115,7 @@ svg {
   z-index: 1;
 }
 #controles h2 { margin: 0 0 10px; font-size: 16px; font-weight: 600; }
+#controles h2:not(:first-child) { margin-top: 18px; }
 #controles dl { display: grid; grid-template-columns: auto auto; gap: 8px 18px; margin: 0; font-size: 14px; }
 #controles dt { color: var(--apoio); }
 #controles dd { margin: 0; text-align: right; }
@@ -154,9 +155,9 @@ body.toque .so-teclado, body:not(.toque) .so-toque { display: none !important; }
   box-shadow: 0 3px 8px rgb(15 10 25 / 0.4);
 }
 body.toque .joystick { display: grid; }
-/* Na vertical a dica fica acima do direcional; na horizontal cabe no meio. */
+/* Na vertical a dica fica acima do direcional, ao lado do botão Construir; na horizontal cabe no meio. */
 @media (orientation: portrait) {
-  body.toque .dica { bottom: 164px; }
+  body.toque .dica { bottom: 164px; left: var(--margem); padding: 11px 14px; translate: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

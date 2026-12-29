@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import exterior from '../assets/exterior.png';
 import ferramentas from '../assets/ferramentas.png';
 import janela from '../assets/janela.png';
+import kitBasico from '../assets/kit-basico.png';
 import mancha from '../assets/mancha.png';
 import parede from '../assets/parede.png';
 import personagem from '../assets/personagem.png';
@@ -15,11 +16,14 @@ import type { Joystick } from '../entrada/joystick';
 import type { Teclado } from '../entrada/teclado';
 import type { Hud } from '../hud/hud';
 import type { Margens } from '../regras/camera';
-import { areaPiso, areaTotal, paredes } from '../regras/garagem';
+import { obstaculosDe } from '../regras/construcao';
+import { areaPiso, areaTotal } from '../regras/garagem';
 import type { Retangulo, Vetor } from '../regras/geometria';
 import { criarPartida, type Partida } from '../regras/partida';
 import { CAMADA } from './camadas';
+import { Construcao } from './construcao';
 import { desenharGaragem } from './desenho';
+import { QUADRO_KIT } from './moveis';
 import { Personagem, QUADRO } from './personagem';
 
 export interface Dependencias {
@@ -36,6 +40,7 @@ export class CenaGaragem extends Phaser.Scene {
   partida!: Partida;
   personagem!: Personagem;
   camera!: ControleCamera;
+  construcao!: Construcao;
   private obstaculos: Retangulo[] = [];
 
   constructor(private readonly deps: Dependencias) {
@@ -57,6 +62,10 @@ export class CenaGaragem extends Phaser.Scene {
       frameWidth: QUADRO.largura,
       frameHeight: QUADRO.altura,
     });
+    this.load.spritesheet('kit-basico', kitBasico, {
+      frameWidth: QUADRO_KIT.largura,
+      frameHeight: QUADRO_KIT.altura,
+    });
   }
 
   create(): void {
@@ -77,11 +86,24 @@ export class CenaGaragem extends Phaser.Scene {
     textura.refresh();
     this.add.image(total.x, total.y, 'garagem').setOrigin(0).setDepth(CAMADA.garagem);
 
-    // Os objetos entram com `obstaculosDe` quando forem desenhados; antes seriam paredes invisíveis.
-    this.obstaculos = paredes(garagem);
+    this.obstaculos = obstaculosDe(garagem, this.partida.objetos);
     this.personagem = new Personagem(this, this.partida.personagem);
 
     this.camera = new ControleCamera(this.game.canvas, this.cenario());
+    this.construcao = new Construcao({
+      cena: this,
+      partida: this.partida,
+      camera: this.camera,
+      teclado: this.deps.teclado,
+      joystick: this.deps.joystick,
+      hud: this.deps.hud.construcao,
+      densidade: this.deps.densidade,
+      aoConfirmar: () => {
+        this.obstaculos = obstaculosDe(this.partida.garagem, this.partida.objetos);
+        const { x, y } = this.partida.personagem;
+        this.personagem.posicao = { x, y };
+      },
+    });
     this.deps.hud.ligarCamera(this.camera);
     this.deps.hud.mostrarPartida(this.partida);
     this.scale.on(Phaser.Scale.Events.RESIZE, this.aoRedimensionar, this);
@@ -97,14 +119,17 @@ export class CenaGaragem extends Phaser.Scene {
       ...this.personagem.posicao,
       direcao: this.personagem.orientacao.atual,
     };
+    this.construcao.atualizar(dt);
     this.camera.atualizar(dt);
     this.aplicarCamera();
+    this.construcao.desenhar();
     this.deps.hud.atualizar(comando.x !== 0 || comando.y !== 0);
   }
 
   /** Desfaz o que não pertence à cena e sobreviveria ao recomeçar. */
   private limpar(): void {
     this.scale.off(Phaser.Scale.Events.RESIZE, this.aoRedimensionar, this);
+    this.construcao.destruir();
     this.camera.destruir();
     this.textures.remove('garagem');
   }
@@ -114,6 +139,7 @@ export class CenaGaragem extends Phaser.Scene {
   }
 
   private comando(): Vetor {
+    if (this.construcao.modo.ativo) return { x: 0, y: 0 };
     const teclas = this.deps.teclado.direcao();
     return teclas.x !== 0 || teclas.y !== 0 ? teclas : this.deps.joystick.direcao();
   }
