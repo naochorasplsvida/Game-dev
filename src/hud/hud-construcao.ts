@@ -3,6 +3,7 @@ import { CATALOGO, type Objeto, type Rotacao, type Validade } from '../regras/co
 import { encaixarHud, type Lado, type Reserva } from '../regras/espaco-tela';
 import type { Retangulo } from '../regras/geometria';
 import type { EstadoConstrucao } from '../regras/modo-construcao';
+import { aoAcionar } from './botao';
 import { icone } from './icone';
 import './hud-construcao.css';
 
@@ -89,12 +90,17 @@ export class HudConstrucao {
     this.moveis = this.achar('.moveis');
     this.anuncio = this.achar('.anuncio');
 
-    this.aoAcionar(this.botao, () => this.acoes?.alternar());
-    this.aoAcionar(this.achar('[data-acao=mover]'), () => this.acoes?.mover());
-    this.aoAcionar(this.achar('[data-acao=fechar]'), () => this.acoes?.voltar());
-    this.aoAcionar(this.achar('[data-acao=girar]'), () => this.acoes?.girar());
-    this.aoAcionar(this.achar('[data-acao=cancelar]'), () => this.acoes?.voltar());
-    this.aoAcionar(this.achar('[data-acao=confirmar]'), () => this.acoes?.confirmar());
+    aoAcionar(this.botao, () => this.acoes?.alternar());
+    aoAcionar(this.achar('[data-acao=mover]'), () => this.acoes?.mover());
+    aoAcionar(this.achar('[data-acao=fechar]'), () => this.acoes?.voltar());
+    aoAcionar(this.achar('[data-acao=girar]'), () => this.acoes?.girar());
+    aoAcionar(this.achar('[data-acao=cancelar]'), () => this.acoes?.voltar());
+    aoAcionar(this.achar('[data-acao=confirmar]'), () => this.acoes?.confirmar());
+    // Depois de um clique de mouse ou toque, Enter volta a confirmar o movimento em vez de
+    // repetir o botão. O clique feito pelo teclado tem `detail` zero e deixa o foco onde está.
+    raiz.addEventListener('click', (e) => {
+      if (e.detail > 0 && this.estado.tipo === 'movendo') this.focar(this.canto);
+    });
   }
 
   ligar(acoes: AcoesConstrucao): void {
@@ -264,17 +270,6 @@ export class HudConstrucao {
     this.esperaAnuncio = window.setTimeout(() => {
       this.anuncio.textContent = texto;
     }, espera);
-  }
-
-  /** O navegador só gera clique para o primeiro dedo; o segundo é tratado aqui. */
-  private aoAcionar(botao: HTMLElement, acao: () => void): void {
-    botao.addEventListener('click', acao);
-    botao.addEventListener('pointerup', (e) => {
-      if (e.pointerType !== 'touch' || e.isPrimary) return;
-      const r = botao.getBoundingClientRect();
-      const dentro = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-      if (dentro) acao();
-    });
   }
 
   private achar<T extends HTMLElement = HTMLButtonElement>(seletor: string): T {

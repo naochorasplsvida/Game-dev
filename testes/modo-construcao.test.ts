@@ -101,8 +101,31 @@ describe('ModoConstrucao', () => {
     const { partida, modo, mover } = iniciar();
     partida.personagem.direcao = 'nordeste';
     mover(1);
-    modo.levarPara(7, 4); // mesa de y = 128 a 166; ele está em 256, 160, ao lado da cadeira
+    modo.levarPara(7, 4); // área de x = 224 a 320 e y = 128 a 192; ele está em 256, 160
     expect(modo.confirmar()).toBe(true);
-    expect(partida.personagem).toEqual({ x: 252, y: 170, direcao: 'nordeste' });
+    // Atrás e na frente ficam à mesma distância; na frente ele não some atrás do monitor.
+    expect(partida.personagem).toEqual({ x: 256, y: 196, direcao: 'nordeste' });
+  });
+
+  it('também afasta quem ficou no piso vazio ao lado da cadeira', () => {
+    const { partida, modo, mover } = iniciar();
+    Object.assign(partida.personagem, { x: 240, y: 178 });
+    mover(1);
+    modo.levarPara(7, 4);
+    modo.confirmar();
+    expect(partida.personagem).toMatchObject({ x: 240, y: 196 });
+  });
+
+  it('não mexe em quem andou até o lado de uma cadeira se o kit dela não mudou de lugar', () => {
+    const { partida, modo, mover } = iniciar();
+    const aoLado = { x: 50, y: 80 }; // kit 1: mesa até y = 70, cadeira de x = 69 a 91
+    Object.assign(partida.personagem, aoLado);
+    mover(1);
+    modo.confirmar();
+    expect(partida.personagem).toMatchObject(aoLado);
+    mover(2);
+    modo.levarPara(9, 5);
+    modo.confirmar();
+    expect(partida.personagem).toMatchObject(aoLado);
   });
 });

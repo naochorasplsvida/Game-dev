@@ -2,6 +2,7 @@ import type { ControleCamera } from '../entrada/controle-camera';
 import { emCampoDeTexto } from '../entrada/teclado';
 import type { Margens } from '../regras/camera';
 import { formatarDinheiro, type Partida } from '../regras/partida';
+import { aoAcionar } from './botao';
 import { HudConstrucao } from './hud-construcao';
 import { icone } from './icone';
 import './hud.css';
@@ -73,10 +74,14 @@ export class Hud {
     this.construcao = new HudConstrucao(raiz);
     this.aproximar = this.achar('[data-acao=aproximar]');
     this.afastar = this.achar('[data-acao=afastar]');
-    this.aproximar.addEventListener('click', () => this.camera?.aproximar());
-    this.afastar.addEventListener('click', () => this.camera?.afastar());
-    this.achar('[data-acao=centralizar]').addEventListener('click', () => this.camera?.centralizar());
-    this.achar('.ajuda').addEventListener('click', () => this.alternarControles());
+    aoAcionar(this.aproximar, () => {
+      if (this.camera?.podeAproximar) this.camera.aproximar();
+    });
+    aoAcionar(this.afastar, () => {
+      if (this.camera?.podeAfastar) this.camera.afastar();
+    });
+    aoAcionar(this.achar('[data-acao=centralizar]'), () => this.camera?.centralizar());
+    aoAcionar(this.achar('.ajuda'), () => this.alternarControles());
     window.addEventListener('keydown', (e) => this.atalho(e));
     raiz.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -109,8 +114,9 @@ export class Hud {
   atualizar(andando: boolean): void {
     if (andando) this.achar('.dica').classList.add('sumir');
     if (!this.camera) return;
-    this.aproximar.disabled = !this.camera.podeAproximar;
-    this.afastar.disabled = !this.camera.podeAfastar;
+    // `aria-disabled` em vez de `disabled`, que tiraria o foco de quem usa o teclado.
+    this.aproximar.setAttribute('aria-disabled', String(!this.camera.podeAproximar));
+    this.afastar.setAttribute('aria-disabled', String(!this.camera.podeAfastar));
   }
 
   private achar<T extends HTMLElement = HTMLButtonElement>(seletor: string): T {

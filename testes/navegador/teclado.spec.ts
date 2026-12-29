@@ -1,4 +1,4 @@
-import { estado, expect, garagemInteiraVisivel, test } from './apoio';
+import { estado, expect, garagemInteiraVisivel, semQuadros, tempoDeJogo, test } from './apoio';
 
 const CASOS = [
   { teclas: ['KeyW'], direcao: 'norte', linha: 4, dx: 0, dy: -1 },
@@ -15,10 +15,13 @@ for (const c of CASOS) {
   test(`anda para ${c.direcao}, anima e para olhando para lá`, async ({ jogo }) => {
     const antes = await estado(jogo);
     for (const t of c.teclas) await jogo.keyboard.down(t);
-    await jogo.waitForTimeout(350);
+    await tempoDeJogo(jogo, 350);
     const durante = await estado(jogo);
-    for (const t of c.teclas) await jogo.keyboard.up(t);
-    await jogo.waitForTimeout(80);
+    // Juntas: com a máquina ocupada, o intervalo entre as duas passaria da tolerância da diagonal.
+    await semQuadros(jogo, async () => {
+      for (const t of c.teclas) await jogo.keyboard.up(t);
+    });
+    await tempoDeJogo(jogo, 80);
     const depois = await estado(jogo);
 
     expect(Math.sign(Math.round(durante.x - antes.x))).toBe(c.dx);
@@ -35,7 +38,7 @@ test('as paredes e a quina seguram o personagem, que para de caminhar', async ({
   await jogo.keyboard.down('KeyS');
   await expect.poll(async () => (await estado(jogo)).x, { timeout: 10_000 }).toBe(512 - 9);
   await expect.poll(async () => (await estado(jogo)).y, { timeout: 10_000 }).toBe(320 - 4);
-  await jogo.waitForTimeout(300);
+  await tempoDeJogo(jogo, 300);
   const s = await estado(jogo);
   expect([s.x, s.y]).toEqual([503, 316]);
   expect(s.animacao).toBe('parado-1');
@@ -43,11 +46,11 @@ test('as paredes e a quina seguram o personagem, que para de caminhar', async ({
 
 test('perder o foco da janela não deixa o personagem andando sozinho', async ({ jogo }) => {
   await jogo.keyboard.down('KeyA');
-  await jogo.waitForTimeout(150);
+  await tempoDeJogo(jogo, 150);
   await jogo.evaluate(() => window.dispatchEvent(new Event('blur')));
-  await jogo.waitForTimeout(80);
+  await tempoDeJogo(jogo, 80);
   const a = await estado(jogo);
-  await jogo.waitForTimeout(200);
+  await tempoDeJogo(jogo, 200);
   expect((await estado(jogo)).x).toBe(a.x);
 });
 
@@ -93,19 +96,19 @@ test('a roda do mouse aproxima mantendo o ponto sob o cursor', async ({ jogo }) 
   await jogo.mouse.move(800, 380);
   await jogo.mouse.wheel(0, -300);
   await expect.poll(async () => (await estado(jogo)).vista.zoom).toBeGreaterThan(vista.zoom * 1.5);
-  await jogo.waitForTimeout(400);
+  await tempoDeJogo(jogo, 400);
   const depois = await ponto();
   expect(Math.abs(depois.x - antes.x)).toBeLessThan(1);
   expect(Math.abs(depois.y - antes.y)).toBeLessThan(1);
   await jogo.mouse.wheel(0, 5000);
-  await jogo.waitForTimeout(600);
+  await tempoDeJogo(jogo, 600);
   expect((await estado(jogo)).vista.zoom).toBeCloseTo(vista.zoom * 0.75, 2);
   expect(await garagemInteiraVisivel(jogo)).toBe(true);
 });
 
 test('digitar em um campo não anda nem aciona os atalhos', async ({ jogo }) => {
   await jogo.keyboard.press('Equal');
-  await jogo.waitForTimeout(600);
+  await tempoDeJogo(jogo, 600);
   const antes = await estado(jogo);
   for (const campo of ['input', 'textarea', 'select', 'div']) {
     await jogo.evaluate((tag) => {
@@ -117,7 +120,7 @@ test('digitar em um campo não anda nem aciona os atalhos', async ({ jogo }) => 
     }, campo);
     for (const tecla of ['KeyD', 'ArrowDown']) await jogo.keyboard.down(tecla);
     for (const tecla of ['c', 'h', '-']) await jogo.keyboard.press(tecla);
-    await jogo.waitForTimeout(150);
+    await tempoDeJogo(jogo, 150);
     for (const tecla of ['KeyD', 'ArrowDown']) await jogo.keyboard.up(tecla);
     if (campo === 'input') await expect(jogo.locator('#campo-de-teste')).toHaveValue('dch-');
     await jogo.evaluate(() => document.getElementById('campo-de-teste')!.remove());
@@ -131,14 +134,29 @@ test('digitar em um campo não anda nem aciona os atalhos', async ({ jogo }) => 
 
 test('focar um campo com a tecla pressionada para o personagem', async ({ jogo }) => {
   await jogo.keyboard.down('KeyA');
-  await jogo.waitForTimeout(150);
+  await tempoDeJogo(jogo, 150);
   await jogo.evaluate(() => {
     const e = document.createElement('input');
     document.getElementById('hud')!.append(e);
     e.focus();
   });
-  await jogo.waitForTimeout(80);
+  await tempoDeJogo(jogo, 80);
   const a = await estado(jogo);
-  await jogo.waitForTimeout(200);
+  await tempoDeJogo(jogo, 200);
   expect((await estado(jogo)).x).toBe(a.x);
+});
+
+test('no limite do zoom, o botão da câmera continua com o foco', async ({ jogo }) => {
+  const mais = jogo.getByRole('button', { name: 'Aproximar' });
+  await mais.focus();
+  for (let i = 0; i < 6; i++) await jogo.keyboard.press('Enter');
+  await expect(mais).toBeDisabled();
+  await tempoDeJogo(jogo, 100); // o navegador tira o foco no quadro seguinte
+  await expect(mais).toBeFocused();
+  const { vista } = await estado(jogo);
+  await jogo.keyboard.press('Enter');
+  await tempoDeJogo(jogo, 100);
+  expect((await estado(jogo)).vista).toEqual(vista);
+  await jogo.keyboard.press('Tab');
+  await expect(jogo.getByRole('button', { name: 'Afastar' })).toBeFocused();
 });

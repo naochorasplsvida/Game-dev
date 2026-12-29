@@ -176,27 +176,38 @@ export function validarPosicao(objeto: Objeto, objetos: readonly Objeto[], g: Ga
 }
 
 /**
- * Posição mais próxima em que o personagem não fica dentro de um objeto nem
- * preso em um canto fechado. Se ele já estiver livre, devolve a própria posição.
+ * Para onde vai o personagem depois que `posto` ocupou seu lugar: o ponto mais
+ * próximo fora da área inteira dos objetos, para ele não parecer dentro de um.
+ * Só fica ao lado de uma cadeira se não houver outro lugar, e nunca em um canto
+ * fechado. Quem já está livre e longe de `posto` não sai do lugar.
  */
-export function posicaoLivre(posicao: Vetor, objetos: readonly Objeto[], g: Garagem): Vetor {
+export function posicaoLivre(
+  posicao: Vetor,
+  posto: Objeto,
+  objetos: readonly Objeto[],
+  g: Garagem,
+): Vetor {
   const { obstaculos, alcancavel } = analisarPiso(g, objetos);
-  if (alcancavel(posicao)) return { ...posicao };
+  if (alcancavel(posicao) && !encontrarColisao(posicao, [retanguloDe(posto)])) return { ...posicao };
 
   // A posição livre mais próxima sempre encosta em um obstáculo, em um ou nos dois eixos.
+  const areas = objetos.map(retanguloDe);
   const xs = [posicao.x];
   const ys = [posicao.y];
-  for (const o of obstaculos) {
+  for (const o of [...obstaculos, ...areas]) {
     xs.push(o.x - CORPO.largura / 2, o.x + o.largura + CORPO.largura / 2);
     ys.push(o.y - CORPO.altura / 2, o.y + o.altura + CORPO.altura / 2);
   }
   const distancia = (p: Vetor): number => Math.hypot(p.x - posicao.x, p.y - posicao.y);
   const piso = areaPiso(g);
-  const livre = xs
+  const candidatos = xs
     .flatMap((x) => ys.map((y) => ({ x, y })))
     .filter((p) => contem(piso, p))
-    .sort((a, b) => distancia(a) - distancia(b))
-    .find(alcancavel);
+    // No empate, o mais à frente, onde um móvel não o esconde.
+    .sort((a, b) => distancia(a) - distancia(b) || b.y - a.y);
+  const livre =
+    candidatos.find((p) => !encontrarColisao(p, areas) && alcancavel(p)) ??
+    candidatos.find(alcancavel);
   return livre ?? { ...posicao };
 }
 

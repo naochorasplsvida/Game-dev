@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { dedos, estado, expect, garagemInteiraVisivel, test } from './apoio';
+import { dedos, estado, expect, garagemInteiraVisivel, semQuadros, tempoDeJogo, test } from './apoio';
 
 type Ponto = { x: number; y: number };
 
@@ -165,15 +165,15 @@ test('confirmar sobre o personagem o afasta, e o móvel segura quem anda', async
   await pegar(jogo, hasTouch);
   await arrastar(jogo, 6, 4, hasTouch); // mesa de x = 224 a 320 e y = 128 a 166; ele está em 256, 160
   await botao(jogo, 'Confirmar').click();
-  await expect.poll(async () => (await estado(jogo)).y).toBe(170);
-  const { x } = await estado(jogo);
-  expect(Math.abs(x - 256)).toBeLessThan(10);
+  // Vai para a frente do kit, fora de toda a área dele, que termina em y = 192.
+  await expect.poll(async () => (await estado(jogo)).y).toBe(192 + 4);
+  expect((await estado(jogo)).x).toBe(256);
   await botao(jogo, 'Sair da construção').click();
 
   await jogo.keyboard.down('KeyW');
+  await expect.poll(async () => (await estado(jogo)).y).toBe(185 + 4); // encostado na cadeira
   await expect.poll(async () => (await estado(jogo)).animacao).toBe('parado-4');
   await jogo.keyboard.up('KeyW');
-  expect((await estado(jogo)).y).toBe(170);
 
   // Sai pela esquerda, sobe e volta: a lateral da mesa também segura.
   await jogo.evaluate(() => {
@@ -211,7 +211,7 @@ test('com zoom, arrastar até a borda leva a câmera junto', async ({ jogo, hasT
   if (toque) await toque('touchEnd', []);
   else await jogo.mouse.up();
   const parada = (await estado(jogo)).vista;
-  await jogo.waitForTimeout(150);
+  await tempoDeJogo(jogo, 150);
   expect((await estado(jogo)).vista).toEqual(parada);
 });
 
@@ -233,7 +233,8 @@ test('recomeçar no meio de um movimento volta ao modo normal, com o móvel no l
   await expect.poll(() => modo(jogo)).toBe('selecionado');
 });
 
-test('a interface cabe na tela e nada se sobrepõe, em vários tamanhos', async ({ jogo, hasTouch }) => {
+test('a interface cabe na tela e nada se sobrepõe, em vários tamanhos', async ({ jogo, hasTouch }, info) => {
+  test.skip(info.project.name === 'celular-deitado', 'o projeto celular já percorre as telas deitadas');
   test.slow(); // percorre todos os estados em vários tamanhos
   const tamanhos = hasTouch
     ? [[320, 568], [390, 844], [568, 320], [844, 390], [768, 1024]]
@@ -320,6 +321,75 @@ test.describe('mouse e teclado', () => {
     expect(await situacao(jogo)).toMatchObject({ modo: 'selecionado', lugar: INICIO });
   });
 
+  test('soltar antes do próximo quadro não perde o último trecho do arraste', async ({ jogo }) => {
+    await pegar(jogo, false);
+    const { x, y, celula } = await movel(jogo);
+    await jogo.mouse.move(x, y);
+    await jogo.mouse.down();
+    await semQuadros(jogo, async () => {
+      await jogo.mouse.move(x + celula * 5, y + celula * 3);
+      await jogo.mouse.up();
+    });
+    expect(await lugar(jogo)).toEqual([6, 3, 'sul']);
+
+    // Enter no meio do arraste também confirma onde o ponteiro está.
+    const agora = await movel(jogo);
+    await jogo.mouse.move(agora.x, agora.y);
+    await jogo.mouse.down();
+    await semQuadros(jogo, async () => {
+      await jogo.mouse.move(agora.x + celula * 2, agora.y);
+      await jogo.keyboard.press('Enter');
+    });
+    await jogo.mouse.up();
+    expect(await situacao(jogo)).toMatchObject({ modo: 'construcao', lugar: [8, 3, 'sul'] });
+  });
+
+  test('girar ou usar as setas antes de o arraste começar não faz o móvel saltar', async ({ jogo }) => {
+    await pegar(jogo, false);
+    for (const [tecla, depois] of [['r', [1, 0, 'oeste']], ['ArrowRight', [2, 0, 'oeste']]] as const) {
+      const { x, y } = await movel(jogo);
+      await jogo.mouse.move(x, y);
+      await jogo.mouse.down();
+      await jogo.keyboard.press(tecla);
+      expect(await lugar(jogo)).toEqual(depois);
+      await jogo.mouse.move(x + 6, y);
+      await jogo.mouse.up();
+      expect(await lugar(jogo)).toEqual(depois);
+    }
+  });
+
+  test('depois de clicar em Girar, Enter confirma; pelo teclado, o foco fica no botão', async ({ jogo }) => {
+    await pegar(jogo, false);
+    const girar = botao(jogo, 'Girar');
+    await girar.click();
+    expect(await lugar(jogo)).toEqual([1, 0, 'oeste']);
+    await expect(jogo.locator('.canto')).toBeFocused();
+    await girar.focus();
+    for (let i = 0; i < 3; i++) await jogo.keyboard.press('Enter');
+    expect(await lugar(jogo)).toEqual([1, 0, 'sul']);
+    await expect(girar).toBeFocused();
+    await girar.click();
+    await jogo.keyboard.press('Enter');
+    expect(await situacao(jogo)).toMatchObject({ modo: 'construcao', lugar: [1, 0, 'oeste'] });
+  });
+
+  test('sair por Esc ou botão direito com uma tecla de andar pressionada não faz andar', async ({ jogo }) => {
+    const { x } = await estado(jogo);
+    for (const sair of [
+      () => jogo.keyboard.press('Escape'),
+      () => jogo.mouse.click(700, 500, { button: 'right' }),
+    ]) {
+      await jogo.keyboard.press('b');
+      await jogo.keyboard.down('KeyD');
+      await sair();
+      expect(await modo(jogo)).toBe('normal');
+      await jogo.keyboard.down('KeyD'); // repetição do sistema
+      await tempoDeJogo(jogo, 250);
+      expect((await estado(jogo)).x).toBe(x);
+      await jogo.keyboard.up('KeyD');
+    }
+  });
+
   test('girar no meio do arraste não faz o móvel saltar', async ({ jogo }) => {
     await pegar(jogo, false);
     const { x, y, celula } = await movel(jogo);
@@ -329,7 +399,7 @@ test.describe('mouse e teclado', () => {
     await expect.poll(() => lugar(jogo)).toEqual([7, 4, 'sul']);
     await jogo.keyboard.press('r');
     await jogo.mouse.move(x + celula * 6 + 2, y + celula * 4);
-    await jogo.waitForTimeout(100);
+    await tempoDeJogo(jogo, 100);
     expect(await lugar(jogo)).toEqual([7, 4, 'oeste']);
     await jogo.mouse.move(x + celula * 7, y + celula * 4, { steps: 2 });
     await expect.poll(() => lugar(jogo)).toEqual([8, 4, 'oeste']);
@@ -396,7 +466,7 @@ test.describe('mouse e teclado', () => {
     await jogo.keyboard.down('KeyD'); // repetição do sistema
     await jogo.keyboard.press('b');
     await jogo.keyboard.down('KeyD');
-    await jogo.waitForTimeout(150);
+    await tempoDeJogo(jogo, 150);
     expect((await estado(jogo)).x).toBe(x);
     await jogo.keyboard.up('KeyD');
     await jogo.keyboard.down('KeyD');
@@ -462,6 +532,21 @@ test.describe('dedos', () => {
     expect(await modo(jogo)).toBe('movendo');
   });
 
+  test('girar com outro dedo antes de o arraste começar não faz o móvel saltar', async ({ jogo }) => {
+    await pegar(jogo, true);
+    const toque = await dedos(jogo);
+    const { x, y } = await movel(jogo);
+    const b = (await botao(jogo, 'Girar').boundingBox())!;
+    const segundo = { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 2 };
+    await toque('touchStart', [{ x, y, id: 1 }]);
+    await toque('touchStart', [{ x, y, id: 1 }, segundo]);
+    await toque('touchEnd', [segundo]);
+    await expect.poll(() => lugar(jogo)).toEqual([1, 0, 'oeste']);
+    await toque('touchMove', [{ x: x + 10, y, id: 1 }]);
+    await toque('touchEnd', []);
+    expect(await lugar(jogo)).toEqual([1, 0, 'oeste']);
+  });
+
   test('o direcional some e não anda sozinho ao voltar', async ({ jogo }) => {
     const direcional = jogo.locator('.joystick');
     const c = (await direcional.boundingBox())!;
@@ -475,7 +560,7 @@ test.describe('dedos', () => {
     const { x } = await estado(jogo);
     await jogo.keyboard.press('b');
     await expect(direcional).toBeVisible();
-    await jogo.waitForTimeout(100);
+    await tempoDeJogo(jogo, 100);
     expect((await estado(jogo)).x).toBe(x);
   });
 });

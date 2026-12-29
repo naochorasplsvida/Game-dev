@@ -30,6 +30,15 @@ export interface Ambiente {
   aoConfirmar: () => void;
 }
 
+/** Ponteiro que encostou no móvel. Vale desde o toque, antes de ele virar arraste. */
+interface Pega {
+  ponteiro: Vetor;
+  /** Ponto do móvel sob o ponteiro, a partir do centro. */
+  pegada: Vetor;
+  comMouse: boolean;
+  arrastando: boolean;
+}
+
 /** Liga gestos, teclas, HUD e desenho às regras do modo de construção. */
 export class Construcao {
   readonly modo: ModoConstrucao;
@@ -37,8 +46,7 @@ export class Construcao {
   private readonly marcas: Marcas;
   private readonly ouvintes = new AbortController();
   private readonly semAnimacao = window.matchMedia('(prefers-reduced-motion: reduce)');
-  /** Arraste do móvel: onde está o ponteiro e que ponto do móvel ele segura, a partir do centro. */
-  private arraste: { ponteiro: Vetor; pegada: Vetor; comMouse: boolean } | null = null;
+  private pega: Pega | null = null;
 
   constructor(private readonly amb: Ambiente) {
     this.modo = new ModoConstrucao(amb.partida);
@@ -73,7 +81,9 @@ export class Construcao {
 
   /** Chamar a cada quadro, antes de a câmera ser aplicada. */
   atualizar(dt: number): void {
-    if (this.arraste) this.arrastar(this.arraste, dt);
+    if (!this.pega?.arrastando) return;
+    this.rolarNaBorda(this.pega, dt);
+    this.seguirPonteiro();
   }
 
   /** Chamar a cada quadro, com a câmera já no lugar. */
@@ -93,9 +103,6 @@ export class Construcao {
 
   private alternar(): void {
     this.mudar(() => this.modo.alternar());
-    // Uma tecla de andar já pressionada não vale nem ao entrar nem ao sair.
-    this.amb.teclado.soltar();
-    this.amb.joystick.soltar();
   }
 
   private voltar(): void {
@@ -103,11 +110,13 @@ export class Construcao {
   }
 
   private girar(): void {
+    this.seguirPonteiro();
     this.mudar(() => this.modo.girar());
     this.segurarDeNovo();
   }
 
   private confirmar(): void {
+    this.seguirPonteiro();
     const { estado } = this.modo;
     if (estado.tipo !== 'movendo') return;
     let confirmou = false;
@@ -123,6 +132,11 @@ export class Construcao {
     const { estado } = this.modo;
     if (estado === antes) return;
     if (estado.tipo !== 'movendo') this.amb.camera.encerrarArraste();
+    if (antes.tipo === 'normal' || estado.tipo === 'normal') {
+      // Uma tecla de andar já pressionada não vale nem ao entrar nem ao sair.
+      this.amb.teclado.soltar();
+      this.amb.joystick.soltar();
+    }
     this.mostrar(antes);
     const desfez = antes.tipo === 'movendo' && (estado.tipo === 'selecionado' || estado.tipo === 'normal');
     if (desfez && !this.semAnimacao.matches) this.moveis.deslizar(antes.previa);
@@ -166,13 +180,18 @@ export class Construcao {
   private capturar(inicio: Vetor, comMouse: boolean): DonoDoArraste | null {
     const { estado } = this.modo;
     if (estado.tipo !== 'movendo' || !this.acerta(estado.previa, inicio)) return null;
-    const pegada = this.pegadaEm(inicio, estado.previa);
+    const pega: Pega = {
+      ponteiro: inicio, pegada: this.pegadaEm(inicio, estado.previa), comMouse, arrastando: false,
+    };
+    this.pega = pega;
     return {
       mover: (ponteiro) => {
-        this.arraste = { ponteiro, pegada: this.arraste?.pegada ?? pegada, comMouse };
+        pega.ponteiro = ponteiro;
+        pega.arrastando = true;
       },
       soltar: () => {
-        this.arraste = null;
+        this.seguirPonteiro(); // o último movimento pode ter chegado depois do último quadro
+        this.pega = null;
       },
     };
   }
@@ -183,30 +202,31 @@ export class Construcao {
     return { x: mundo.x - r.x - r.largura / 2, y: mundo.y - r.y - r.altura / 2 };
   }
 
-  /** Depois de girar ou de usar as setas durante o arraste, o móvel não volta para o ponteiro. */
+  /** Depois de girar ou de usar as setas com o móvel seguro, ele não volta para o ponteiro. */
   private segurarDeNovo(): void {
     const { estado } = this.modo;
-    if (!this.arraste || estado.tipo !== 'movendo') return;
-    this.arraste.pegada = this.pegadaEm(this.arraste.ponteiro, estado.previa);
+    if (!this.pega || estado.tipo !== 'movendo') return;
+    this.pega.pegada = this.pegadaEm(this.pega.ponteiro, estado.previa);
   }
 
-  /** Refeito a cada quadro: o móvel segue o ponteiro mesmo quando é a câmera que se mexe. */
-  private arrastar({ ponteiro, pegada, comMouse }: NonNullable<typeof this.arraste>, dt: number): void {
+  private rolarNaBorda({ ponteiro, comMouse }: Pega, dt: number): void {
     const { camera, partida, densidade } = this.amb;
-    const { estado } = this.modo;
-    if (estado.tipo !== 'movendo') return;
-
     const faixa = (comMouse ? FAIXA_BORDA.mouse : FAIXA_BORDA.toque) * densidade();
     const piso = camera.paraTela(areaPiso(partida.garagem));
     const rolagem = rolagemNaBorda(ponteiro, piso, this.telaCanvas(), faixa);
-    if (rolagem.x !== 0 || rolagem.y !== 0) {
-      const reduzir = this.semAnimacao.matches;
-      const velocidade = (reduzir ? VELOCIDADE_BORDA.constante : VELOCIDADE_BORDA.suave) * densidade();
-      const passo = (v: number): number => (reduzir ? Math.sign(v) : v) * velocidade * dt;
-      camera.deslocar(passo(rolagem.x), passo(rolagem.y));
-    }
+    if (rolagem.x === 0 && rolagem.y === 0) return;
+    const reduzir = this.semAnimacao.matches;
+    const velocidade = (reduzir ? VELOCIDADE_BORDA.constante : VELOCIDADE_BORDA.suave) * densidade();
+    const passo = (v: number): number => (reduzir ? Math.sign(v) : v) * velocidade * dt;
+    camera.deslocar(passo(rolagem.x), passo(rolagem.y));
+  }
 
-    const mundo = camera.paraMundo(ponteiro);
+  /** Refeito a cada quadro: o móvel segue o ponteiro mesmo quando é a câmera que se mexe. */
+  private seguirPonteiro(): void {
+    const { estado } = this.modo;
+    if (!this.pega?.arrastando || estado.tipo !== 'movendo') return;
+    const { ponteiro, pegada } = this.pega;
+    const mundo = this.amb.camera.paraMundo(ponteiro);
     const { largura, altura } = retanguloDe(estado.previa);
     // Somar zero troca o -0 que o arredondamento pode dar.
     this.levarPara(
@@ -221,8 +241,9 @@ export class Construcao {
 
   private tecla(e: KeyboardEvent): void {
     if (e.ctrlKey || e.metaKey || e.altKey || emCampoDeTexto(e)) return;
-    const { estado } = this.modo;
     const passo = EIXOS[e.code];
+    if (passo) this.seguirPonteiro();
+    const { estado } = this.modo;
     if (passo) {
       if (estado.tipo !== 'movendo') return;
       this.levarPara(estado.previa.coluna + passo[0], estado.previa.linha + passo[1]);

@@ -60,14 +60,15 @@ export class ModoConstrucao {
   /** Grava a posição se ela for válida e afasta o personagem que estiver embaixo. */
   confirmar(): boolean {
     if (this.estado.tipo !== 'movendo' || this.estado.validade !== 'valido') return false;
-    const { previa } = this.estado;
+    const { objeto, previa } = this.estado;
     const { partida } = this;
+    this.estado = { tipo: 'construcao' };
+    if (mesmoLugar(objeto, previa)) return true;
     partida.objetos = partida.objetos.map((o) => (o.id === previa.id ? previa : o));
     Object.assign(
       partida.personagem,
-      posicaoLivre(partida.personagem, partida.objetos, partida.garagem),
+      posicaoLivre(partida.personagem, previa, partida.objetos, partida.garagem),
     );
-    this.estado = { tipo: 'construcao' };
     return true;
   }
 
@@ -81,8 +82,7 @@ export class ModoConstrucao {
       coluna: limitar(nova.coluna, 1 - colunas, garagem.colunas - 1),
       linha: limitar(nova.linha, 1 - linhas, garagem.linhas - 1),
     };
-    const { coluna, linha, rotacao } = this.estado.previa;
-    if (coluna === previa.coluna && linha === previa.linha && rotacao === previa.rotacao) return false;
+    if (mesmoLugar(previa, this.estado.previa)) return false;
     this.estado = { ...this.estado, previa, validade: this.validar(previa) };
     return true;
   }
@@ -91,3 +91,6 @@ export class ModoConstrucao {
     return validarPosicao(objeto, this.partida.objetos, this.partida.garagem);
   }
 }
+
+const mesmoLugar = (a: Objeto, b: Objeto): boolean =>
+  a.coluna === b.coluna && a.linha === b.linha && a.rotacao === b.rotacao;

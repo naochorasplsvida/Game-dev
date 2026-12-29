@@ -35,7 +35,8 @@ Medidas em px CSS. "Toque" e "teclado" são os modos que a HUD já alterna com `
 - **Sair no meio de um movimento é cancelar.** Não pede confirmação, porque nada se perde.
 - **Soltar o móvel não confirma.** Só Confirmar ou Enter gravam a posição.
 - Perder o foco da janela, `pointercancel` ou mudar o tamanho da tela encerra o arraste, não o movimento: o móvel fica na última célula, à espera.
-- Entrar e sair do modo não mexe na câmera. Ao entrar, o personagem para e o direcional é solto. Ao sair, uma tecla de andar que já estava pressionada só vale depois de solta.
+- Ao soltar ou confirmar, vale o último ponto do ponteiro, mesmo que ainda não tenha sido desenhado.
+- Entrar e sair do modo não mexe na câmera. Ao entrar, o personagem para e o direcional é solto. Ao sair, por qualquer caminho (Sair, B, Esc ou botão direito), uma tecla de andar que já estava pressionada só vale depois de solta.
 
 ## 2. Posições na tela
 
@@ -156,7 +157,8 @@ Calcule a cada quadro, depois da câmera, com o retângulo visível do móvel na
 
 - **Área de toque do móvel:** desenho inteiro mais a base, com no mínimo 44 × 44 na tela. Se dois se sobrepõem, vale o desenhado na frente.
 - **Segundo dedo na garagem:** sempre vira pinça. Se o primeiro arrastava o móvel, ele para na última célula. O dedo que restar continua na câmera; para arrastar o móvel de novo é preciso levantar e encostar outra vez. Um gesto que teve dois dedos nunca conta como toque curto.
-- **Botões da HUD** funcionam durante o arraste: dá para girar com um dedo enquanto o outro segura o móvel. Confirmar e Cancelar encerram o arraste.
+- **Botões da HUD**, todos, aceitam o segundo dedo: dá para girar ou dar zoom com um dedo enquanto o outro segura o móvel. Confirmar e Cancelar encerram o arraste.
+- **Girar ou usar as setas com o móvel seguro**, tendo o arraste começado ou não, faz o ponteiro passar a segurá-lo no ponto em que está. O móvel não salta no movimento seguinte.
 - **Botão direito** durante o arraste cancela o movimento, e soltar o esquerdo depois não faz nada. Bloqueie o menu do navegador no canvas e na HUD.
 - **Roda do mouse e botões de zoom** funcionam em todos os estados. Se o zoom mudar durante o arraste, o móvel continua sob o ponteiro.
 
@@ -183,7 +185,7 @@ Desenhadas no piso, abaixo do móvel. Linhas com espessura em px de tela, sem mu
 
 O contorno escuro é obrigatório: verde e vermelho sozinhos não têm contraste suficiente sobre o piso cinza.
 
-Se o personagem estiver sob a base, a posição continua válida; ao confirmar, ele se afasta sozinho.
+Se o personagem estiver sob a base, a posição continua válida. Ao confirmar em um lugar ou rotação diferente, ele vai para o ponto livre mais próximo fora da área inteira do móvel, incluindo o piso ao lado da cadeira, para não parecer dentro dele. Só fica ao lado da cadeira se não houver outro lugar. Em empate, vai para a frente.
 
 ## 7. Situação ao mover
 
@@ -216,6 +218,7 @@ Girar é sempre permitido, até em posição inválida.
 - Setas e WASD não fazem nada em construção e selecionado.
 - Ignore a repetição de tecla em B, R, Enter e Esc. Isso evita que o mesmo Enter que aciona Mover já confirme o movimento.
 - Ignore atalhos com Ctrl, Alt ou Meta e em campos de texto. Enter com foco em um botão aciona só esse botão.
+- **Botões de zoom no limite:** use `aria-disabled="true"` e não `disabled`, que tiraria o foco. Acionados assim, não fazem nada.
 - **Selecionar ou mover com o teclado:** se a base sair da tela ou ficar sob a HUD fixa, a câmera desliza o mínimo para mostrá-la.
 
 **Móveis acessíveis.** Na construção, crie na HUD um `button` transparente por móvel, com o nome dele, sobre o desenho e com `pointer-events: none`. Ele recebe Tab e mostra o contorno de foco. Remova ao sair e desative ao mover.
@@ -227,6 +230,7 @@ Girar é sempre permitido, até em posição inválida.
 | Selecionar | Mover |
 | Fechar ou desfazer a seleção | Botão do móvel |
 | Começar a mover | O próprio painel de canto (`tabindex="-1"`, `role="application"`, `aria-label="Posicionar móvel"`) |
+| Clicar ou tocar em um botão da HUD ao mover, sem sair do movimento | Painel de canto, para Enter confirmar. Acionado pelo teclado, o foco fica no botão |
 | Cancelar o movimento | Mover |
 | Confirmar | Botão do móvel |
 | Entrar e sair do modo | Botão Construir / Sair |

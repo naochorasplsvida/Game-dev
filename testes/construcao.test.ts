@@ -4,7 +4,9 @@ import {
   validarPosicao,
   type Objeto, type Rotacao,
 } from '../src/regras/construcao';
+import { profundidade } from '../src/garagem/moveis';
 import { GARAGEM_INICIAL, centro } from '../src/regras/garagem';
+import type { Vetor } from '../src/regras/geometria';
 import { criarMalha, separarRegioes } from '../src/regras/malha';
 import { encontrarColisao, mover } from '../src/regras/movimento';
 
@@ -85,6 +87,53 @@ describe('partes sólidas', () => {
     expect(mover({ x: 304, y: 300 }, { x: 0, y: -999 }, solidos)).toEqual({ x: 304, y: 185 + 4 });
   });
 
+  /** Kit em x = 224, y = 128. De onde o personagem parte, até onde vai e se fica na frente ou atrás. */
+  const EMPURROES: Record<Rotacao, [Vetor, Vetor, 'atrás' | 'na frente' | 'ao lado'][]> = {
+    sul: [
+      [{ x: 240, y: 90 }, { x: 240, y: 124 }, 'atrás'],
+      [{ x: 240, y: 250 }, { x: 240, y: 170 }, 'na frente'],
+      [{ x: 272, y: 250 }, { x: 272, y: 189 }, 'na frente'],
+      [{ x: 170, y: 178 }, { x: 252, y: 178 }, 'na frente'],
+      [{ x: 350, y: 150 }, { x: 329, y: 150 }, 'ao lado'],
+    ],
+    oeste: [
+      [{ x: 272, y: 90 }, { x: 272, y: 124 }, 'atrás'],
+      [{ x: 240, y: 90 }, { x: 240, y: 162 }, 'atrás'],
+      [{ x: 240, y: 250 }, { x: 240, y: 190 }, 'na frente'],
+      [{ x: 272, y: 250 }, { x: 272, y: 228 }, 'na frente'],
+      [{ x: 170, y: 150 }, { x: 241, y: 150 }, 'ao lado'],
+      [{ x: 170, y: 178 }, { x: 221, y: 178 }, 'ao lado'],
+      [{ x: 350, y: 205 }, { x: 297, y: 205 }, 'ao lado'],
+    ],
+    norte: [
+      [{ x: 240, y: 90 }, { x: 240, y: 150 }, 'atrás'],
+      [{ x: 272, y: 90 }, { x: 272, y: 130 }, 'atrás'],
+      [{ x: 170, y: 145 }, { x: 252, y: 145 }, 'atrás'],
+      [{ x: 240, y: 250 }, { x: 240, y: 196 }, 'na frente'],
+      [{ x: 350, y: 178 }, { x: 329, y: 178 }, 'ao lado'],
+    ],
+    leste: [
+      [{ x: 240, y: 90 }, { x: 240, y: 124 }, 'atrás'],
+      [{ x: 272, y: 90 }, { x: 272, y: 162 }, 'atrás'],
+      [{ x: 272, y: 250 }, { x: 272, y: 190 }, 'na frente'],
+      [{ x: 240, y: 250 }, { x: 240, y: 228 }, 'na frente'],
+      [{ x: 350, y: 150 }, { x: 271, y: 150 }, 'ao lado'],
+      [{ x: 350, y: 178 }, { x: 291, y: 178 }, 'ao lado'],
+      [{ x: 170, y: 205 }, { x: 215, y: 205 }, 'ao lado'],
+    ],
+  };
+  it.each(ROTACOES)('mesa, cadeira e ordem de desenho batem com a arte: %s', (rotacao) => {
+    const o = kit(7, 4, rotacao);
+    const solidos = obstaculosDe(G, [o]);
+    for (const [de, ate, posicao] of EMPURROES[rotacao]) {
+      const sentido = { x: Math.sign(ate.x - de.x) * 100, y: Math.sign(ate.y - de.y) * 150 };
+      const parou = mover(de, sentido, solidos);
+      expect(parou).toEqual(ate);
+      // Quem tem os pés abaixo da linha do móvel é desenhado por cima dele.
+      if (posicao !== 'ao lado') expect(parou.y > profundidade(o)).toBe(posicao === 'na frente');
+    }
+  });
+
   it('um kit sozinho não deixa nenhum vão sem saída', () => {
     for (const rotacao of ROTACOES) {
       for (let linha = 0; linha < G.linhas; linha++) {
@@ -142,6 +191,14 @@ describe('validarPosicao', () => {
     expect(validarPosicao(kit(3, 0, 'sul'), [lateral], G)).toBe('valido');
   });
 
+  it('aceita fechar só o canto ao lado de uma cadeira, que não faz falta como piso', () => {
+    const deCima = kit(0, 1, 'sul');
+    const deBaixo = kit(0, 3, 'leste');
+    const { tamanhos } = separarRegioes(criarMalha(G, obstaculosDe(G, [deCima, deBaixo])));
+    expect(tamanhos).toHaveLength(2);
+    expect(validarPosicao(deBaixo, [deCima], G)).toBe('valido');
+  });
+
   it('recusa dividir a garagem em duas', () => {
     const estreita = { colunas: 9, linhas: 5 };
     const parede = kit(3, 0, 'leste');
@@ -153,22 +210,28 @@ describe('validarPosicao', () => {
 describe('posicaoLivre', () => {
   it('não mexe em quem já está livre, mesmo encostado', () => {
     const o = kit(6, 4);
-    expect(posicaoLivre({ x: 100, y: 50 }, [o], G)).toEqual({ x: 100, y: 50 });
-    expect(posicaoLivre({ x: 200, y: 128 - 4 }, [o], G)).toEqual({ x: 200, y: 124 });
+    expect(posicaoLivre({ x: 100, y: 50 }, o, [o], G)).toEqual({ x: 100, y: 50 });
+    expect(posicaoLivre({ x: 200, y: 128 - 4 }, o, [o], G)).toEqual({ x: 200, y: 124 });
   });
 
-  it('sai pelo lado mais perto', () => {
+  it('sai pelo lado mais perto, para fora da área inteira', () => {
     const o = kit(6, 4); // de 192 a 288 e de 128 a 192
-    expect(posicaoLivre({ x: 200, y: 145 }, [o], G)).toEqual({ x: 183, y: 145 });
-    expect(posicaoLivre({ x: 200, y: 160 }, [o], G)).toEqual({ x: 200, y: 170 });
-    expect(posicaoLivre({ x: 240, y: 180 }, [o], G)).toEqual({ x: 240, y: 189 });
+    expect(posicaoLivre({ x: 200, y: 160 }, o, [o], G)).toEqual({ x: 183, y: 160 });
+    expect(posicaoLivre({ x: 240, y: 180 }, o, [o], G)).toEqual({ x: 240, y: 196 });
+    expect(posicaoLivre({ x: 215, y: 180 }, o, [o], G)).toEqual({ x: 215, y: 196 }); // ao lado da cadeira
+  });
+
+  it('fica ao lado da cadeira se não houver piso fora da área', () => {
+    const o = kit(0, 0);
+    expect(posicaoLivre({ x: 20, y: 20 }, o, [o], { colunas: 3, linhas: 2 })).toEqual({ x: 20, y: 42 });
   });
 
   it('nunca escolhe um canto fechado, mesmo que seja o mais perto', () => {
     // Situação que a validação recusa: o canto de cima à esquerda ficou sem saída.
     const objetos = [kit(0, 2), kit(3, 0, 'leste')];
-    expect(posicaoLivre({ x: 50, y: 66 }, objetos, G)).toEqual({ x: 68, y: 106 });
-    expect(posicaoLivre({ x: 30, y: 30 }, objetos, G)).not.toEqual({ x: 30, y: 30 });
+    const posto = objetos[1]!;
+    expect(posicaoLivre({ x: 50, y: 66 }, posto, objetos, G)).toEqual({ x: 105, y: 100 });
+    expect(posicaoLivre({ x: 30, y: 30 }, posto, objetos, G)).not.toEqual({ x: 30, y: 30 });
   });
 
   it('em qualquer posição válida, sai de dentro, e perto de onde estava', () => {
@@ -182,9 +245,9 @@ describe('posicaoLivre', () => {
           const solidos = obstaculosDe(G, [o]);
           for (const antes of posicoes) {
             if (!encontrarColisao(antes, solidos)) continue;
-            const p = posicaoLivre(antes, [o], G);
+            const p = posicaoLivre(antes, o, [o], G);
             testadas++;
-            expect(encontrarColisao(p, solidos)).toBeUndefined();
+            expect(encontrarColisao(p, [...solidos, retanguloDe(o)])).toBeUndefined();
             expect(Math.hypot(p.x - antes.x, p.y - antes.y)).toBeLessThanOrEqual(68);
           }
         }

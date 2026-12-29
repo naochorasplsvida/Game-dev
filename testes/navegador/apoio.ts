@@ -32,6 +32,35 @@ export async function dedos(page: Page) {
     cdp.send('Input.dispatchTouchEvent', { type: tipo, touchPoints: pontos });
 }
 
+/** Faz algo entre dois quadros do jogo, como acontece quando os eventos chegam juntos. */
+export async function semQuadros(page: Page, acao: () => Promise<unknown>) {
+  await page.evaluate(() => window.__jogo.cena.game.loop.sleep());
+  await acao();
+  await page.evaluate(() => window.__jogo.cena.game.loop.wake());
+}
+
+/**
+ * Espera o jogo avançar, em ms, na conta que ele mesmo faz: um quadro nunca vale
+ * mais de 100. Com a máquina ocupada, uma pausa fixa pode passar sem quadro algum.
+ */
+export async function tempoDeJogo(page: Page, ms: number) {
+  await page.evaluate(
+    (total) =>
+      new Promise<void>((resolver) => {
+        const { events } = window.__jogo.cena;
+        let passou = 0;
+        const contar = (_: number, delta: number) => {
+          passou += Math.min(delta, 100);
+          if (passou < total) return;
+          events.off('postupdate', contar);
+          resolver();
+        };
+        events.on('postupdate', contar);
+      }),
+    ms,
+  );
+}
+
 export const estado = (page: Page) =>
   page.evaluate(() => {
     const { personagem, camera } = window.__jogo.cena;

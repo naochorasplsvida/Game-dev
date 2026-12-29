@@ -83,8 +83,8 @@ svg {
   pointer-events: auto;
   transition: background-color 0.15s, color 0.15s, scale 0.1s;
 }
-.botao:active:not(:disabled) { scale: 0.92; }
-.botao:disabled { color: rgb(247 239 226 / 0.32); cursor: default; }
+.botao:active:not([aria-disabled='true']) { scale: 0.92; }
+.botao[aria-disabled='true'] { color: rgb(247 239 226 / 0.32); cursor: default; }
 .botao:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
 
 .ajuda { top: var(--margem); right: var(--margem); }
@@ -99,7 +99,7 @@ svg {
 .camera .botao { border: 0; border-radius: 12px; background: none; }
 
 @media (hover: hover) {
-  .botao:hover:not(:disabled, [aria-expanded='true']) { background: rgb(92 78 112 / 0.9); }
+  .botao:hover:not([aria-disabled='true'], [aria-expanded='true']) { background: rgb(92 78 112 / 0.9); }
 }
 
 #controles {
