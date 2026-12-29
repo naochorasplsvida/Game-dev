@@ -1,0 +1,116 @@
+import type { ControleCamera } from '../entrada/controle-camera';
+import type { Margens } from '../regras/camera';
+import { formatarDinheiro, type Partida } from '../regras/partida';
+import './hud.css';
+
+const icone = (desenho: string): string =>
+  `<svg viewBox="0 0 24 24" aria-hidden="true">${desenho}</svg>`;
+
+const ICONES = {
+  dinheiro: icone('<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>'),
+  mais: icone('<path d="M12 5v14M5 12h14"/>'),
+  menos: icone('<path d="M5 12h14"/>'),
+  centralizar: icone('<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><circle cx="12" cy="12" r="2.2"/>'),
+  controles: icone('<path d="M9.2 9.2a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1.1-1.4 2.2"/><path d="M12 17.6v.1"/>'),
+};
+
+const MODELO = `
+  <div class="painel dinheiro">
+    ${ICONES.dinheiro}<span class="oculto">Dinheiro disponível:</span><strong></strong>
+  </div>
+  <button class="painel botao ajuda" type="button" aria-label="Controles" title="Controles (H)"
+    aria-expanded="false" aria-controls="controles">${ICONES.controles}</button>
+  <section class="painel" id="controles" aria-label="Controles" hidden>
+    <h2>Controles</h2>
+    <dl class="so-teclado">
+      <dt>Andar</dt><dd>WASD ou setas</dd>
+      <dt>Mover a câmera</dt><dd>Arraste com o mouse</dd>
+      <dt>Zoom</dt><dd>Roda do mouse ou + −</dd>
+      <dt>Ver a garagem toda</dt><dd>C</dd>
+      <dt>Abrir esta lista</dt><dd>H</dd>
+    </dl>
+    <dl class="so-toque">
+      <dt>Andar</dt><dd>Direcional na tela</dd>
+      <dt>Mover a câmera</dt><dd>Arraste com um dedo</dd>
+      <dt>Zoom</dt><dd>Pinça com dois dedos</dd>
+      <dt>Ver a garagem toda</dt><dd>Botão de enquadrar</dd>
+    </dl>
+  </section>
+  <div class="painel camera" role="group" aria-label="Câmera">
+    <button class="botao" type="button" data-acao="aproximar" aria-label="Aproximar" title="Aproximar (+)">${ICONES.mais}</button>
+    <button class="botao" type="button" data-acao="afastar" aria-label="Afastar" title="Afastar (−)">${ICONES.menos}</button>
+    <button class="botao" type="button" data-acao="centralizar" aria-label="Ver a garagem toda" title="Ver a garagem toda (C)">${ICONES.centralizar}</button>
+  </div>
+  <p class="painel dica">
+    <span class="so-teclado">Clique na garagem e use WASD ou as setas para andar</span>
+    <span class="so-toque">Use o direcional para andar</span>
+  </p>`;
+
+/** Interface em HTML sobre o canvas. Só mostra o estado e repassa ações. */
+export class Hud {
+  private camera: ControleCamera | null = null;
+  private readonly aproximar: HTMLButtonElement;
+  private readonly afastar: HTMLButtonElement;
+
+  constructor(private readonly raiz: HTMLElement) {
+    raiz.innerHTML = MODELO;
+    this.aproximar = this.achar('[data-acao=aproximar]');
+    this.afastar = this.achar('[data-acao=afastar]');
+    this.aproximar.addEventListener('click', () => this.camera?.aproximar());
+    this.afastar.addEventListener('click', () => this.camera?.afastar());
+    this.achar('[data-acao=centralizar]').addEventListener('click', () => this.camera?.centralizar());
+    this.achar('.ajuda').addEventListener('click', () => this.alternarControles());
+    window.addEventListener('keydown', (e) => this.atalho(e));
+
+    // Um toque em qualquer momento troca a interface para o modo de toque.
+    const usarToque = (sim: boolean): void => void document.body.classList.toggle('toque', sim);
+    usarToque(window.matchMedia('(pointer: coarse)').matches);
+    window.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') usarToque(true);
+    }, { capture: true });
+  }
+
+  mostrarPartida(partida: Partida): void {
+    this.achar('.dinheiro strong').textContent = formatarDinheiro(partida.dinheiro);
+  }
+
+  ligarCamera(camera: ControleCamera): void {
+    this.camera = camera;
+  }
+
+  /** Espaço que a interface ocupa em volta da garagem, em pixels CSS. */
+  margens(largura: number, altura: number): Margens {
+    const joystickEmbaixo = document.body.classList.contains('toque') && altura > largura;
+    // Em telas largas a interface cabe nas laterais e a garagem pode usar toda a altura.
+    const sobraLateral = (largura - altura * 1.27) / 2;
+    if (sobraLateral >= 160) return { topo: 16, base: 16, lados: 12 };
+    return { topo: 68, base: joystickEmbaixo ? 176 : 20, lados: 12 };
+  }
+
+  atualizar(andando: boolean): void {
+    if (andando) this.achar('.dica').classList.add('sumir');
+    if (!this.camera) return;
+    this.aproximar.disabled = !this.camera.podeAproximar;
+    this.afastar.disabled = !this.camera.podeAfastar;
+  }
+
+  private achar<T extends HTMLElement = HTMLButtonElement>(seletor: string): T {
+    return this.raiz.querySelector<T>(seletor)!;
+  }
+
+  private alternarControles(abrir?: boolean): void {
+    const painel = this.achar<HTMLElement>('#controles');
+    painel.hidden = !(abrir ?? painel.hidden);
+    this.achar('.ajuda').setAttribute('aria-expanded', String(!painel.hidden));
+  }
+
+  private atalho(e: KeyboardEvent): void {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === '+' || e.key === '=') this.camera?.aproximar();
+    else if (e.key === '-') this.camera?.afastar();
+    else if (e.repeat) return;
+    else if (e.code === 'KeyC') this.camera?.centralizar();
+    else if (e.code === 'KeyH') this.alternarControles();
+    else if (e.key === 'Escape') this.alternarControles(false);
+  }
+}

@@ -1,0 +1,595 @@
+# Game Dev Simulator — Projeto inicial
+
+> Documento de design enviado pelo dono do projeto. É a referência das regras do jogo.
+> A ordem de implementação está em `docs/PLANO.md`.
+
+Desenvolva um jogo de simulação com temática de desenvolvimento de jogos, utilizando Pixel Art, com identidade visual própria.
+
+O jogador começa sua jornada como desenvolvedor independente, em uma pequena empresa improvisada dentro de uma garagem, com recursos financeiros limitados e a responsabilidade de administrar seu primeiro empréstimo.
+
+O objetivo inicial é construir uma base funcional para o simulador, priorizando qualidade, organização do código, estabilidade e possibilidade de expansão.
+
+---
+
+## 1. PLATAFORMAS E REQUISITOS GERAIS
+
+O jogo deverá funcionar em:
+
+- Computadores.
+- Celulares.
+
+Requisitos:
+
+- Interface responsiva.
+- Controles adaptados para cada plataforma.
+- Pixel Art consistente.
+- Sistemas organizados e independentes sempre que possível.
+- Código estruturado para facilitar futuras atualizações.
+- Boa otimização e desempenho.
+- Não utilizar elementos visuais protegidos de outros jogos.
+
+A identidade visual deverá ser própria, podendo utilizar referências gerais de jogos de simulação em Pixel Art.
+
+## 2. MENU PRINCIPAL
+
+Ao iniciar o jogo, apresentar um menu principal com:
+
+- Continuar.
+- Nova partida.
+- Configurações.
+
+Continuar
+
+Carregar automaticamente a partida utilizada mais recentemente.
+
+Se não existir nenhuma partida salva, a opção deverá ficar indisponível.
+
+Nova partida
+
+Criar automaticamente uma partida no primeiro espaço de salvamento disponível.
+
+Não sobrescrever partidas existentes.
+
+Se todos os espaços estiverem ocupados, informar ao jogador que é necessário excluir uma partida antes de criar outra.
+
+Salvamentos
+
+- Disponibilizar 3 espaços independentes.
+- Permitir excluir partidas.
+- Exigir confirmação antes de excluir.
+- Cada partida deverá ter seu próprio progresso.
+- Atribuir um nome automático inicialmente.
+- Permitir renomear partidas posteriormente.
+
+A tela de gerenciamento deverá apresentar o nome, a semana atual e o último salvamento de cada partida.
+
+## 3. INÍCIO DA PARTIDA
+
+Ao criar uma nova partida, o jogador deverá ser levado diretamente para a garagem.
+
+Não implementar introdução narrativa ou tutorial obrigatório nesta versão.
+
+A garagem deverá ser apresentada imediatamente.
+
+## 4. AMBIENTE INICIAL — GARAGEM
+
+O jogador começará em uma garagem retangular, cercada por paredes.
+
+Características:
+
+- Tamanho considerável, sem parecer um ambiente pequeno.
+- Espaço suficiente para circulação.
+- Personagem inicialmente no centro.
+- Móveis e equipamentos deverão ocupar partes visualmente consideráveis do ambiente.
+- Estilo minimalista, com Pixel Art consistente.
+
+Colisões
+
+Implementar colisões físicas funcionais:
+
+- Paredes.
+- Quinas.
+- Móveis.
+- Equipamentos.
+- Outros objetos sólidos.
+
+O personagem não poderá atravessar objetos ou paredes.
+
+A arquitetura deverá permitir futuras expansões da garagem, atualizando automaticamente os limites físicos, a movimentação e a câmera.
+
+## 5. CÂMERA
+
+A câmera deverá possuir movimentação livre e independente do personagem.
+
+Inicialização
+
+- Ao iniciar a partida, enquadrar automaticamente a garagem inteira.
+- Utilizar o zoom inicial adequado para visualizar o ambiente.
+
+Controles
+
+Computador:
+
+- Arrastar o mouse com o botão apropriado pressionado.
+
+Celular:
+
+- Arrastar um dedo em uma área livre da tela.
+
+Zoom
+
+- Computador: roda do mouse.
+- Celular: gesto de pinça com dois dedos.
+- Implementar limites mínimos e máximos.
+- Evitar que o jogador perca o ambiente de vista.
+- Manter o ponto de interesse durante a aproximação ou afastamento, sempre que possível.
+
+Centralização
+
+Disponibilizar um botão para retornar ao enquadramento completo da garagem e ao zoom inicial.
+
+A transição deverá ser suave.
+
+## 6. PERSONAGEM
+
+Utilizar um personagem padronizado para todos os jogadores.
+
+Características:
+
+- Proporções medianas.
+- Aparência simples e reconhecível.
+- Pixel Art com contornos e cores bem definidos.
+- Inspiração estética geral em jogos de simulação, sem copiar personagens existentes.
+
+Animações
+
+Implementar:
+
+- Idle.
+- Caminhada em oito direções.
+
+Direções:
+Norte, Nordeste, Leste, Sudeste, Sul, Sudoeste, Oeste e Noroeste.
+
+O personagem deverá manter a última direção ao parar.
+
+Movimentos diagonais deverão ser normalizados para não serem mais rápidos que os movimentos horizontais ou verticais.
+
+## 7. MOVIMENTAÇÃO
+
+Implementar duas modalidades de movimentação.
+
+Movimento manual
+
+Computador:
+
+- WASD.
+- Setas direcionais.
+
+Celular:
+
+- Joystick virtual.
+
+Movimento por destino
+
+Ao selecionar um local da garagem, apresentar uma pequena HUD próxima ao destino, contendo:
+
+- Andar até.
+- Cancelar.
+
+Ao escolher "Andar até", o personagem deverá caminhar automaticamente até o destino.
+
+Ao escolher "Cancelar", a ação deverá ser encerrada.
+
+Navegação automática
+
+Utilizar pathfinding com algoritmo A*.
+
+Requisitos:
+
+- Considerar o tamanho físico do personagem.
+- Não atravessar obstáculos.
+- Recalcular a rota quando necessário.
+- Evitar mudanças desnecessárias de trajetória.
+- Parar caso não exista uma rota possível.
+
+O botão direito do mouse deverá cancelar ações de seleção e movimentação no computador.
+
+No celular, disponibilizar um controle visual equivalente.
+
+## 8. ECONOMIA INICIAL
+
+O jogador começará com R$ 1.000.
+
+Entretanto, esse dinheiro será proveniente de um empréstimo, não de capital próprio.
+
+Contexto inicial
+
+Ao iniciar uma nova partida, apresentar uma notificação:
+
+"Você conseguiu o único empréstimo que lhe foi oferecido: R$ 1.000. Agora você tem 3 meses para pagar essa dívida."
+
+A notificação deverá aparecer sem interromper a jogabilidade.
+
+Controle financeiro
+
+Manter separados:
+
+- Dinheiro disponível.
+- Dívida total.
+- Valor já pago.
+- Valor restante da dívida.
+
+O sistema financeiro deverá atualizar os valores automaticamente após cada operação.
+
+## 9. SISTEMA DE TEMPO SEMANAL
+
+O jogo utilizará um calendário baseado em semanas.
+
+Não será necessário representar a passagem de cada dia individualmente.
+
+Progressão
+
+- Cada semana terá duração de 5 minutos reais.
+- O avanço ocorrerá automaticamente.
+- O cronômetro funcionará somente enquanto o jogo estiver em execução.
+- Ao fechar o jogo, a contagem será interrompida.
+- Ao retornar, continuará do ponto em que parou.
+- O progresso deverá ser salvo.
+
+HUD
+
+Apresentar permanentemente a semana atual.
+
+Quando uma nova semana começar:
+
+- Atualizar o indicador da HUD.
+- Exibir uma notificação central com o número da nova semana.
+- A notificação deverá desaparecer automaticamente após alguns segundos.
+- Não bloquear os controles.
+
+Pausa
+
+O tempo semanal deverá ser pausado:
+
+- Enquanto a loja estiver aberta.
+- Durante todo o período em que o modo de construção estiver ativo.
+
+Ao fechar a loja ou desativar a construção, o cronômetro deverá continuar de onde parou.
+
+Utilizar um sistema centralizado de pausa para evitar inconsistências.
+
+As regras de pausa das futuras interfaces serão definidas posteriormente.
+
+## 10. EMPRÉSTIMO E PAGAMENTO
+
+O empréstimo inicial será de R$ 1.000.
+
+O prazo original será de 12 semanas, considerando 4 semanas por mês.
+
+Pagamentos
+
+Permitir:
+
+- Quitar a dívida integralmente.
+- Realizar pagamentos parciais.
+- Escolher livremente o valor a pagar.
+
+Não haverá parcelas fixas obrigatórias.
+
+Regras:
+
+- O pagamento será descontado do dinheiro disponível.
+- O saldo devedor será atualizado imediatamente.
+- Não permitir pagamentos superiores ao dinheiro disponível ou à dívida restante.
+
+Atraso
+
+Caso a dívida não seja quitada após 12 semanas:
+
+1. Aplicar multa única de 5% sobre o saldo devedor restante.
+2. Conceder mais 3 semanas para quitar a dívida.
+3. Se o prazo adicional terminar sem a quitação, declarar falência e encerrar a partida.
+
+O sistema deverá verificar se a dívida foi quitada antes de declarar a falência.
+
+## 11. LOJA
+
+Implementar uma loja acessível pela HUD principal.
+
+A loja deverá abrir sobre a garagem, sem reiniciar ou descarregar o ambiente.
+
+Organização
+
+A interface será dividida em três áreas:
+
+1. Prévia visual compacta do produto.
+2. Informações do produto.
+3. Lista vertical de produtos.
+
+Informações
+
+Ao selecionar um produto, apresentar:
+
+- Nome.
+- Descrição.
+- Preço.
+- Componentes incluídos.
+- Dimensões do objeto.
+
+Produtos iniciais
+
+Disponibilizar somente um produto:
+
+Kit de computador básico — R$ 300.
+
+O kit deverá conter:
+
+- Mesa.
+- Monitor.
+- Mouse.
+- Teclado.
+- Gabinete.
+
+Todos os componentes deverão ser comercializados exclusivamente em kits completos.
+
+Não permitir compras individuais dos componentes.
+
+Categorias
+
+A estrutura da loja deverá permitir categorias futuras, como:
+
+- Computadores.
+- Móveis.
+- Decoração.
+
+Inicialmente, somente a categoria de computadores precisará estar disponível.
+
+Lista e filtros
+
+- Produtos organizados verticalmente.
+- Pequena representação visual.
+- Nome e preço.
+- Destaque para o produto selecionado.
+- Rolagem quando necessário.
+- Filtros de menor preço, maior preço e ordem alfabética.
+- Não implementar barra de pesquisa nesta versão.
+
+Compra
+
+- Selecionar produto.
+- Consultar informações.
+- Iniciar compra.
+- Apresentar confirmação diretamente na interface.
+- Permitir confirmar ou cancelar.
+- Descontar o dinheiro somente após a confirmação.
+- Bloquear compras sem saldo suficiente.
+
+Ao concluir uma compra, fechar a loja e iniciar o posicionamento do produto na garagem.
+
+Estoque inicial
+
+Cada produto terá:
+
+- Capacidade máxima de 5 unidades.
+- Reposição global a cada 7 semanas.
+- Reposição simultânea de todos os produtos.
+- Contagem somente durante a execução do jogo.
+- Estoque restaurado para 5 unidades após cada ciclo.
+
+O cronômetro de estoque deverá ser independente do cronômetro de pagamento do empréstimo.
+
+A interface deverá informar a quantidade disponível e o tempo restante para a próxima reposição.
+
+## 12. MODO DE CONSTRUÇÃO
+
+Disponibilizar um botão na HUD principal para ativar e desativar o modo de construção.
+
+Funcionamento
+
+Quando estiver ativo:
+
+- Permitir selecionar móveis e equipamentos.
+- Exibir HUD contextual próxima ao objeto selecionado.
+- Permitir mover e reposicionar objetos.
+
+Quando estiver desativado:
+
+- Desabilitar a seleção de construção.
+- Fechar HUDs contextuais.
+- Encerrar estados relacionados à construção.
+- Retornar à movimentação normal do personagem.
+
+HUD contextual
+
+Aparecer somente quando:
+
+1. O jogador estiver no modo de construção.
+2. Selecionar um objeto.
+
+Opções:
+
+- Interagir.
+- Mover.
+- Fechar.
+
+A posição da HUD deverá se adaptar ao espaço disponível, sem ultrapassar os limites da tela ou cobrir elementos importantes.
+
+A opção Interagir deverá abrir a interface correspondente ao equipamento. Nesta versão, implementar apenas a estrutura inicial dessa interação.
+
+## 13. POSICIONAMENTO DOS OBJETOS
+
+Os kits deverão ser tratados como objetos únicos.
+
+Durante o posicionamento:
+
+- Exibir o objeto semitransparente.
+- Permitir movimentação por controles visuais.
+- Permitir rotação.
+- Permitir alternar entre encaixe na grade e posicionamento preciso.
+- Apresentar indicadores de validade.
+
+Grade adaptável
+
+A garagem deverá utilizar uma grade de referência.
+
+Cada objeto ocupará células conforme suas dimensões.
+
+A rotação deverá atualizar a área ocupada.
+
+Validação
+
+Verde: posição válida.
+
+Vermelho: posição inválida.
+
+Não permitir posicionamento sobre:
+
+- Paredes.
+- Outros objetos sólidos.
+- Áreas inacessíveis.
+
+A colisão deverá considerar o kit completo.
+
+Personagem
+
+Se um objeto for confirmado sobre a posição do personagem, deslocá-lo automaticamente para a posição livre mais próxima, sem prendê-lo ou teleportá-lo para longe.
+
+Reposicionamento
+
+Permitir mover objetos já comprados sem pagar novamente.
+
+Ao cancelar o reposicionamento, restaurar exatamente a posição e orientação anteriores.
+
+Ao confirmar, liberar a posição antiga e ocupar a nova.
+
+## 14. HUD PRINCIPAL
+
+A HUD deverá ter estilo moderno, não necessariamente Pixel Art.
+
+Características:
+
+- Organização clara.
+- Ícones intuitivos.
+- Transparência moderada quando apropriado.
+- Animações discretas.
+- Boa legibilidade.
+- Responsividade.
+
+Elementos
+
+- Dinheiro disponível.
+- Botão da loja.
+- Botão do modo de construção.
+- Controles de câmera.
+- Indicador da semana atual.
+
+Organização sugerida
+
+- Dinheiro no canto superior esquerdo.
+- Loja no canto superior direito.
+- Construção em posição de fácil acesso.
+- Controles de câmera integrados e discretos.
+
+No celular, adaptar a posição dos elementos para evitar conflitos com o joystick e os gestos de câmera.
+
+## 15. SISTEMA DE SALVAMENTO
+
+Implementar salvamento automático e manual.
+
+Automático
+
+Salvar periodicamente e após acontecimentos importantes, como:
+
+- Compras.
+- Alterações financeiras.
+- Posicionamento de objetos.
+- Reposição de estoque.
+- Avanço semanal.
+- Alterações importantes no progresso.
+
+Manual
+
+Disponibilizar opção para salvar quando o jogador desejar.
+
+Dados
+
+Preservar:
+
+- Dinheiro.
+- Dívidas.
+- Objetos e posições.
+- Orientação dos objetos.
+- Semana atual.
+- Tempo restante da semana.
+- Estoque.
+- Tempo restante para reposição.
+- Progresso geral.
+
+Garantir consistência dos dados e proteção contra salvamentos incompletos.
+
+## 16. RESPONSIVIDADE E QUALIDADE
+
+Todos os sistemas deverão funcionar corretamente em computadores e celulares.
+
+Verificar especialmente:
+
+- HUD.
+- Loja.
+- Câmera.
+- Movimentação.
+- Modo de construção.
+- Posicionamento de objetos.
+- Notificações.
+- Salvamento.
+
+Evitar elementos sobrepostos, controles inacessíveis e interfaces cortadas.
+
+## 17. ORIENTAÇÕES DE DESENVOLVIMENTO
+
+Priorizar a implementação em etapas.
+
+Não implementar todos os sistemas de uma só vez.
+
+Ordem recomendada:
+
+1. Estrutura inicial do projeto.
+2. Garagem e câmera.
+3. Personagem e movimentação.
+4. Colisões.
+5. HUD principal.
+6. Sistema financeiro e calendário semanal.
+7. Loja e compra do kit.
+8. Modo de construção e posicionamento.
+9. Salvamento.
+10. Integração, testes e otimização.
+
+Após cada etapa:
+
+- Testar o funcionamento.
+- Corrigir erros.
+- Verificar compatibilidade com computador e celular.
+- Evitar regressões em sistemas já implementados.
+
+Não utilizar funcionalidades fictícias ou botões sem funcionamento.
+
+Não substituir sistemas funcionais por simulações visuais.
+
+A implementação deverá priorizar sistemas reais, integrados e persistentes.
+
+## OBJETIVO DA PRIMEIRA VERSÃO
+
+Entregar uma primeira versão jogável na qual o jogador consiga:
+
+1. Iniciar uma partida.
+2. Entrar na garagem.
+3. Controlar o personagem.
+4. Movimentar a câmera.
+5. Visualizar e administrar os R$ 1.000 do empréstimo.
+6. Acompanhar a passagem das semanas.
+7. Abrir a loja e comprar o kit inicial.
+8. Posicionar e reposicionar o computador.
+9. Utilizar o modo de construção.
+10. Salvar e carregar seu progresso.
+
+A prioridade é entregar uma base funcional, estável e expansível, em vez de implementar muitos sistemas superficialmente.
