@@ -11,7 +11,7 @@ import portao from '../assets/portao.png';
 import quadroLuz from '../assets/quadro-luz.png';
 import sombra from '../assets/sombra.png';
 import topo from '../assets/topo.png';
-import { ControleCamera, type Cenario } from '../entrada/controle-camera';
+import { ControleCamera, type Cenario, type Gestos } from '../entrada/controle-camera';
 import type { Joystick } from '../entrada/joystick';
 import type { Teclado } from '../entrada/teclado';
 import type { Hud } from '../hud/hud';
@@ -20,10 +20,12 @@ import { obstaculosDe } from '../regras/construcao';
 import { areaPiso, areaTotal } from '../regras/garagem';
 import type { Retangulo, Vetor } from '../regras/geometria';
 import { criarPartida, type Partida } from '../regras/partida';
+import { Andar } from './andar';
 import { CAMADA } from './camadas';
 import { Construcao } from './construcao';
 import { desenharGaragem } from './desenho';
-import { QUADRO_KIT } from './moveis';
+import { Moveis, QUADRO_KIT } from './moveis';
+import { NaTela } from './na-tela';
 import { Personagem, QUADRO } from './personagem';
 
 export interface Dependencias {
@@ -41,6 +43,9 @@ export class CenaGaragem extends Phaser.Scene {
   personagem!: Personagem;
   camera!: ControleCamera;
   construcao!: Construcao;
+  andar!: Andar;
+  moveis!: Moveis;
+  private naTela!: NaTela;
   private obstaculos: Retangulo[] = [];
 
   constructor(private readonly deps: Dependencias) {
@@ -90,22 +95,45 @@ export class CenaGaragem extends Phaser.Scene {
     this.personagem = new Personagem(this, this.partida.personagem);
 
     this.camera = new ControleCamera(this.game.canvas, this.cenario());
-    this.construcao = new Construcao({
+    const { hud, teclado, joystick } = this.deps;
+    this.moveis = new Moveis(this);
+    this.naTela = new NaTela(
+      this, this.partida, this.camera, this.moveis, hud.contextual, this.deps.densidade,
+    );
+    const comum = {
       cena: this,
       partida: this.partida,
       camera: this.camera,
-      teclado: this.deps.teclado,
-      joystick: this.deps.joystick,
-      hud: this.deps.hud.construcao,
-      densidade: this.deps.densidade,
+      moveis: this.moveis,
+      naTela: this.naTela,
+      contextual: hud.contextual,
+    };
+    this.andar = new Andar({
+      ...comum,
+      personagem: this.personagem,
+      hud: hud.andar,
+      comando: () => this.comando(),
+    });
+    this.construcao = new Construcao({
+      ...comum,
+      teclado,
+      joystick,
+      hud: hud.construcao,
+      aoEntrar: () => this.andar.interromper(),
       aoConfirmar: () => {
         this.obstaculos = obstaculosDe(this.partida.garagem, this.partida.objetos);
         const { x, y } = this.partida.personagem;
         this.personagem.posicao = { x, y };
       },
     });
-    this.deps.hud.ligarCamera(this.camera);
-    this.deps.hud.mostrarPartida(this.partida);
+    this.camera.gestos = {
+      aoTocar: (ponto) => this.gestos.aoTocar?.(ponto),
+      aoCancelar: () => this.gestos.aoCancelar?.(),
+      capturarArraste: (inicio, comMouse) => this.gestos.capturarArraste?.(inicio, comMouse) ?? null,
+    };
+    hud.moveis.ligar((id) => this.quemManda.selecionar(id));
+    hud.ligarCamera(this.camera);
+    hud.mostrarPartida(this.partida);
     this.scale.on(Phaser.Scale.Events.RESIZE, this.aoRedimensionar, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.limpar, this);
     this.aplicarCamera();
@@ -114,7 +142,8 @@ export class CenaGaragem extends Phaser.Scene {
   override update(_tempo: number, delta: number): void {
     const dt = Math.min(delta / 1000, DT_MAXIMO);
     const comando = this.comando();
-    this.personagem.atualizar(comando, dt, this.obstaculos);
+    const sozinho = this.andar.atualizar(dt, this.obstaculos);
+    if (!sozinho) this.personagem.atualizar(comando, dt, this.obstaculos);
     this.partida.personagem = {
       ...this.personagem.posicao,
       direcao: this.personagem.orientacao.atual,
@@ -122,16 +151,36 @@ export class CenaGaragem extends Phaser.Scene {
     this.construcao.atualizar(dt);
     this.camera.atualizar(dt);
     this.aplicarCamera();
-    this.construcao.desenhar();
-    this.deps.hud.atualizar(comando.x !== 0 || comando.y !== 0);
+    this.desenharMarcas(dt);
+    this.deps.hud.atualizar(sozinho || comando.x !== 0 || comando.y !== 0);
   }
 
   /** Desfaz o que não pertence à cena e sobreviveria ao recomeçar. */
   private limpar(): void {
     this.scale.off(Phaser.Scale.Events.RESIZE, this.aoRedimensionar, this);
     this.construcao.destruir();
+    this.andar.destruir();
     this.camera.destruir();
     this.textures.remove('garagem');
+  }
+
+  /** Quem recebe os gestos e as escolhas de móvel. */
+  private get quemManda(): Construcao | Andar {
+    return this.construcao.modo.ativo ? this.construcao : this.andar;
+  }
+
+  private get gestos(): Gestos {
+    return this.quemManda.gestos;
+  }
+
+  /** Marcas, contorno e HUD ao lado do alvo, com a câmera já no lugar. */
+  private desenharMarcas(dt: number): void {
+    this.construcao.desenhar();
+    this.andar.desenhar(dt);
+    this.moveis.contornar(this.quemManda.contornado, this.naTela.px * 2);
+    this.deps.hud.moveis.posicionar(
+      this.partida.objetos.map((o) => ({ id: o.id, area: this.naTela.areaCss(this.moveis.area(o)) })),
+    );
   }
 
   private aoRedimensionar(): void {

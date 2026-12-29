@@ -49,6 +49,19 @@ export function noMaisProximo(malha: Malha, ponto: Vetor): number {
   return melhor;
 }
 
+/** Nós livres a até um passo do ponto, em cada eixo. */
+export function nosEmVolta({ colunas, linhas, livre }: Malha, { x, y }: Vetor): number[] {
+  const nos: number[] = [];
+  for (let linha = Math.ceil(y / PASSO - 1); linha <= y / PASSO + 1; linha++) {
+    for (let coluna = Math.ceil(x / PASSO - 1); coluna <= x / PASSO + 1; coluna++) {
+      if (linha < 0 || linha >= linhas || coluna < 0 || coluna >= colunas) continue;
+      const no = linha * colunas + coluna;
+      if (livre[no]) nos.push(no);
+    }
+  }
+  return nos;
+}
+
 export interface Regioes {
   /** Região de cada nó, ou -1 onde o corpo não cabe. */
   doNo: number[];

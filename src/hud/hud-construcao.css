@@ -26,32 +26,7 @@
   #hud.construindo .construir:hover, #hud .primario:hover:not([aria-disabled='true']) { background: #ffa268; }
 }
 
-.canto, .contextual { animation: surgir 0.12s; }
-@keyframes surgir { from { opacity: 0; } }
-
-.contextual {
-  top: 0;
-  left: 0;
-  display: flex;
-  gap: 2px;
-  padding: 4px;
-  pointer-events: auto;
-}
-/* Transparente, e não oculta, para o foco do teclado continuar nela. */
-.contextual.longe { opacity: 0; }
-.contextual.longe, .contextual.longe .botao { pointer-events: none; }
-.contextual .botao {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  width: auto;
-  padding: 0 13px 0 11px;
-  border: 0;
-  border-radius: 10px;
-}
-.contextual .botao:not(.primario) { background: none; }
-.contextual svg { width: 20px; height: 20px; }
+.canto { animation: surgir 0.12s; }
 
 .canto {
   bottom: var(--margem);
@@ -113,18 +88,6 @@
   color: var(--apoio);
 }
 
-/* Só para foco e leitor de tela: o clique passa para o canvas. */
-.movel {
-  position: absolute;
-  top: 0;
-  left: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  pointer-events: none;
-}
-.movel:focus-visible { outline: 3px solid var(--destaque); outline-offset: 4px; border-radius: 6px; }
-
 @media (orientation: landscape) and (max-height: 500px) {
   .canto { width: 126px; padding: 7px; }
   .canto p { font-size: 13px; line-height: 17px; }
@@ -135,6 +98,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .canto, .contextual { animation: none; }
+  .canto { animation: none; }
   .situacao.recusado { animation-duration: 1s; }
 }

@@ -2,8 +2,12 @@ import type { ControleCamera } from '../entrada/controle-camera';
 import { emCampoDeTexto } from '../entrada/teclado';
 import type { Margens } from '../regras/camera';
 import { formatarDinheiro, type Partida } from '../regras/partida';
+import { Anuncio } from './anuncio';
 import { aoAcionar } from './botao';
+import { BotoesMoveis } from './botoes-moveis';
+import { HudAndar } from './hud-andar';
 import { HudConstrucao } from './hud-construcao';
+import { HudContextual } from './hud-contextual';
 import { icone } from './icone';
 import './hud.css';
 
@@ -25,6 +29,8 @@ const MODELO = `
     <h2>Controles</h2>
     <dl class="so-teclado">
       <dt>Andar</dt><dd>WASD ou setas</dd>
+      <dt>Andar até um lugar</dt><dd>Clique no chão ou no móvel</dd>
+      <dt>Parar</dt><dd>Esc ou botão direito</dd>
       <dt>Mover a câmera</dt><dd>Arraste com o mouse</dd>
       <dt>Zoom</dt><dd>Roda do mouse ou + −</dd>
       <dt>Ver a garagem toda</dt><dd>C</dd>
@@ -32,6 +38,8 @@ const MODELO = `
     </dl>
     <dl class="so-toque">
       <dt>Andar</dt><dd>Direcional na tela</dd>
+      <dt>Andar até um lugar</dt><dd>Toque no chão ou no móvel</dd>
+      <dt>Parar</dt><dd>Botão Parar</dd>
       <dt>Mover a câmera</dt><dd>Arraste com um dedo</dd>
       <dt>Zoom</dt><dd>Pinça com dois dedos</dd>
       <dt>Ver a garagem toda</dt><dd>Botão de enquadrar</dd>
@@ -58,20 +66,28 @@ const MODELO = `
     <button class="botao" type="button" data-acao="centralizar" aria-label="Ver a garagem toda" title="Ver a garagem toda (C)">${ICONES.centralizar}</button>
   </div>
   <p class="painel dica">
-    <span class="so-teclado">Clique na garagem e use WASD ou as setas para andar</span>
-    <span class="so-toque">Use o direcional para andar</span>
+    <span class="so-teclado">Clique no chão ou use WASD para andar</span>
+    <span class="so-toque">Toque no chão para andar</span>
   </p>`;
 
 /** Interface em HTML sobre o canvas. Só mostra o estado e repassa ações. */
 export class Hud {
   readonly construcao: HudConstrucao;
+  readonly andar: HudAndar;
+  readonly contextual: HudContextual;
+  readonly moveis: BotoesMoveis;
   private camera: ControleCamera | null = null;
   private readonly aproximar: HTMLButtonElement;
   private readonly afastar: HTMLButtonElement;
 
   constructor(private readonly raiz: HTMLElement) {
     raiz.innerHTML = MODELO;
-    this.construcao = new HudConstrucao(raiz);
+    // A ordem em que entram na página é a do Tab.
+    this.moveis = new BotoesMoveis(raiz);
+    this.contextual = new HudContextual(raiz);
+    const anuncio = new Anuncio(raiz);
+    this.andar = new HudAndar(raiz, this.contextual, this.moveis, anuncio);
+    this.construcao = new HudConstrucao(raiz, this.contextual, this.moveis, anuncio);
     this.aproximar = this.achar('[data-acao=aproximar]');
     this.afastar = this.achar('[data-acao=afastar]');
     aoAcionar(this.aproximar, () => {
@@ -90,6 +106,10 @@ export class Hud {
     usarToque(window.matchMedia('(pointer: coarse)').matches);
     window.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'touch') usarToque(true);
+      document.body.classList.add('com-ponteiro');
+    }, { capture: true });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab' || e.key === 'Enter') document.body.classList.remove('com-ponteiro');
     }, { capture: true });
   }
 
@@ -133,7 +153,10 @@ export class Hud {
     if (e.ctrlKey || e.metaKey || e.altKey || emCampoDeTexto(e)) return;
     if (e.key === '+' || e.key === '=') this.camera?.aproximar();
     else if (e.key === '-') this.camera?.afastar();
-    else if (e.repeat) return;
+    else if (e.repeat) {
+      // Segurar Enter acionaria de novo o botão, ou o que tomou o lugar dele.
+      if (e.key === 'Enter') e.preventDefault();
+    }
     else if (e.code === 'KeyC') this.camera?.centralizar();
     else if (e.code === 'KeyH') this.alternarControles();
     else if (e.key === 'Escape' && !this.achar('#controles').hidden) {

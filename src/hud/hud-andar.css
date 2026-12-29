@@ -1,0 +1,16 @@
+/* No lugar da dica, que some antes de ele aparecer. */
+#hud .parar {
+  bottom: var(--margem);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: auto;
+  padding: 0 16px 0 13px;
+  border-color: transparent;
+  translate: -50% 0;
+}
+@media (orientation: portrait) {
+  body.toque #hud .parar { bottom: 164px; left: var(--margem); translate: none; }
+}

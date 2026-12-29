@@ -41,12 +41,14 @@ export class Personagem {
   /** `comando` tem comprimento de 0 a 1; valores menores andam mais devagar. */
   atualizar(comando: Vetor, dt: number, obstaculos: readonly Retangulo[]): void {
     const v = normalizar(comando);
+    const deslocamento = { x: v.x * VELOCIDADE * dt, y: v.y * VELOCIDADE * dt };
+    this.ir(mover(this.posicao, deslocamento, obstaculos), v, dt);
+  }
+
+  /** Vai para uma posição já resolvida com as colisões. `v` é para onde anda, de 0 a 1. */
+  ir(posicao: Vetor, v: Vetor, dt: number): void {
     const antes = this.posicao;
-    this.posicao = mover(
-      antes,
-      { x: v.x * VELOCIDADE * dt, y: v.y * VELOCIDADE * dt },
-      obstaculos,
-    );
+    this.posicao = { ...posicao };
     this.orientacao.atualizar(v, dt);
     // Empurrando a parede o personagem não sai do lugar, então também não caminha.
     const andou = Math.hypot(this.posicao.x - antes.x, this.posicao.y - antes.y) > 0.001;

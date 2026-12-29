@@ -226,7 +226,8 @@ test('recomeçar no meio de um movimento volta ao modo normal, com o móvel no l
   });
   expect(await situacao(jogo)).toMatchObject({ modo: 'normal', lugar: INICIO });
   await expect(jogo.locator('.canto')).toBeHidden();
-  await expect(jogo.locator('.movel')).toHaveCount(0);
+  await expect(jogo.locator('.movel')).toHaveCount(1);
+  await expect(jogo.locator('.movel')).toBeEnabled(); // ao mover ele fica desativado
   await jogo.keyboard.press('b'); // com ouvintes repetidos, entraria e sairia
   expect(await modo(jogo)).toBe('construcao');
   await tocar(jogo, await movel(jogo), hasTouch);

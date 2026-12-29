@@ -336,7 +336,7 @@ Existe um estado por vez.
 | andando | Chegar | livre |
 | andando | Parar, Esc ou botão direito | livre, parado onde estiver |
 | andando | Toque curto em outro destino | destino (o novo). O personagem para e espera a escolha |
-| andando | Toque curto fora da garagem | andando (nada muda) |
+| andando | Toque curto fora da garagem ou no móvel para onde já vai | andando (nada muda) |
 | andando | Não há mais caminho | destino, com o aviso da seção 13 |
 | destino, andando | Construir ou B | construção. A caminhada não volta ao sair |
 
@@ -372,7 +372,7 @@ Mesma aparência da seção 3: botões com altura 46, espaço interno de 4, vão
 | Caso | Conteúdo |
 |---|---|
 | Há caminho | **Andar até** (primário, ícone de alfinete de mapa) e **Cancelar** (ícone X). Cerca de 255 × 56 |
-| Não há caminho | Ícone de alerta e "Não há caminho até aqui", 14/18 em `#ff9d94`, largura máxima do texto de 150, e o botão **Fechar**. A marca do piso não aparece |
+| Não há caminho | Ícone de alerta e "Não há caminho até aqui", 14/18 em `#ff9d94`, em duas linhas (largura máxima do texto de 124, para a HUD caber em 320 px), e o botão **Fechar**. A marca do piso não aparece |
 
 **Posição:** regras da seção 4, com estas diferenças:
 
@@ -479,6 +479,8 @@ O destino não faz parte da `Partida`: ao recomeçar, o personagem está parado 
 | Jogador levou o foco para outro botão durante a caminhada | Não mexa ao chegar |
 
 Ordem do Tab: Controles, Construir, câmera, móveis, HUD contextual, Parar.
+
+**Anel de foco.** O jogo leva o foco aos botões também depois de um clique ou toque, mas o anel só aparece para quem usa o teclado: some ao usar mouse ou toque e volta com Tab ou Enter. Vale para toda a HUD, inclusive na construção.
 
 **Leitor de tela.** A HUD é um `role="group"` com o nome do alvo; o foco já faz esse nome ser lido, sem anúncio extra. Os demais textos usam a região `aria-live` existente.
 

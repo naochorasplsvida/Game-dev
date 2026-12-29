@@ -26,6 +26,24 @@ export function encontrarColisao(
   );
 }
 
+/** Diz se o corpo vai de `a` até `b` em linha reta sem invadir nada. Só encostar não conta. */
+export function caminhoLivre(a: Vetor, b: Vetor, obstaculos: readonly Retangulo[]): boolean {
+  const mx = CORPO.largura / 2;
+  const my = CORPO.altura / 2;
+  return !obstaculos.some((o) => {
+    // Trecho da reta, de 0 a 1, em que o centro do corpo está na faixa do obstáculo em cada eixo.
+    const x = trechoNaFaixa(a.x, b.x, o.x - mx, o.x + o.largura + mx);
+    const y = trechoNaFaixa(a.y, b.y, o.y - my, o.y + o.altura + my);
+    return Math.min(x[1], y[1], 1) - Math.max(x[0], y[0], 0) > 1e-9;
+  });
+}
+
+function trechoNaFaixa(de: number, ate: number, inicio: number, fim: number): [number, number] {
+  if (de === ate) return de > inicio && de < fim ? [0, 1] : [1, 0];
+  const t = [(inicio - de) / (ate - de), (fim - de) / (ate - de)];
+  return [Math.min(...t), Math.max(...t)];
+}
+
 /**
  * Desloca o corpo e devolve a nova posição. Cada eixo é resolvido em separado,
  * então o personagem desliza ao encostar em uma parede na diagonal.

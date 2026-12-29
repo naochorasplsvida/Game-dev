@@ -1,0 +1,11 @@
+/* Só para foco e leitor de tela: o clique passa para o canvas. */
+.movel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+.movel:focus-visible { outline: 3px solid var(--destaque); outline-offset: 4px; border-radius: 6px; }

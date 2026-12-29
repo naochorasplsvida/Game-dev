@@ -1,3 +1,4 @@
+import { direcaoDe, type Direcao } from './direcao';
 import { CELULA, areaPiso, paredes, type Garagem } from './garagem';
 import type { Retangulo, Vetor } from './geometria';
 import { criarMalha, noMaisProximo, posicaoDoNo, separarRegioes } from './malha';
@@ -102,6 +103,12 @@ export function pontoDeUso(o: Objeto): Vetor {
   };
 }
 
+/** Para onde olha quem está usando o objeto. */
+export function direcaoDeUso(o: Objeto): Direcao {
+  const { x, y } = SENTIDO[o.rotacao];
+  return direcaoDe({ x: -x, y: -y });
+}
+
 /**
  * Gira 90 graus em sentido horário, com o centro o mais perto possível de onde
  * estava. Longe das paredes, quatro giros voltam ao mesmo lugar.
@@ -134,7 +141,7 @@ export function obstaculosDe(g: Garagem, objetos: readonly Objeto[]): Retangulo[
 }
 
 /** O piso em que se pode andar, já separado em regiões que não se comunicam. */
-function analisarPiso(g: Garagem, objetos: readonly Objeto[]) {
+export function analisarPiso(g: Garagem, objetos: readonly Objeto[]) {
   const obstaculos = obstaculosDe(g, objetos);
   const malha = criarMalha(g, obstaculos);
   const { doNo, tamanhos } = separarRegioes(malha);
@@ -144,6 +151,7 @@ function analisarPiso(g: Garagem, objetos: readonly Objeto[]) {
     !encontrarColisao(p, obstaculos) && doNo[noMaisProximo(malha, p)] === principal;
   return { obstaculos, malha, doNo, principal, alcancavel };
 }
+export type Piso = ReturnType<typeof analisarPiso>;
 
 /**
  * Diz se o objeto pode ficar onde está. Ao reposicionar, `objetos` pode incluir
@@ -190,28 +198,35 @@ export function posicaoLivre(
   const { obstaculos, alcancavel } = analisarPiso(g, objetos);
   if (alcancavel(posicao) && !encontrarColisao(posicao, [retanguloDe(posto)])) return { ...posicao };
 
-  // A posição livre mais próxima sempre encosta em um obstáculo, em um ou nos dois eixos.
   const areas = objetos.map(retanguloDe);
-  const xs = [posicao.x];
-  const ys = [posicao.y];
-  for (const o of [...obstaculos, ...areas]) {
-    xs.push(o.x - CORPO.largura / 2, o.x + o.largura + CORPO.largura / 2);
-    ys.push(o.y - CORPO.altura / 2, o.y + o.altura + CORPO.altura / 2);
-  }
-  const distancia = (p: Vetor): number => Math.hypot(p.x - posicao.x, p.y - posicao.y);
   const piso = areaPiso(g);
-  const candidatos = xs
-    .flatMap((x) => ys.map((y) => ({ x, y })))
-    .filter((p) => contem(piso, p))
-    // No empate, o mais à frente, onde um móvel não o esconde.
-    .sort((a, b) => distancia(a) - distancia(b) || b.y - a.y);
+  const candidatos = pontosEncostados(posicao, [...obstaculos, ...areas]).filter((p) => contem(piso, p));
   const livre =
     candidatos.find((p) => !encontrarColisao(p, areas) && alcancavel(p)) ??
     candidatos.find(alcancavel);
   return livre ?? { ...posicao };
 }
 
-function contem(r: Retangulo, p: Vetor): boolean {
+/**
+ * Candidatos a posição livre mais próxima de `p`, do mais perto ao mais longe. Ela
+ * sempre encosta em um obstáculo, em um ou nos dois eixos. Quem chama descarta os
+ * que não servem.
+ */
+export function pontosEncostados(p: Vetor, obstaculos: readonly Retangulo[]): Vetor[] {
+  const xs = [p.x];
+  const ys = [p.y];
+  for (const o of obstaculos) {
+    xs.push(o.x - CORPO.largura / 2, o.x + o.largura + CORPO.largura / 2);
+    ys.push(o.y - CORPO.altura / 2, o.y + o.altura + CORPO.altura / 2);
+  }
+  const distancia = (q: Vetor): number => Math.hypot(q.x - p.x, q.y - p.y);
+  return xs
+    .flatMap((x) => ys.map((y) => ({ x, y })))
+    // No empate, o mais à frente, onde um móvel não o esconde.
+    .sort((a, b) => distancia(a) - distancia(b) || b.y - a.y);
+}
+
+export function contem(r: Retangulo, p: Vetor): boolean {
   return p.x >= r.x && p.x <= r.x + r.largura && p.y >= r.y && p.y <= r.y + r.altura;
 }
 

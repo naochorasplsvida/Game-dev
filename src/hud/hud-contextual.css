@@ -1,0 +1,41 @@
+.contextual { animation: surgir 0.12s; }
+@keyframes surgir { from { opacity: 0; } }
+
+.contextual {
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  pointer-events: auto;
+}
+/* Transparente, e não oculta, para o foco do teclado continuar nela. */
+.contextual.longe { opacity: 0; }
+.contextual.longe, .contextual.longe .botao { pointer-events: none; }
+.contextual .botao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: auto;
+  padding: 0 13px 0 11px;
+  border: 0;
+  border-radius: 10px;
+}
+.contextual .botao:not(.primario) { background: none; }
+.contextual svg { width: 20px; height: 20px; }
+.contextual p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0 6px 0 9px;
+  color: #ff9d94;
+  font-size: 14px;
+  line-height: 18px;
+}
+.contextual p span { max-width: 124px; } /* duas linhas, para caber em 320 px */
+
+@media (prefers-reduced-motion: reduce) {
+  .contextual { animation: none; }
+}

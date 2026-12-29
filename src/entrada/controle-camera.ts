@@ -244,6 +244,11 @@ export class ControleCamera {
         this.gestos.aoCancelar?.();
       }
     }, { signal });
+    // Depois de um toque o navegador simula um clique de mouse no mesmo ponto, que tiraria o
+    // foco da HUD recém-aberta ou acionaria o botão que tivesse surgido debaixo do dedo.
+    c.addEventListener('touchend', (e) => {
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false, signal });
     c.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
     window.addEventListener('blur', () => this.encerrarArraste(), { signal });
     c.addEventListener(
