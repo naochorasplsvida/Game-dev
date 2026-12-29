@@ -15,7 +15,7 @@ import { ControleCamera, type Cenario, type Gestos } from '../entrada/controle-c
 import type { Joystick } from '../entrada/joystick';
 import type { Teclado } from '../entrada/teclado';
 import type { Hud } from '../hud/hud';
-import { protegido, toqueProtegido } from '../hud/pecas';
+import { deveIgnorar } from '../hud/pecas';
 import type { Margens } from '../regras/camera';
 import { obstaculosDe } from '../regras/construcao';
 import { areaPiso, areaTotal } from '../regras/garagem';
@@ -152,10 +152,10 @@ export class CenaGaragem extends Phaser.Scene {
     this.camera.gestos = {
       aoTocar: (ponto, toque) => {
         const d = this.deps.densidade();
-        if (!toqueProtegido({ x: ponto.x / d, y: ponto.y / d }, toque.comeco)) this.gestos.aoTocar?.(ponto, toque);
+        if (!deveIgnorar(toque.comeco, { x: ponto.x / d, y: ponto.y / d })) this.gestos.aoTocar?.(ponto, toque);
       },
       aoCancelar: () => {
-        if (!protegido()) this.gestos.aoCancelar?.();
+        if (!deveIgnorar(performance.now())) this.gestos.aoCancelar?.();
       },
       clicavel: (ponto) => this.gestos.clicavel?.(ponto) ?? false,
       capturarArraste: (inicio, comMouse) => this.gestos.capturarArraste?.(inicio, comMouse) ?? null,

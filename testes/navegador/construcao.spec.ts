@@ -234,12 +234,12 @@ test('recomeçar no meio de um movimento volta ao modo normal, com o móvel no l
   await expect.poll(() => modo(jogo)).toBe('selecionado');
 });
 
-test('a interface cabe na tela e nada se sobrepõe, em vários tamanhos', async ({ jogo, hasTouch }, info) => {
-  test.skip(info.project.name === 'celular-deitado', 'o projeto celular já percorre as telas deitadas');
-  test.slow(); // percorre todos os estados em vários tamanhos
-  const tamanhos = hasTouch
-    ? [[320, 568], [390, 844], [568, 320], [844, 390], [768, 1024]]
-    : [[1366, 650], [1280, 720], [1024, 768]];
+const TAMANHOS: [largura: number, altura: number, projeto: string][] = [
+  [320, 568, 'celular'], [390, 844, 'celular'], [568, 320, 'celular'], [844, 390, 'celular'], [768, 1024, 'celular'],
+  [1366, 650, 'computador'], [1280, 720, 'computador'], [1024, 768, 'computador'],
+];
+for (const [width, height, projeto] of TAMANHOS) test(`em ${width} x ${height}, a interface cabe na tela e nada se sobrepõe`, async ({ jogo, hasTouch }, info) => {
+  test.skip(info.project.name !== projeto);
   const conferir = async (nome: string) => {
     await expect.poll(() => garagemInteiraVisivel(jogo), { message: nome }).toBe(true);
     // Duas atualizações da tela, para as posições acompanharem o novo tamanho.
@@ -251,7 +251,6 @@ test('a interface cabe na tela e nada se sobrepõe, em vários tamanhos', async 
         .filter(({ r }) => r.width > 0)
         .map(({ nome, r }) => ({ nome, x: r.x, y: r.y, r: r.right, b: r.bottom }));
     });
-    const { width, height } = jogo.viewportSize()!;
     for (const [i, a] of caixas.entries()) {
       expect(a.x >= 0 && a.y >= 0 && a.r <= width && a.b <= height, `${nome}: ${a.nome} cortado`).toBe(true);
       for (const b of caixas.slice(i + 1)) {
@@ -266,22 +265,19 @@ test('a interface cabe na tela e nada se sobrepõe, em vários tamanhos', async 
     );
     expect(cortados, nome).toEqual([]);
   };
-  for (const [width, height] of tamanhos) {
-    const nome = `${width} x ${height}`;
-    await jogo.setViewportSize({ width: width!, height: height! });
-    await conferir(`${nome}, normal`);
-    await botao(jogo, 'Construir').click();
-    await conferir(`${nome}, construção`);
-    await tocar(jogo, await movel(jogo), hasTouch);
-    await expect(jogo.locator('.contextual')).toBeVisible();
-    await conferir(`${nome}, selecionado`);
-    await botao(jogo, 'Mover').click();
-    for (const linhas of [8, -8]) {
-      await arrastar(jogo, linhas > 0 ? 6 : 0, linhas, hasTouch);
-      await conferir(`${nome}, movendo`);
-    }
-    await botao(jogo, 'Sair da construção').click();
+  await jogo.setViewportSize({ width, height });
+  await conferir('normal');
+  await botao(jogo, 'Construir').click();
+  await conferir('construção');
+  await tocar(jogo, await movel(jogo), hasTouch);
+  await expect(jogo.locator('.contextual')).toBeVisible();
+  await conferir('selecionado');
+  await botao(jogo, 'Mover').click();
+  for (const linhas of [8, -8]) {
+    await arrastar(jogo, linhas > 0 ? 6 : 0, linhas, hasTouch);
+    await conferir('movendo');
   }
+  await botao(jogo, 'Sair da construção').click();
 });
 
 test.describe('mouse e teclado', () => {

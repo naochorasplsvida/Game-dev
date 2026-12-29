@@ -161,7 +161,7 @@ Calcule a cada quadro, depois da câmera, com o retângulo visível do móvel na
 - **Botões da HUD**, todos, aceitam o segundo dedo: dá para girar ou dar zoom com um dedo enquanto o outro segura o móvel. Confirmar e Cancelar encerram o arraste.
 - **Girar ou usar as setas com o móvel seguro**, tendo o arraste começado ou não, faz o ponteiro passar a segurá-lo no ponto em que está. O móvel não salta no movimento seguinte.
 - **Botão direito** durante o arraste cancela o movimento, e soltar o esquerdo depois não faz nada. Bloqueie o menu do navegador no canvas e na HUD.
-- **Dois toques seguidos em um botão que some** (Andar até, Cancelar, Fechar, Mover, Parar, Confirmar) valem por um. Por 400 ms, um toque na garagem a até 30 px de onde o botão foi acionado é ignorado; em qualquer outro ponto, continua valendo. Quando a tela inteira muda, vale a proteção da seção 22, que é o mesmo mecanismo.
+- **Dois toques seguidos em um botão que some** (Andar até, Cancelar, Fechar, Mover, Parar, Confirmar) valem por um. Por 400 ms, um toque na garagem a até 30 px de onde o botão foi acionado é ignorado; em qualquer outro ponto, continua valendo. Cada toque ignorado reinicia o prazo. Quando a tela inteira muda, vale a proteção da seção 22, que é o mesmo mecanismo.
 - **Cursor do mouse na garagem:** `pointer` onde um clique escolhe algo (piso e móveis no modo normal; móveis em construção e selecionado), `grab` no resto e `grabbing` durante o arraste.
 - **Roda do mouse e botões de zoom** funcionam em todos os estados. Se o zoom mudar durante o arraste, o móvel continua sob o ponteiro.
 
@@ -615,7 +615,7 @@ A segunda dica aparece só no estado livre e com a garagem vazia. Esconde-se enq
 - o tempo do jogo para, incluindo a reposição;
 - perder o foco, esconder a aba ou girar o aparelho mantém a loja aberta e no mesmo estado. Recomeçar a cena a fecha.
 
-**Proteção contra toque duplo.** Ao abrir ou fechar a loja, mudar entre consultando e confirmando, ou entrar e sair de colocando e perguntando, ignore por **400 ms** todo clique, toque ou Enter nos botões da HUD e na garagem. Vale o instante em que o toque começou. Sem isso, o segundo toque cairia em Fechar, em Confirmar compra ou em Desistir da compra, que surgem perto do mesmo lugar. Além disso, só confirmando aceita a compra, e a primeira aceita já muda o estado.
+**Proteção contra toque duplo.** Ao abrir ou fechar a loja, mudar entre consultando e confirmando, ou entrar e sair de colocando e perguntando, ignore por **400 ms** todo clique, toque ou Enter nos botões da HUD e na garagem. Vale o instante em que o toque começou. **Cada toque, clique ou Enter ignorado reinicia os 400 ms:** quem aperta sem parar avança um passo só e precisa de uma pausa para o próximo. Sem isso, apertar Enter seguidamente compraria e colocaria o kit em cerca de 1 s. Sem a proteção, o segundo toque cairia em Fechar, em Confirmar compra ou em Desistir da compra, que surgem perto do mesmo lugar. Além disso, só confirmando aceita a compra, e a primeira aceita já muda o estado.
 
 ## 23. Painel da loja
 
@@ -865,7 +865,7 @@ Nas telas da seção 10 e em 768 × 1024:
 1. Nada é cortado nem se sobrepõe em consultando, confirmando, sem saldo, esgotado, colocando e perguntando. Repetir com saldo de R$ 12.345.678,90.
 2. Em 568 × 320, estoque e reposição aparecem sem rolar. Em todas, o rodapé está sempre visível.
 3. A partida começa sem móvel, com a loja em destaque. A segunda dica vem depois da primeira e some com o primeiro kit colocado.
-4. Só Confirmar compra desconta, e uma vez: testar com dois toques rápidos em cada botão da sequência, em dois dedos ao mesmo tempo e com Enter segurado. Nenhum toque extra confirma o lugar nem desiste.
+4. Apertar Enter ou tocar sem parar avança um passo só. Só Confirmar compra desconta, e uma vez: testar com dois toques rápidos em cada botão da sequência, em dois dedos ao mesmo tempo e com Enter segurado. Nenhum toque extra confirma o lugar nem desiste.
 5. Tocar duas vezes no botão da loja a deixa aberta. Tocar duas vezes em X a deixa fechada.
 6. Sem saldo e esgotado mostram o motivo certo e não descontam. Com os dois ao mesmo tempo, vale esgotado.
 7. Com a loja aberta, andar, B, R, C, H, + e −, roda, arraste e pinça não afetam a garagem, e o tempo até a reposição não muda.

@@ -1,5 +1,7 @@
-import type { Page } from '@playwright/test';
+import { devices, type Page } from '@playwright/test';
 import { dedos, estado, expect, tempoDeJogo, test } from './apoio';
+
+test.use({ deviceScaleFactor: devices['Pixel 7'].deviceScaleFactor });
 
 async function centroJoystick(page: Page) {
   const b = (await page.locator('.joystick').boundingBox())!;

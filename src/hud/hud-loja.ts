@@ -5,7 +5,7 @@ import { LISTA, type EstadoLoja } from '../regras/modo-loja';
 import { formatarDinheiro, type Partida } from '../regras/partida';
 import { minutosParaRepor } from '../regras/relogio';
 import type { Anuncio } from './anuncio';
-import { ALERTA, FECHAR, aoAcionar, focar, icone, protegido } from './pecas';
+import { ALERTA, FECHAR, aoAcionar, deveIgnorar, focar, icone } from './pecas';
 import './hud-loja.css';
 
 const SACOLA = icone('<path d="M5 8h14l1 12.5H4z"/><path d="M8.5 11V7a3.5 3.5 0 0 1 7 0v4"/>');
@@ -103,7 +103,7 @@ export class HudLoja {
     for (const tipo of LISTA) aoAcionar(this.item(tipo), () => this.acoes?.escolher(tipo));
 
     this.tela.addEventListener('mousedown', (e) => {
-      if (e.button === 2 && !protegido()) this.acoes?.voltar();
+      if (e.button === 2 && !deveIgnorar(e.timeStamp)) this.acoes?.voltar();
     });
     this.tela.addEventListener('wheel', (e) => {
       if (e.ctrlKey) e.preventDefault(); // a pinça do touchpad ampliaria a página

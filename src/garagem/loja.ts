@@ -1,6 +1,6 @@
 import { emCampoDeTexto } from '../entrada/teclado';
 import type { HudLoja } from '../hud/hud-loja';
-import { protegerTudo, protegido } from '../hud/pecas';
+import { deveIgnorar, protegerTudo } from '../hud/pecas';
 import { ModoLoja } from '../regras/modo-loja';
 import type { Partida } from '../regras/partida';
 
@@ -77,7 +77,7 @@ export class Loja {
     }
     e.stopImmediatePropagation();
     if (e.key === 'Tab') this.amb.hud.prenderFoco(e);
-    else if (e.key === 'Enter' && (e.repeat || protegido(e.timeStamp))) e.preventDefault();
+    else if (e.key === 'Enter' && (e.repeat || deveIgnorar(e.timeStamp))) e.preventDefault();
     else if (e.repeat || !comum) return;
     else if (e.code === 'KeyL') this.mudar(() => this.modo.fechar());
     else if (e.key === 'Escape') this.mudar(() => this.modo.voltar());

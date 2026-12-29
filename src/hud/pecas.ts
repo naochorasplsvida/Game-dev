@@ -26,7 +26,7 @@ export function focar(alvo: HTMLElement | null): void {
  * seguinte pode ainda ser para o que estava ali. Só há uma proteção por vez.
  */
 
-/** Por quanto tempo vale, em ms, contado até o começo do toque. */
+/** Por quanto tempo vale, em ms, contado até o começo do toque. Cada toque ignorado o renova. */
 const PROTECAO = 400;
 /** Até onde, em pixels CSS, um toque ainda é do botão que acabou de ser acionado. */
 const FOLGA = 30;
@@ -51,18 +51,27 @@ export function vaiSumir(botao: HTMLElement): void {
   protecao = { area: botao.getBoundingClientRect(), folga: 0, instante: performance.now() };
 }
 
-/** Diz se a tela toda está protegida de um toque ou tecla que começou em `comeco`. */
-export function protegido(comeco = performance.now()): boolean {
-  return protecao.area === null && comeco - protecao.instante < PROTECAO;
+/** Diz se a tela toda está protegida agora. Só consulta. */
+export function protegido(): boolean {
+  return protecao.area === null && performance.now() - protecao.instante < PROTECAO;
 }
 
-/** Diz se um toque na garagem está protegido. `ponto` está em pixels CSS. */
-export function toqueProtegido({ x, y }: Vetor, comeco: number): boolean {
+/**
+ * Diz se um toque, clique ou Enter que começou em `comeco` deve ser ignorado.
+ * Cada ignorado renova o prazo: quem aperta sem parar só volta a agir depois de
+ * uma pausa. Na garagem, `ponto` é o lugar do toque, em pixels CSS.
+ */
+export function deveIgnorar(comeco: number, ponto?: Vetor): boolean {
   const { area, folga, instante } = protecao;
-  if (!area) return protegido(comeco);
-  const dx = Math.max(area.left - x, x - area.right, 0);
-  const dy = Math.max(area.top - y, y - area.bottom, 0);
-  return comeco - instante < PROTECAO && Math.hypot(dx, dy) <= folga;
+  if (comeco - instante >= PROTECAO) return false;
+  if (area) {
+    if (!ponto) return false;
+    const dx = Math.max(area.left - ponto.x, ponto.x - area.right, 0);
+    const dy = Math.max(area.top - ponto.y, ponto.y - area.bottom, 0);
+    if (Math.hypot(dx, dy) > folga) return false;
+  }
+  protecao = { area, folga, instante: performance.now() };
+  return true;
 }
 
 /**
@@ -74,7 +83,7 @@ export function aoAcionar(botao: HTMLElement, acao: () => void): void {
     // Pelo teclado, `detail` é zero e não há ponteiro nem lugar na tela.
     const comPonteiro = e.type === 'pointerup' || e.detail > 0;
     const comeco = comPonteiro ? comecos.get((e as PointerEvent).pointerId) : undefined;
-    if (protegido(comeco ?? e.timeStamp)) return;
+    if (deveIgnorar(comeco ?? e.timeStamp)) return;
     if (comPonteiro) {
       protecao = { area: new DOMRect(e.clientX, e.clientY), folga: FOLGA, instante: e.timeStamp };
     }

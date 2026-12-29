@@ -4,7 +4,7 @@ import type { Joystick } from '../entrada/joystick';
 import { EIXOS, emCampoDeTexto, type Teclado } from '../entrada/teclado';
 import type { HudConstrucao } from '../hud/hud-construcao';
 import type { HudContextual } from '../hud/hud-contextual';
-import { protegerTudo, protegido } from '../hud/pecas';
+import { deveIgnorar, protegerTudo } from '../hud/pecas';
 import { rolagemNaBorda } from '../regras/camera';
 import { retanguloDe, type Objeto } from '../regras/construcao';
 import type { Reserva } from '../regras/espaco-tela';
@@ -312,7 +312,7 @@ export class Construcao {
     else if (e.code === 'KeyR') this.girar();
     else if (e.key === 'Enter' && !emBotao && estado.tipo === 'movendo') {
       e.preventDefault(); // confirmar leva o foco ao botão do móvel, que este Enter acionaria
-      if (!protegido(e.timeStamp)) this.confirmar();
+      if (!deveIgnorar(e.timeStamp)) this.confirmar();
     }
     // Quando Esc fecha o painel de controles, a HUD o marca como já usado.
     else if (e.key === 'Escape' && this.modo.ativo && !e.defaultPrevented) this.voltar();

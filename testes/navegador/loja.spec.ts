@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { Rotacao } from '../../src/regras/construcao';
 import type { Partida } from '../../src/regras/partida';
-import { dedos, estado, expect, seguidos, semQuadros, tempoDeJogo, test } from './apoio';
+import { dedos, estado, expect, seguidos, semQuadros, tempoDeJogo, test, toqueRapido } from './apoio';
 
 test.use({ comKit: false });
 
@@ -263,6 +263,118 @@ test('com a loja aberta, o tempo para e nenhum comando chega à garagem', async 
   expect(await falta()).toBe(parado);
 });
 
+test('o tempo volta a correr depois da construção, de desistir e de colocar, pela conta do quadro', async ({ jogo }) => {
+  /** Quanto a reposição avança em um quadro de 1 s: o tempo real, sem o limite de 100 ms do movimento. */
+  const quadro = () => jogo.evaluate(() => {
+    const { cena } = window.__jogo;
+    const antes = cena.partida.proximaReposicao;
+    cena.update(0, 1000);
+    return antes - cena.partida.proximaReposicao;
+  });
+  expect(await quadro()).toBe(1000);
+  await acionar(jogo, 'Construir');
+  expect(await quadro()).toBe(0);
+  await acionar(jogo, 'Sair da construção');
+  expect(await quadro()).toBe(1000);
+  await comprar(jogo);
+  expect(await quadro()).toBe(0);
+  await acionar(jogo, 'Desistir da compra');
+  expect(await quadro()).toBe(1000);
+  await comprar(jogo);
+  await acionar(jogo, 'Confirmar');
+  expect(await quadro()).toBe(1000);
+});
+
+test('encostar durante a proteção e soltar depois dela não compra', async ({ jogo, hasTouch }) => {
+  await acionar(jogo, 'Loja');
+  await acionar(jogo, COMPRAR);
+  const p = await centro(jogo, 'Confirmar compra');
+  await acionar(jogo, 'Cancelar');
+  await jogo.evaluate(() => window.addEventListener('click', (e) => {
+    // Só o do ponteiro: o Enter que muda de tela também gera um clique.
+    if (e.detail > 0) document.body.dataset.clicou = 'sim';
+  }, { capture: true }));
+  if (!hasTouch) await jogo.mouse.move(p.x, p.y);
+  const toque = await dedos(jogo);
+  await semQuadros(jogo, async () => {
+    await semProtecao(jogo);
+    // O dedo encosta logo depois que Confirmar compra aparece, e só solta quando a proteção já passou.
+    await Promise.all([
+      jogo.keyboard.press('Enter'),
+      hasTouch ? toque('touchStart', [{ ...p, id: 1 }]) : jogo.mouse.down(),
+    ]);
+    await semProtecao(jogo);
+    if (hasTouch) await toque('touchEnd', []);
+    else await jogo.mouse.up();
+    await jogo.waitForFunction(() => document.body.dataset.clicou, null, { polling: 20 });
+  });
+  expect(await situacao(jogo)).toEqual({ ...INICIO, loja: 'confirmando' });
+  // Depois da pausa, um toque isolado vale.
+  await acionar(jogo, 'Confirmar compra');
+  expect(await situacao(jogo)).toMatchObject({ modo: 'movendo', dinheiro: 700_00 });
+});
+
+test('tocar ou apertar Enter sem parar avança um passo só, até o jogador fazer uma pausa', async ({ jogo, hasTouch }) => {
+  /** Repete por bem mais do que a proteção de um toque só. */
+  const semParar = (acao: () => Promise<unknown>) => semQuadros(jogo, async () => {
+    await semProtecao(jogo);
+    const fim = Date.now() + 1200;
+    while (Date.now() < fim) await acao();
+  });
+  await acionar(jogo, 'Loja');
+  await botao(jogo, COMPRAR).focus();
+  await semParar(() => jogo.keyboard.press('Enter'));
+  expect(await situacao(jogo)).toEqual({ ...INICIO, loja: 'confirmando' });
+  await semParar(() => jogo.keyboard.press('Enter'));
+  expect(await situacao(jogo)).toMatchObject({ modo: 'movendo', dinheiro: 700_00, kits: 0 });
+  await acionar(jogo, 'Desistir da compra');
+
+  // No mesmo ponto da tela, Comprar vira Confirmar compra.
+  await acionar(jogo, 'Loja');
+  await acionar(jogo, COMPRAR);
+  const p = await centro(jogo, 'Confirmar compra');
+  await acionar(jogo, 'Cancelar');
+  const toque = await toqueRapido(jogo, hasTouch);
+  await semParar(() => toque(p));
+  expect(await situacao(jogo)).toEqual({ ...INICIO, loja: 'confirmando' });
+  await acionar(jogo, 'Confirmar compra');
+  expect(await situacao(jogo)).toMatchObject({ modo: 'movendo', dinheiro: 700_00 });
+});
+
+test('abrir a loja solta a câmera e o direcional que estavam na mão', async ({ jogo, hasTouch }) => {
+  const parado = async (mover: () => Promise<unknown>) => {
+    const antes = await estado(jogo);
+    await mover();
+    await tempoDeJogo(jogo, 100);
+    expect(await estado(jogo)).toEqual(antes);
+  };
+  if (!hasTouch) {
+    await jogo.mouse.move(600, 300);
+    await jogo.mouse.down();
+    await jogo.mouse.move(640, 300, { steps: 4 });
+    await teclar(jogo, 'l');
+    await tempoDeJogo(jogo, 50);
+    await parado(() => jogo.mouse.move(700, 350, { steps: 4 }));
+    await teclar(jogo, 'l');
+    await parado(() => jogo.mouse.move(640, 320, { steps: 4 }));
+    await jogo.mouse.up();
+    return;
+  }
+  const toque = await dedos(jogo);
+  const b = (await jogo.locator('.joystick').boundingBox())!;
+  const dedo = { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 1 };
+  const inicio = await estado(jogo);
+  await toque('touchStart', [dedo]);
+  await toque('touchMove', [{ ...dedo, x: dedo.x + 40 }]);
+  await expect.poll(async () => (await estado(jogo)).x).toBeGreaterThan(inicio.x + 5);
+  await teclar(jogo, 'l');
+  await tempoDeJogo(jogo, 50);
+  await parado(() => toque('touchMove', [{ ...dedo, x: dedo.x - 40 }]));
+  await teclar(jogo, 'l');
+  await parado(() => toque('touchMove', [{ ...dedo, x: dedo.x + 30 }]));
+  await toque('touchEnd', []);
+});
+
 test('abrir a loja encerra o destino e a seleção, e recomeçar no meio não cobra nada', async ({ jogo, hasTouch }) => {
   const recomecar = () => jogo.evaluate(async () => {
     const { cena } = window.__jogo;
@@ -497,6 +609,57 @@ test.describe('teclado', () => {
     await teclar(jogo, 'Enter');
     await jogo.keyboard.press('l');
     expect(await situacao(jogo)).toMatchObject({ loja: 'fechada', modo: 'movendo' });
+  });
+
+  test('o botão direito logo depois de a tela mudar é ignorado', async ({ jogo }) => {
+    const pergunta = jogo.locator('.pergunta');
+    const { width, height } = jogo.viewportSize()!;
+    const p = [width / 2, height / 3] as const;
+    await jogo.mouse.move(...p);
+    const teclaEDireito = (tecla: string) => semQuadros(jogo, async () => {
+      await semProtecao(jogo);
+      await Promise.all([jogo.keyboard.press(tecla), jogo.mouse.click(...p, { button: 'right' })]);
+    });
+    await teclaEDireito('l');
+    expect((await situacao(jogo)).loja).toBe('consultando');
+    await botao(jogo, COMPRAR).focus();
+    await teclar(jogo, 'Enter');
+    await teclaEDireito('Enter');
+    expect((await situacao(jogo)).modo).toBe('movendo');
+    await expect(pergunta).toBeHidden();
+    await semProtecao(jogo);
+    await jogo.mouse.click(...p, { button: 'right' });
+    await expect(pergunta).toBeVisible();
+  });
+
+  test('B no meio de um arraste pergunta e solta o móvel onde ele está', async ({ jogo }) => {
+    await comprar(jogo);
+    await semProtecao(jogo);
+    const p = await jogo.evaluate(() => {
+      const { camera, construcao: { modo } } = window.__jogo.cena;
+      if (modo.estado.tipo !== 'movendo') throw new Error('sem compra para colocar');
+      const { coluna, linha } = modo.estado.previa;
+      const r = camera.paraTela({ x: coluna * 32 + 48, y: linha * 32 + 32, largura: 0, altura: 0 });
+      return { x: r.x / devicePixelRatio, y: r.y / devicePixelRatio };
+    });
+    const previa = async () => (await situacao(jogo)).previa;
+    const antes = await previa();
+    await jogo.mouse.move(p.x, p.y);
+    await jogo.mouse.down();
+    await jogo.mouse.move(p.x + 60, p.y, { steps: 4 });
+    await expect.poll(previa).not.toEqual(antes);
+    await jogo.keyboard.press('b');
+    await expect(jogo.locator('.pergunta')).toBeVisible();
+    const solto = await previa();
+    await jogo.mouse.move(p.x - 200, p.y, { steps: 5 });
+    await tempoDeJogo(jogo, 100);
+    expect(await previa()).toEqual(solto);
+    // Continuar não devolve o móvel ao ponteiro que nunca foi solto.
+    await teclar(jogo, 'b');
+    await jogo.mouse.move(p.x - 150, p.y, { steps: 3 });
+    await tempoDeJogo(jogo, 100);
+    expect(await previa()).toEqual(solto);
+    await jogo.mouse.up();
   });
 
   test('clicar fora do painel ou com o botão direito volta um nível', async ({ jogo }) => {

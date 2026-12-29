@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { devices, type Page } from '@playwright/test';
 import { dedos, estado, expect, test } from './apoio';
 
 interface Registro {
@@ -124,6 +124,7 @@ test.describe('mouse', () => {
 });
 
 test.describe('dedos', () => {
+  test.use({ deviceScaleFactor: devices['Pixel 7'].deviceScaleFactor });
   test.skip(({ hasTouch }) => !hasTouch);
 
   const meio = (page: Page) => {

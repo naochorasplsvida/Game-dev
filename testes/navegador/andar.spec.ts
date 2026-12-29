@@ -257,14 +257,14 @@ async function tocarNoPiso(page: Page) {
 test('tocar em outro ponto no meio do caminho para e pergunta de novo', async ({ jogo, hasTouch }) => {
   await andarAte(jogo, { x: 480, y: 300 }, hasTouch);
   await expect.poll(async () => (await pes(jogo)).x).toBeGreaterThan(262);
-  await tocar(jogo, { x: 250, y: 260 }, hasTouch);
+  await tocar(jogo, { x: 250, y: 100 }, hasTouch); // longe de onde estava Andar até
   await expect.poll(() => modo(jogo)).toBe('destino');
   await expect(botao(jogo, 'Parar')).toBeHidden();
   await continuaParado(jogo);
   await botao(jogo, 'Andar até').click();
   await ateChegar(jogo);
   expect((await pes(jogo)).x).toBeCloseTo(250, 0);
-  expect((await pes(jogo)).y).toBeCloseTo(260, 0);
+  expect((await pes(jogo)).y).toBeCloseTo(100, 0);
 });
 
 test('entrar na construção e recomeçar no meio da caminhada não deixam nada para trás', async ({ jogo, hasTouch }) => {
