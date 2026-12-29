@@ -1,13 +1,5 @@
 import type { Page } from '@playwright/test';
-import { estado, expect, test } from './apoio';
-
-type Ponto = { x: number; y: number; id: number };
-
-async function dedos(page: Page) {
-  const cdp = await page.context().newCDPSession(page);
-  return (tipo: 'touchStart' | 'touchMove' | 'touchEnd', pontos: Ponto[]) =>
-    cdp.send('Input.dispatchTouchEvent', { type: tipo, touchPoints: pontos });
-}
+import { dedos, estado, expect, test } from './apoio';
 
 async function centroJoystick(page: Page) {
   const b = (await page.locator('.joystick').boundingBox())!;

@@ -7,6 +7,9 @@ import {
 const DURACAO_CENTRALIZAR = 0.45;
 const FATOR_BOTAO = 1.3;
 const SENSIBILIDADE_RODA = 0.0016;
+/** Quanto o ponteiro anda, em pixels CSS, antes de o toque virar arraste. */
+const LIMITE_MOUSE = 4;
+const LIMITE_TOQUE = 8;
 
 /** O que a câmera precisa saber. As medidas estão em pixels do canvas. */
 export interface Cenario {
@@ -20,9 +23,36 @@ export interface Cenario {
   densidade: number;
 }
 
+/** Quem recebe um arraste no lugar da câmera. Os pontos estão em pixels do canvas. */
+export interface DonoDoArraste {
+  mover(ponto: Vetor): void;
+  /** Chamado uma vez quando o arraste acaba, por qualquer motivo. Não quer dizer confirmar. */
+  soltar(): void;
+}
+
+/** O que a cena faz com os gestos que não são da câmera. */
+export interface Gestos {
+  /** Um só dedo ou o botão esquerdo, solto sem arrastar. */
+  aoTocar?(ponto: Vetor): void;
+  /** Botão direito do mouse. Se um objeto estava sendo arrastado, o arraste já terminou. */
+  aoCancelar?(): void;
+  /**
+   * Chamado ao encostar, para decidir quem se move se o toque virar arraste.
+   * Sem dono, é a câmera. Um toque curto não chama nenhum método do dono.
+   */
+  capturarArraste?(inicio: Vetor): DonoDoArraste | null;
+}
+
+type Gesto =
+  | { tipo: 'nenhum' }
+  | { tipo: 'espera'; inicio: Vetor; dono: DonoDoArraste | null }
+  | { tipo: 'camera' }
+  | { tipo: 'objeto'; dono: DonoDoArraste };
+
 /** Câmera livre: arrastar, roda do mouse, pinça, botões e retorno ao enquadramento. */
 export class ControleCamera {
   vista: Vista;
+  gestos: Gestos = {};
   private inicial: Vista;
   private limites: LimitesZoom;
   /** Enquanto ninguém mexe na câmera, mudar o tamanho da janela reenquadra a garagem. */
@@ -30,6 +60,8 @@ export class ControleCamera {
   private zoomSuave: { alvo: number; ponto: Vetor } | null = null;
   private retorno: { de: Vista; tempo: number } | null = null;
   private readonly ponteiros = new Map<number, Vetor>();
+  private gesto: Gesto = { tipo: 'nenhum' };
+  private readonly ouvintes = new AbortController();
   private readonly semAnimacao = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   constructor(
@@ -42,8 +74,27 @@ export class ControleCamera {
     this.ouvirPonteiros();
   }
 
+  /** Solta o canvas, que continua existindo depois da cena. */
+  destruir(): void {
+    this.ouvintes.abort();
+    this.canvas.classList.remove('arrastando');
+  }
+
+  /**
+   * Encerra o toque ou o arraste de objeto em curso; o ponteiro só volta a
+   * valer depois de solto. A câmera continua, se for ela que está sendo arrastada.
+   */
+  encerrarArraste(): void {
+    const { gesto } = this;
+    if (gesto.tipo === 'camera') return;
+    this.gesto = { tipo: 'nenhum' };
+    this.canvas.classList.remove('arrastando');
+    if (gesto.tipo === 'objeto') gesto.dono.soltar();
+  }
+
   /** Chamar quando a janela ou a garagem mudar de tamanho. */
   redefinir(cenario: Cenario): void {
+    this.encerrarArraste();
     const densidadeAnterior = this.cenario.densidade;
     this.cenario = cenario;
     this.inicial = enquadrar(cenario.total, cenario.tela, cenario.margens);
@@ -128,27 +179,39 @@ export class ControleCamera {
 
   private ouvirPonteiros(): void {
     const c = this.canvas;
+    const { signal } = this.ouvintes;
     c.addEventListener('pointerdown', (e) => {
-      // Mouse: botão esquerdo ou do meio. O direito fica reservado para cancelar ações.
-      if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 1) return;
-      if (this.ponteiros.size >= 2) return;
-      this.ponteiros.set(e.pointerId, this.posicao(e));
+      const meio = e.pointerType === 'mouse' && e.button === 1;
+      if ((e.button !== 0 && !meio) || this.ponteiros.size >= 2) return;
+      const inicio = this.posicao(e);
+      // O botão do meio e a pinça são sempre da câmera e não esperam o limite.
+      if (meio || this.ponteiros.size === 1) this.passarParaCamera();
+      else this.gesto = { tipo: 'espera', inicio, dono: this.gestos.capturarArraste?.(inicio) ?? null };
+      this.ponteiros.set(e.pointerId, inicio);
       c.setPointerCapture(e.pointerId);
-      c.classList.add('arrastando');
-    });
+    }, { signal });
     c.addEventListener('pointermove', (e) => {
-      if (this.ponteiros.has(e.pointerId)) this.arrastar(e.pointerId, this.posicao(e));
-    });
-    for (const fim of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
-      c.addEventListener(fim, (e) => {
-        this.ponteiros.delete(e.pointerId);
-        if (this.ponteiros.size === 0) c.classList.remove('arrastando');
-      });
+      if (this.ponteiros.has(e.pointerId)) this.mover(e, this.posicao(e));
+    }, { signal });
+    c.addEventListener('pointerup', (e) => {
+      if (!this.ponteiros.has(e.pointerId)) return;
+      const tocou = this.gesto.tipo === 'espera';
+      this.soltar(e.pointerId);
+      if (tocou) this.gestos.aoTocar?.(this.posicao(e));
+    }, { signal });
+    for (const fim of ['pointercancel', 'lostpointercapture'] as const) {
+      c.addEventListener(fim, (e) => this.soltar(e.pointerId), { signal });
     }
-    // Impede a rolagem automática que o botão do meio aciona no Windows.
     c.addEventListener('mousedown', (e) => {
+      // Impede a rolagem automática que o botão do meio aciona no Windows.
       if (e.button === 1) e.preventDefault();
-    });
+      if (e.button === 2) {
+        this.encerrarArraste();
+        this.gestos.aoCancelar?.();
+      }
+    }, { signal });
+    c.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
+    window.addEventListener('blur', () => this.encerrarArraste(), { signal });
     c.addEventListener(
       'wheel',
       (e) => {
@@ -158,8 +221,48 @@ export class ControleCamera {
         const sensibilidade = SENSIBILIDADE_RODA * (e.ctrlKey ? 5 : 1);
         this.pedirZoom(Math.exp(-pixels * sensibilidade), this.posicao(e));
       },
-      { passive: false },
+      { passive: false, signal },
     );
+  }
+
+  private mover(e: PointerEvent, ponto: Vetor): void {
+    const id = e.pointerId;
+    if (this.gesto.tipo === 'espera') {
+      const { inicio, dono } = this.gesto;
+      const css = e.pointerType === 'mouse' ? LIMITE_MOUSE : LIMITE_TOQUE;
+      const limite = css * this.cenario.densidade;
+      const distancia = Math.hypot(ponto.x - inicio.x, ponto.y - inicio.y);
+      if (distancia > limite && dono) {
+        this.gesto = { tipo: 'objeto', dono };
+        this.canvas.classList.add('arrastando');
+      } else if (distancia > limite) {
+        this.passarParaCamera();
+        // Desconta o limite, para a câmera partir do lugar em vez de pular até o dedo.
+        this.ponteiros.set(id, {
+          x: inicio.x + ((ponto.x - inicio.x) * limite) / distancia,
+          y: inicio.y + ((ponto.y - inicio.y) * limite) / distancia,
+        });
+      }
+    }
+    if (this.gesto.tipo === 'camera') {
+      this.arrastar(id, ponto);
+    } else {
+      this.ponteiros.set(id, ponto); // a pinça parte daqui se chegar outro dedo
+      if (this.gesto.tipo === 'objeto') this.gesto.dono.mover(ponto);
+    }
+  }
+
+  private passarParaCamera(): void {
+    this.encerrarArraste();
+    this.gesto = { tipo: 'camera' };
+    this.canvas.classList.add('arrastando');
+  }
+
+  private soltar(id: number): void {
+    if (!this.ponteiros.delete(id) || this.ponteiros.size > 0) return;
+    this.encerrarArraste();
+    this.gesto = { tipo: 'nenhum' };
+    this.canvas.classList.remove('arrastando');
   }
 
   /** Um ponteiro arrasta. Com dois, o gesto arrasta e muda o zoom ao mesmo tempo. */

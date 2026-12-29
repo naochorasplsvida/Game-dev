@@ -58,8 +58,10 @@ test('arrastar com o mouse move a câmera, não o personagem, e C recentraliza',
   await jogo.mouse.move(500, 340, { steps: 5 });
   await jogo.mouse.up();
   const depois = await estado(jogo);
-  expect(depois.vista.x - antes.vista.x).toBeCloseTo(100 / antes.vista.zoom, 1);
-  expect(depois.vista.y - antes.vista.y).toBeCloseTo(60 / antes.vista.zoom, 1);
+  // Os primeiros 4 px, que separam o toque do arraste, não movem a câmera.
+  const sobra = 1 - 4 / Math.hypot(100, 60);
+  expect(depois.vista.x - antes.vista.x).toBeCloseTo((100 * sobra) / antes.vista.zoom, 1);
+  expect(depois.vista.y - antes.vista.y).toBeCloseTo((60 * sobra) / antes.vista.zoom, 1);
   expect([depois.x, depois.y]).toEqual([antes.x, antes.y]);
 
   await jogo.mouse.move(700, 400); // sem botão pressionado nada muda
@@ -99,4 +101,44 @@ test('a roda do mouse aproxima mantendo o ponto sob o cursor', async ({ jogo }) 
   await jogo.waitForTimeout(600);
   expect((await estado(jogo)).vista.zoom).toBeCloseTo(vista.zoom * 0.75, 2);
   expect(await garagemInteiraVisivel(jogo)).toBe(true);
+});
+
+test('digitar em um campo não anda nem aciona os atalhos', async ({ jogo }) => {
+  await jogo.keyboard.press('Equal');
+  await jogo.waitForTimeout(600);
+  const antes = await estado(jogo);
+  for (const campo of ['input', 'textarea', 'select', 'div']) {
+    await jogo.evaluate((tag) => {
+      const e = document.createElement(tag);
+      e.id = 'campo-de-teste';
+      if (tag === 'div') e.contentEditable = 'true';
+      document.getElementById('hud')!.append(e);
+      e.focus();
+    }, campo);
+    for (const tecla of ['KeyD', 'ArrowDown']) await jogo.keyboard.down(tecla);
+    for (const tecla of ['c', 'h', '-']) await jogo.keyboard.press(tecla);
+    await jogo.waitForTimeout(150);
+    for (const tecla of ['KeyD', 'ArrowDown']) await jogo.keyboard.up(tecla);
+    if (campo === 'input') await expect(jogo.locator('#campo-de-teste')).toHaveValue('dch-');
+    await jogo.evaluate(() => document.getElementById('campo-de-teste')!.remove());
+  }
+  expect(await estado(jogo)).toEqual(antes);
+  await expect(jogo.locator('#controles')).toBeHidden();
+
+  await jogo.keyboard.down('KeyD');
+  await expect.poll(async () => (await estado(jogo)).x).toBeGreaterThan(antes.x);
+});
+
+test('focar um campo com a tecla pressionada para o personagem', async ({ jogo }) => {
+  await jogo.keyboard.down('KeyA');
+  await jogo.waitForTimeout(150);
+  await jogo.evaluate(() => {
+    const e = document.createElement('input');
+    document.getElementById('hud')!.append(e);
+    e.focus();
+  });
+  await jogo.waitForTimeout(80);
+  const a = await estado(jogo);
+  await jogo.waitForTimeout(200);
+  expect((await estado(jogo)).x).toBe(a.x);
 });

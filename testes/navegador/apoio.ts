@@ -23,6 +23,15 @@ export const test = base.extend<{ jogo: Page }>({
 });
 export { expect };
 
+type Ponto = { x: number; y: number; id: number };
+
+/** Envia toques reais, com quantos dedos for preciso. */
+export async function dedos(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  return (tipo: 'touchStart' | 'touchMove' | 'touchEnd', pontos: Ponto[]) =>
+    cdp.send('Input.dispatchTouchEvent', { type: tipo, touchPoints: pontos });
+}
+
 export const estado = (page: Page) =>
   page.evaluate(() => {
     const { personagem, camera } = window.__jogo.cena;

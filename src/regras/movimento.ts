@@ -13,7 +13,11 @@ export function normalizar(v: Vetor): Vetor {
   return tamanho > 1 ? { x: v.x / tamanho, y: v.y / tamanho } : { x: v.x, y: v.y };
 }
 
-function encontrarColisao(p: Vetor, obstaculos: readonly Retangulo[]): Retangulo | undefined {
+/** Primeiro obstáculo que o corpo invade em `p`. Só encostar não conta. */
+export function encontrarColisao(
+  p: Vetor,
+  obstaculos: readonly Retangulo[],
+): Retangulo | undefined {
   const mx = CORPO.largura / 2;
   const my = CORPO.altura / 2;
   return obstaculos.find(

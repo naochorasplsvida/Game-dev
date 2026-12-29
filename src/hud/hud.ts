@@ -1,4 +1,5 @@
 import type { ControleCamera } from '../entrada/controle-camera';
+import { emCampoDeTexto } from '../entrada/teclado';
 import type { Margens } from '../regras/camera';
 import { formatarDinheiro, type Partida } from '../regras/partida';
 import './hud.css';
@@ -105,7 +106,7 @@ export class Hud {
   }
 
   private atalho(e: KeyboardEvent): void {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || emCampoDeTexto(e)) return;
     if (e.key === '+' || e.key === '=') this.camera?.aproximar();
     else if (e.key === '-') this.camera?.afastar();
     else if (e.repeat) return;

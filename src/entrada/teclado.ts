@@ -8,18 +8,30 @@ const EIXOS: Record<string, readonly [number, number]> = {
   KeyD: [1, 0], ArrowRight: [1, 0],
 };
 
+/** Enquanto o foco está em um campo, as teclas são do texto, não do jogo. */
+export function emCampoDeTexto(e: Event): boolean {
+  const alvo = e.target;
+  return (
+    alvo instanceof HTMLElement &&
+    (alvo.isContentEditable || alvo.matches('input, textarea, select'))
+  );
+}
+
 export class Teclado {
   private readonly pressionadas = new Set<string>();
 
   constructor() {
     window.addEventListener('keydown', (e) => {
-      if (!(e.code in EIXOS) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!(e.code in EIXOS) || e.ctrlKey || e.metaKey || e.altKey || emCampoDeTexto(e)) return;
       e.preventDefault(); // as setas rolariam a página
       this.pressionadas.add(e.code);
     });
     window.addEventListener('keyup', (e) => this.pressionadas.delete(e.code));
     // Ao perder o foco o navegador não avisa que a tecla foi solta.
     window.addEventListener('blur', () => this.pressionadas.clear());
+    window.addEventListener('focusin', (e) => {
+      if (emCampoDeTexto(e)) this.pressionadas.clear();
+    });
   }
 
   direcao(): Vetor {

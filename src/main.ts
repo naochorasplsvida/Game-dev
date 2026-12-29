@@ -5,7 +5,6 @@ import { Joystick } from './entrada/joystick';
 import { Teclado } from './entrada/teclado';
 import { CenaGaragem } from './garagem/cena-garagem';
 import { Hud } from './hud/hud';
-import { criarPartida } from './regras/partida';
 
 const area = document.getElementById('jogo')!;
 const raizHud = document.getElementById('hud')!;
@@ -17,9 +16,7 @@ const tamanho = (): [number, number] => [
   Math.max(1, Math.round(area.clientHeight * densidade())),
 ];
 
-const partida = criarPartida();
 const hud = new Hud(raizHud);
-hud.mostrarPartida(partida);
 
 const cena = new CenaGaragem({
   teclado: new Teclado(),
@@ -53,4 +50,4 @@ new ResizeObserver(() => {
 }).observe(area);
 
 // Acesso ao estado para os testes de navegador; não existe na versão publicada.
-if (import.meta.env.DEV) Object.assign(window, { __jogo: { cena, partida } });
+if (import.meta.env.DEV) Object.assign(window, { __jogo: { cena } });
