@@ -14,7 +14,7 @@
 |---|---|---|
 | 1. Protótipo jogável | Garagem, personagem, oito direções, colisão com paredes, câmera, HUD básica | Concluída |
 | 2. Interação e construção | Modo de construção, seleção, HUD contextual, grade, posicionamento, validade, rotação, reposicionamento, colisão com objetos; "Andar até" | Concluída |
-| 3. Economia e loja | R$ 1.000 do empréstimo, loja, kit básico, confirmação, saldo, estoque e reposição | A fazer |
+| 3. Economia e loja | R$ 1.000 do empréstimo, loja, kit básico, confirmação, saldo, estoque e reposição | Concluída |
 | 4. Calendário, finanças e renda | Semanas de 5 minutos, notificações, pausa, pagamentos, multa, prazo extra, falência; trabalhos rápidos; criar jogo | A fazer |
 | 5. Salvamento | Automático, manual, três espaços, criar, carregar, excluir, renomear | A fazer |
 | 6. Integração e otimização | Verificação geral em computador e celular, correções | A fazer |
@@ -91,6 +91,11 @@ Pronto quando: a semana muda a cada 5 minutos sem travar os controles; pagamento
 1. Valores simulados (`balanceamento`), telas (`ui-ux`), animações do personagem (sentar, digitar, mouse, coçar a cabeça, pensar, levantar) e do monitor, nas quatro rotações (`designer-2d`) e código (`programador`)
 
 Pronto quando: a lista muda sozinha com o tempo; o trabalho pausa ao levantar e continua ao voltar; atraso e dificuldade mudam o pagamento; as habilidades sobem; dá para comprar o kit e quitar a dívida no prazo jogando bem, e falir jogando mal.
+
+Notas da revisão da Etapa 3 sobre o relógio:
+- `passarTempo` termina cedo quando ainda falta tempo para repor o estoque. Separar a reposição em função própria antes de acrescentar semana, prazos e trabalhos.
+- O progresso do trabalho avança dentro de `passarTempo`, não com o tempo limitado do `update`; senão, em aparelho lento, o prazo correria mais rápido que o trabalho.
+- Guardar um só tempo acumulado e derivar dele a semana e a reposição.
 
 Notas do balanceamento (conferência da Etapa 3, a confirmar com o dono):
 - O jogador começa com o dinheiro que deve, então só precisa ganhar o que gastar: R$ 300 com um kit, ou R$ 25 por semana desde o início.

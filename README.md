@@ -2,7 +2,7 @@
 
 Simulador em pixel art sobre criar jogos em uma garagem, para navegador no computador e no celular.
 
-**Estado:** Etapas 1 e 2 concluídas (garagem, personagem, câmera, HUD básica, modo de construção e "Andar até"). Veja `docs/PLANO.md`.
+**Estado:** Etapas 1 a 3 concluídas (garagem, personagem, câmera, HUD básica, modo de construção, "Andar até", loja, estoque e relógio de jogo). Veja `docs/PLANO.md`.
 
 ## Rodar
 
