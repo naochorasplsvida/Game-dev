@@ -35,7 +35,7 @@ Detalhes no `docs/GDD.md`, nos trechos com **[decidido]** e na seção 18.
 - **Evolução:** três habilidades (Programação, Arte e Design).
 - **Criar jogo:** entra em versão simples já na primeira versão.
 - **Dívida:** quitar libera a partida; falir a encerra. Sem computador, o pagamento não pode deixar menos do que o preço do kit.
-- **Construção:** kit de 3 × 2 células, quatro rotações, personagem parado, frente acessível e um kit provisório até existir a loja.
+- **Construção:** kit de 3 × 2 células com cadeira, quatro rotações, personagem parado, frente acessível e um kit provisório até existir a loja.
 - **Adiados:** filtros da loja e posicionamento fora da grade.
 
 ## Regras sugeridas, a confirmar antes de cada etapa
@@ -84,7 +84,7 @@ Pronto quando: a partida começa sem kit, com R$ 1.000 e dívida de R$ 1.000; s�
 Pronto quando: a semana muda a cada 5 minutos sem travar os controles; pagamentos atualizam os valores e recusam excesso; a multa de 5% entra uma só vez; a falência nunca ocorre com a dívida quitada; "Nova partida" recomeça sem recarregar.
 
 **Etapa 4B. Trabalhos rápidos e habilidades**
-1. Valores simulados (`balanceamento`), telas (`ui-ux`), personagem sentado (`designer-2d`) e código (`programador`)
+1. Valores simulados (`balanceamento`), telas (`ui-ux`), animações do personagem (sentar, digitar, mouse, coçar a cabeça, pensar, levantar) e do monitor, nas quatro rotações (`designer-2d`) e código (`programador`)
 
 Pronto quando: a lista muda sozinha com o tempo; o trabalho pausa ao levantar e continua ao voltar; atraso e dificuldade mudam o pagamento; as habilidades sobem; dá para comprar o kit e quitar a dívida no prazo jogando bem, e falir jogando mal.
 

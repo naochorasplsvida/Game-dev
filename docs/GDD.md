@@ -336,6 +336,7 @@ O kit deverá conter:
 - Mouse.
 - Teclado.
 - Gabinete.
+- Cadeira. **[decidido]**
 
 Todos os componentes deverão ser comercializados exclusivamente em kits completos.
 
@@ -622,6 +623,14 @@ Versão simples, já na primeira versão do projeto.
 5. **Vendas:** rendem dinheiro por algumas semanas, fortes no início e caindo depois.
 
 *(sugestão)* Um jogo próprio em desenvolvimento por vez.
+
+### Animações no computador
+
+Valem para trabalhos rápidos e para criar jogo.
+
+- **Personagem:** senta na cadeira, trabalha sentado e levanta. Trabalhando, alterna entre digitar e mexer no mouse; de vez em quando coça a cabeça ou para um tempo pensando.
+- **Monitor:** mostra, de forma simples, código sendo escrito e, às vezes, o jogo rodando, como se o personagem o estivesse testando.
+- Sem trabalho em andamento, essas animações não tocam.
 
 ### Os dois ao mesmo tempo
 
