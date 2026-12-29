@@ -2,6 +2,7 @@
 
 > Documento de design enviado pelo dono do projeto. É a referência das regras do jogo.
 > A ordem de implementação está em `docs/PLANO.md`.
+> Trechos com **[decidido]** foram acrescentados ou alterados depois, por decisão do dono. A seção 18 é toda nova.
 
 Desenvolva um jogo de simulação com temática de desenvolvimento de jogos, utilizando Pixel Art, com identidade visual própria.
 
@@ -282,6 +283,7 @@ Regras:
 - O pagamento será descontado do dinheiro disponível.
 - O saldo devedor será atualizado imediatamente.
 - Não permitir pagamentos superiores ao dinheiro disponível ou à dívida restante.
+- **[decidido]** Enquanto o jogador não tiver um computador, não permitir pagamento que o deixe com menos do que o preço do kit básico, explicando o motivo. Sem isso, ele poderia ficar sem nenhuma forma de ganhar dinheiro.
 
 Atraso
 
@@ -292,6 +294,10 @@ Caso a dívida não seja quitada após 12 semanas:
 3. Se o prazo adicional terminar sem a quitação, declarar falência e encerrar a partida.
 
 O sistema deverá verificar se a dívida foi quitada antes de declarar a falência.
+
+**[decidido]** Depois da quitação: mostrar um aviso de conquista. A partida continua livre, sem dívida.
+
+**[decidido]** Depois da falência: mostrar um resumo e encerrar a partida. O espaço de salvamento fica marcado como "Falida", não pode ser continuado e só é liberado quando o jogador o excluir.
 
 ## 11. LOJA
 
@@ -352,7 +358,7 @@ Lista e filtros
 - Nome e preço.
 - Destaque para o produto selecionado.
 - Rolagem quando necessário.
-- Filtros de menor preço, maior preço e ordem alfabética.
+- Filtros de menor preço, maior preço e ordem alfabética. **[decidido]** Adiados até a loja ter mais produtos.
 - Não implementar barra de pesquisa nesta versão.
 
 Compra
@@ -409,13 +415,14 @@ Aparecer somente quando:
 
 Opções:
 
-- Interagir.
 - Mover.
 - Fechar.
 
 A posição da HUD deverá se adaptar ao espaço disponível, sem ultrapassar os limites da tela ou cobrir elementos importantes.
 
-A opção Interagir deverá abrir a interface correspondente ao equipamento. Nesta versão, implementar apenas a estrutura inicial dessa interação.
+**[decidido]** "Interagir" saiu desta HUD: o computador é usado fora do modo de construção, como descreve a seção 18.
+
+**[decidido]** Durante a construção o personagem fica parado e a câmera continua livre.
 
 ## 13. POSICIONAMENTO DOS OBJETOS
 
@@ -424,16 +431,16 @@ Os kits deverão ser tratados como objetos únicos.
 Durante o posicionamento:
 
 - Exibir o objeto semitransparente.
-- Permitir movimentação por controles visuais.
-- Permitir rotação.
-- Permitir alternar entre encaixe na grade e posicionamento preciso.
+- Permitir movimentação por controles visuais. **[decidido]** Arrastar o objeto, com botões de girar, confirmar e cancelar.
+- Permitir rotação. **[decidido]** Quatro direções.
+- Encaixar na grade. **[decidido]** A alternância com posicionamento preciso, fora da grade, foi adiada.
 - Apresentar indicadores de validade.
 
 Grade adaptável
 
 A garagem deverá utilizar uma grade de referência.
 
-Cada objeto ocupará células conforme suas dimensões.
+Cada objeto ocupará células conforme suas dimensões. **[decidido]** O kit de computador básico ocupa 3 × 2 células.
 
 A rotação deverá atualizar a área ocupada.
 
@@ -447,7 +454,7 @@ Não permitir posicionamento sobre:
 
 - Paredes.
 - Outros objetos sólidos.
-- Áreas inacessíveis.
+- Áreas inacessíveis. **[decidido]** A frente do computador precisa ficar acessível ao personagem.
 
 A colisão deverá considerar o kit completo.
 
@@ -577,6 +584,55 @@ Não substituir sistemas funcionais por simulações visuais.
 
 A implementação deverá priorizar sistemas reais, integrados e persistentes.
 
+## 18. COMPUTADOR, TRABALHOS E CRIAÇÃO DE JOGOS **[decidido]**
+
+É a forma de ganhar dinheiro. Itens marcados com *(sugestão)* completam as decisões e ainda não foram confirmados pelo dono.
+
+### Usar o computador
+
+Fora do modo de construção, clicar no computador abre uma pequena HUD ao lado dele com:
+
+- Trabalhos rápidos.
+- Criar jogo.
+
+*(sugestão)* Se o personagem estiver longe, ele anda até o computador antes de começar a trabalhar.
+
+### Habilidades
+
+O personagem tem três habilidades, cada uma com seu nível: **Programação**, **Arte** e **Design**. Elas sobem com o trabalho e valem tanto para os trabalhos rápidos quanto para os jogos próprios.
+
+### Trabalhos rápidos
+
+Uma interface lista os trabalhos disponíveis no momento, com tipo, tempo, dificuldade, habilidade usada, prazo e pagamento. Exemplos de tipo: mecânica de velocidade, ataque simples, IA do goblin.
+
+- **Disponibilidade:** cada trabalho fica na lista por um tempo próprio e some quando ele acaba. Depois de um intervalo aleatório pode surgir outro. *(sugestão)* Sempre há pelo menos um trabalho fácil, para o jogador nunca ficar sem opção.
+- **Limite:** um trabalho aceito por vez. Para pegar outro, é preciso entregar ou desistir do atual.
+- **Dificuldade:** comparada com o nível da habilidade usada. Um trabalho difícil demais demora mais e sai com qualidade menor, pagando menos.
+- **Execução:** o personagem senta ao computador e uma barra mostra o progresso. Ele pode levantar quando quiser; o trabalho para e continua de onde parou.
+- **Prazo:** em semanas. Entregar atrasado paga menos; atrasar demais cancela o trabalho sem pagamento.
+
+### Criar jogo
+
+Versão simples, já na primeira versão do projeto.
+
+1. **Escolhas:** nome, gênero, tema e tamanho. Gênero e tema combinam bem ou mal entre si. O tamanho define quanto demora, quanto custa e quanto pode render.
+2. **Custo:** pago no início. Jogo pequeno é gratuito ou quase; médio e grande custam mais.
+3. **Desenvolvimento em três fases:** pré-produção, produção e finalização. Em cada fase o jogador divide o esforço entre Programação, Arte e Design. Cada gênero pede uma divisão diferente, e as habilidades do personagem definem a qualidade.
+4. **Lançamento:** o jogo recebe uma nota de 0 a 10, com comentários curtos sobre o que foi bem ou mal.
+5. **Vendas:** rendem dinheiro por algumas semanas, fortes no início e caindo depois.
+
+*(sugestão)* Um jogo próprio em desenvolvimento por vez.
+
+### Os dois ao mesmo tempo
+
+O jogador pode ter um jogo próprio e um trabalho rápido, mas só um avança. O outro fica em pausa. O jogador escolhe qual priorizar; o padrão é o trabalho rápido.
+
+### A definir pelo balanceamento
+
+Pagamentos, durações, prazos, descontos por atraso, frequência dos trabalhos, evolução das habilidades, lista de gêneros e temas, combinações, custos por tamanho e curva de vendas.
+
+Meta: jogando bem, dá para comprar o kit e quitar a dívida no prazo; jogando mal, é possível falir. Nenhuma opção deve ser sempre a melhor.
+
 ## OBJETIVO DA PRIMEIRA VERSÃO
 
 Entregar uma primeira versão jogável na qual o jogador consiga:
@@ -591,5 +647,7 @@ Entregar uma primeira versão jogável na qual o jogador consiga:
 8. Posicionar e reposicionar o computador.
 9. Utilizar o modo de construção.
 10. Salvar e carregar seu progresso.
+11. **[decidido]** Ganhar dinheiro com trabalhos rápidos e evoluir as habilidades.
+12. **[decidido]** Criar, lançar e vender um jogo próprio.
 
 A prioridade é entregar uma base funcional, estável e expansível, em vez de implementar muitos sistemas superficialmente.

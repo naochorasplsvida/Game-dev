@@ -15,7 +15,7 @@
 | 1. Protótipo jogável | Garagem, personagem, oito direções, colisão com paredes, câmera, HUD básica | Concluída |
 | 2. Interação e construção | Modo de construção, seleção, HUD contextual, grade, posicionamento, validade, rotação, reposicionamento, colisão com objetos | A fazer |
 | 3. Economia e loja | R$ 1.000 do empréstimo, loja, kit básico, confirmação, saldo, estoque e reposição | A fazer |
-| 4. Calendário e finanças | Semanas de 5 minutos, notificações, pausa, pagamentos, multa, prazo extra, falência | A fazer |
+| 4. Calendário, finanças e renda | Semanas de 5 minutos, notificações, pausa, pagamentos, multa, prazo extra, falência; trabalhos rápidos; criar jogo | A fazer |
 | 5. Salvamento | Automático, manual, três espaços, criar, carregar, excluir, renomear | A fazer |
 | 6. Integração e otimização | Verificação geral em computador e celular, correções | A fazer |
 
@@ -27,42 +27,34 @@
 - **Câmera:** independente do personagem, como no GDD. Botão esquerdo ou do meio arrasta; o direito fica livre para "cancelar".
 - **HUD:** em HTML, com estilo moderno. Loja, construção e semana só aparecem quando funcionarem.
 
-## Revisão do plano (proposta, aguardando aprovação)
+## Decisões do dono antes da Etapa 2
 
-Feita com os agentes `game-designer` e `tecnico` antes da Etapa 2. As 6 etapas continuam; nada abaixo altera o `docs/GDD.md` até ser aprovado.
+Detalhes no `docs/GDD.md`, nos trechos com **[decidido]** e na seção 18.
 
-### Decisões do dono
+- **Renda:** trabalhos rápidos e criação de jogos, os dois no computador e fora do modo de construção.
+- **Evolução:** três habilidades (Programação, Arte e Design).
+- **Criar jogo:** entra em versão simples já na primeira versão.
+- **Dívida:** quitar libera a partida; falir a encerra. Sem computador, o pagamento não pode deixar menos do que o preço do kit.
+- **Construção:** kit de 3 × 2 células, quatro rotações, personagem parado, frente acessível e um kit provisório até existir a loja.
+- **Adiados:** filtros da loja e posicionamento fora da grade.
 
-| # | Pergunta | Recomendação | Necessária antes da |
-|---|---|---|---|
-| D1 | De onde vem o dinheiro? O GDD não define, e quem compra o kit não consegue pagar a dívida | Encomendas feitas no computador, com escolha entre serviço curto e longo, mais um bico que paga pouco e não exige computador | Etapa 3 |
-| D2 | Como usar o computador? No GDD, "Interagir" só existe na construção, que pausa o tempo | Usar fora da construção, chegando perto dele. "Interagir" só aparece quando tiver função | Etapa 2 |
-| D3 | O que adiar? | Filtros da loja (há um só produto) e posicionamento fora da grade | Etapa 2 |
-| D4 | O que ocorre ao quitar e ao falir? | Quitar: aviso de conquista e partida livre. Falir: resumo e partida encerrada, sem retorno | Etapa 4 |
-| D5 | A primeira versão será uma base ou já será divulgada? | Base. "Criar o próprio jogo" entra no GDD como próximo grande objetivo | Etapa 5 |
-
-### Regras que faltam no GDD
+## Regras sugeridas, a confirmar antes de cada etapa
 
 | Etapa | Situação | Regra proposta |
 |---|---|---|
-| 2 | Tamanho do kit | 3 × 2 células, com quatro rotações |
-| 2 | "Controles visuais" para mover | Arrastar o objeto; botões de girar, confirmar e cancelar |
-| 2 | "Área inacessível" | Inválido se o personagem não alcançar a frente do kit ou se o objeto isolar parte da garagem |
-| 2 | Personagem durante a construção | Fica parado; a câmera continua livre |
-| 2 | Não há loja para obter o kit | Um kit provisório na garagem, removido na Etapa 3 |
 | 3 | Cancelar a primeira colocação de um kit pago | Devolve o dinheiro e a unidade ao estoque. Fechar o jogo no meio também desfaz a compra |
 | 3 | Reposição do estoque e pausa | Contagem própria, que para nas mesmas pausas da semana |
 | 3 | Segundo kit não tem utilidade | A loja avisa |
 | 4 | Onde pagar a dívida | Tocar no dinheiro abre "Finanças". Dívida e prazo ficam visíveis |
 | 4 | Pausa nas outras janelas | Toda janela que cobre a garagem pausa; avisos não. Pausa também em segundo plano |
 | 4 | Momento do vencimento | Multa ao terminar a semana 12 e falência ao terminar a 15, com aviso antes |
+| 4 | Lista de trabalhos vazia | Sempre há pelo menos um trabalho fácil |
 | 5 | Onde salvar e sair | Um botão de menu. Manual e automático gravam no mesmo espaço |
-| 5 | Salvamento após a falência | Fica marcado como "Falida" e "Continuar" o ignora |
 | 5 | Conteúdo de Configurações | Só opções com efeito real, como tamanho da interface e menos animações |
 
 Podem esperar: vender ou remover objetos, som e música, acelerar o tempo enquanto se trabalha.
 
-### Etapas revisadas
+## Etapas detalhadas
 
 `qa-testador` e `revisor-codigo` fecham cada entrega. Todos os critérios valem para computador e celular.
 
@@ -91,10 +83,15 @@ Pronto quando: a partida começa sem kit, com R$ 1.000 e dívida de R$ 1.000; s�
 
 Pronto quando: a semana muda a cada 5 minutos sem travar os controles; pagamentos atualizam os valores e recusam excesso; a multa de 5% entra uma só vez; a falência nunca ocorre com a dívida quitada; "Nova partida" recomeça sem recarregar.
 
-**Etapa 4B. Renda** (depende de D1)
-1. Regras (`game-designer`), valores simulados (`balanceamento`), tela (`ui-ux`) e código (`programador`)
+**Etapa 4B. Trabalhos rápidos e habilidades**
+1. Valores simulados (`balanceamento`), telas (`ui-ux`), personagem sentado (`designer-2d`) e código (`programador`)
 
-Pronto quando: dá para comprar o kit e quitar a dívida no prazo jogando bem, e falir jogando mal; nenhum serviço é sempre a melhor escolha.
+Pronto quando: a lista muda sozinha com o tempo; o trabalho pausa ao levantar e continua ao voltar; atraso e dificuldade mudam o pagamento; as habilidades sobem; dá para comprar o kit e quitar a dívida no prazo jogando bem, e falir jogando mal.
+
+**Etapa 4C. Criar jogo, versão simples**
+1. Gêneros, temas e combinações (`game-designer`), valores (`balanceamento`), telas (`ui-ux`) e código (`programador`)
+
+Pronto quando: um jogo passa pelas três fases, é lançado, recebe nota explicada e vende por algumas semanas; trabalho rápido e jogo próprio nunca avançam juntos e a prioridade pode ser trocada; nem os trabalhos nem os jogos são sempre a melhor escolha.
 
 **Etapa 5A. Salvamento automático de uma partida**
 **Etapa 5B. Menu principal, três espaços, salvar, renomear, excluir e Configurações**
@@ -103,11 +100,12 @@ Pronto quando: reabrir restaura tudo o que o GDD lista na seção 15; um salvame
 
 **Etapa 6. Integração, testes e otimização**
 
-Pronto quando: os 10 objetivos do GDD funcionam em sequência; foi jogado em computador, Android e iPhone reais; uma partida de 15 semanas (75 minutos) termina sem erro nem lentidão crescente.
+Pronto quando: os 12 objetivos do GDD funcionam em sequência; foi jogado em computador, Android e iPhone reais; uma partida de 15 semanas (75 minutos) termina sem erro nem lentidão crescente.
 
-### Riscos
+## Riscos
 
 1. **Tédio:** cada semana dura 5 minutos. Jogar a Etapa 4B cedo e ajustar.
-2. **Salvamento na página atual:** o navegador pode bloquear ou apagar os dados. Testar na página real antes da Etapa 5; se não for confiável, usar um endereço próprio.
-3. **Gestos no celular:** câmera, seleção e mover objeto disputam o mesmo dedo. Resolver primeiro na 2A.
-4. **iPhone e aparelhos reais:** ainda não testados. Jogar em um ao fim de cada entrega.
+2. **Tamanho da Etapa 4:** ficou a maior do projeto. As entregas 4A, 4B e 4C são jogáveis em separado.
+3. **Salvamento na página atual:** o navegador pode bloquear ou apagar os dados. Testar na página real antes da Etapa 5; se não for confiável, usar um endereço próprio.
+4. **Gestos no celular:** câmera, seleção e mover objeto disputam o mesmo dedo. Resolver primeiro na 2A.
+5. **iPhone e aparelhos reais:** ainda não testados. Jogar em um ao fim de cada entrega.
