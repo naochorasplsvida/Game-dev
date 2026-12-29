@@ -29,6 +29,22 @@ describe('encaixarHud', () => {
     expect(encaixarHud(comEspaco, hud, tela, [], null, reserva)?.lado).toBe('acima');
   });
 
+  it('prefere não cobrir o personagem, deslizando ou mudando de lado', () => {
+    const alvo = caixa(150, 300, 100, 80);
+    const noCanto = caixa(80, 240, 40, 50);
+    expect(encaixarHud(alvo, hud, tela, [], null, reserva, noCanto)).toEqual({ lado: 'acima', x: 128, y: 234 });
+    const emCima = caixa(180, 240, 40, 50);
+    expect(encaixarHud(alvo, hud, tela, [], null, reserva, emCima)?.lado).toBe('abaixo');
+    expect(encaixarHud(alvo, hud, tela, [], 'acima', reserva, emCima)?.lado).toBe('abaixo');
+  });
+
+  it('cobre o personagem se for o único lugar livre', () => {
+    const alvo = caixa(150, 300, 100, 80);
+    const embaixo = caixa(0, 380, 400, 220);
+    expect(encaixarHud(alvo, hud, tela, [embaixo], null, reserva, caixa(180, 240, 40, 50)))
+      .toEqual({ lado: 'acima', x: 100, y: 234 });
+  });
+
   it('com o móvel maior que a tela, fica presa à área livre', () => {
     const p = encaixarHud(caixa(-50, -50, 500, 700), hud, tela, [], 'acima', reserva);
     expect(p).toEqual({ lado: null, x: 100, y: 66 });

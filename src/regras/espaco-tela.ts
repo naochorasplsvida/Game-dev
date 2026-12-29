@@ -48,7 +48,8 @@ function encostos(eixo: 'x' | 'y', t: number, tela: Tela, ocupados: readonly Ret
 
 /**
  * Lugar da HUD contextual ao lado do móvel. Prefere o lado atual, para não
- * pular, e desliza o mínimo ao longo dele. Nulo se o móvel estiver fora da tela.
+ * pular, e desliza o mínimo ao longo dele. Só cobre `evitar`, o personagem, se
+ * não houver outro lugar. Nulo se o móvel estiver fora da tela.
  */
 export function encaixarHud(
   movel: Retangulo,
@@ -57,29 +58,32 @@ export function encaixarHud(
   ocupados: readonly Retangulo[],
   atual: Lado | null,
   reserva: Reserva,
+  evitar?: Retangulo,
 ): Encaixe | null {
   if (!toca(movel, { x: 0, y: 0, ...tela }, 0)) return null;
   const centro = { x: movel.x + movel.largura / 2, y: movel.y + movel.altura / 2 };
   const acima = movel.y - AFASTAMENTO - hud.altura;
   const lados = atual ? [atual, ...LADOS.filter((l) => l !== atual)] : LADOS;
 
-  for (const lado of lados) {
-    const deitado = lado === 'acima' || lado === 'abaixo';
-    const eixo = deitado ? 'x' : 'y';
-    const t = deitado ? hud.largura : hud.altura;
-    const ideal = centro[eixo] - t / 2;
-    const fixo = {
-      acima,
-      abaixo: movel.y + movel.altura + AFASTAMENTO,
-      direita: movel.x + movel.largura + AFASTAMENTO,
-      esquerda: movel.x - AFASTAMENTO - hud.largura,
-    }[lado];
-    const lugar = [ideal, ...encostos(eixo, t, tela, ocupados)]
-      .filter((p) => p <= centro[eixo] && p + t >= centro[eixo])
-      .sort((a, b) => Math.abs(a - ideal) - Math.abs(b - ideal))
-      .map((p) => (deitado ? { x: p, y: fixo } : { x: fixo, y: p }))
-      .find((p) => livre({ ...p, ...hud }, tela, ocupados));
-    if (lugar) return { lado, ...lugar };
+  for (const obstaculos of evitar ? [[...ocupados, evitar], ocupados] : [ocupados]) {
+    for (const lado of lados) {
+      const deitado = lado === 'acima' || lado === 'abaixo';
+      const eixo = deitado ? 'x' : 'y';
+      const t = deitado ? hud.largura : hud.altura;
+      const ideal = centro[eixo] - t / 2;
+      const fixo = {
+        acima,
+        abaixo: movel.y + movel.altura + AFASTAMENTO,
+        direita: movel.x + movel.largura + AFASTAMENTO,
+        esquerda: movel.x - AFASTAMENTO - hud.largura,
+      }[lado];
+      const lugar = [ideal, ...encostos(eixo, t, tela, obstaculos)]
+        .filter((p) => p <= centro[eixo] && p + t >= centro[eixo])
+        .sort((a, b) => Math.abs(a - ideal) - Math.abs(b - ideal))
+        .map((p) => (deitado ? { x: p, y: fixo } : { x: fixo, y: p }))
+        .find((p) => livre({ ...p, ...hud }, tela, obstaculos));
+      if (lugar) return { lado, ...lugar };
+    }
   }
   return {
     lado: null,

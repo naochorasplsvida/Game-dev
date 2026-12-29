@@ -10,6 +10,8 @@ export const QUADRO = { largura: 32, altura: 48 };
 const COLUNAS = 12;
 /** Altura dos pés dentro do quadro. */
 const PES = 43;
+/** Onde há desenho no quadro, somando todas as poses. */
+const DESENHO: Retangulo = { x: 3, y: 4, largura: 26, altura: 44 };
 
 /** Linha da folha de cada direção; as do lado oeste são espelhadas. */
 const LINHAS: Record<Direcao, { linha: number; espelhar: boolean }> = {
@@ -22,6 +24,11 @@ const LINHAS: Record<Direcao, { linha: number; espelhar: boolean }> = {
   oeste: { linha: 2, espelhar: true },
   noroeste: { linha: 3, espelhar: true },
 };
+
+/** Área desenhada, em pixels do mundo, de quem está com os pés em `p`. */
+export function areaDoPersonagem(p: Vetor): Retangulo {
+  return { ...DESENHO, x: p.x - QUADRO.largura / 2 + DESENHO.x, y: p.y - PES + DESENHO.y };
+}
 
 export class Personagem {
   posicao: Vetor;

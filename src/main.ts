@@ -45,8 +45,10 @@ const jogo = new Phaser.Game({
 
 new ResizeObserver(() => {
   if (!jogo.isBooted) return;
-  jogo.scale.setZoom(1 / densidade());
+  // Nesta ordem: com zoom 1, o `resize` do Phaser não muda o tamanho do canvas na página.
+  // Quem muda é o `setZoom`, que usa o tamanho do jogo naquele momento.
   jogo.scale.resize(...tamanho());
+  jogo.scale.setZoom(1 / densidade());
 }).observe(area);
 
 // Acesso ao estado para os testes de navegador; não existe na versão publicada.

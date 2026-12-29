@@ -14,6 +14,7 @@ import type { Partida } from '../regras/partida';
 import { Marcas } from './marcas';
 import type { Moveis } from './moveis';
 import type { NaTela } from './na-tela';
+import { areaDoPersonagem } from './personagem';
 
 /** Medidas em pixels CSS. */
 const FAIXA_BORDA = { mouse: 24, toque: 40 };
@@ -53,6 +54,8 @@ export class Construcao {
   readonly gestos: Gestos = {
     aoTocar: (ponto) => this.tocar(ponto),
     aoCancelar: () => this.voltar(),
+    // Ao mover, um toque curto não faz nada: o móvel e a garagem só se arrastam.
+    clicavel: (ponto) => this.modo.estado.tipo !== 'movendo' && Boolean(this.amb.naTela.objetoEm(ponto)),
     capturarArraste: (inicio, comMouse) => this.capturar(inicio, comMouse),
   };
   private readonly marcas: Marcas;
@@ -103,7 +106,12 @@ export class Construcao {
     const { contextual, moveis, naTela, partida } = this.amb;
     this.marcas.desenhar(estado, partida.garagem, naTela.px);
     if (estado.tipo !== 'selecionado') return;
-    contextual.posicionar(naTela.areaCss(moveis.area(estado.objeto)), naTela.telaCss(), RESERVA_BAIXA);
+    contextual.posicionar(
+      naTela.areaCss(moveis.area(estado.objeto)),
+      naTela.areaCss(areaDoPersonagem(partida.personagem)),
+      naTela.telaCss(),
+      RESERVA_BAIXA,
+    );
   }
 
   private alternar(): void {

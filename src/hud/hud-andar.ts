@@ -1,17 +1,13 @@
 import type { Objeto } from '../regras/construcao';
 import type { EstadoAndar } from '../regras/modo-andar';
 import type { Anuncio } from './anuncio';
-import { aoAcionar } from './botao';
 import type { BotoesMoveis } from './botoes-moveis';
-import { focar } from './foco';
 import type { HudContextual } from './hud-contextual';
-import { icone } from './icone';
-import { nomeDe } from './textos';
+import { FECHAR, aoAcionar, focar, icone, nomeDe } from './pecas';
 import './hud-andar.css';
 
 const ICONES = {
   alfinete: icone('<path d="M12 21.5c-4.2-4.4-6.5-8-6.5-11.2a6.5 6.5 0 0 1 13 0c0 3.2-2.3 6.8-6.5 11.2z"/><circle cx="12" cy="10.2" r="2.3"/>'),
-  fechar: icone('<path d="M6 6l12 12M18 6 6 18"/>'),
   parar: icone('<rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor"/>'),
 };
 const SEM_CAMINHO = 'Não há caminho até aqui';
@@ -55,6 +51,7 @@ export class HudAndar {
     const encerrar = () => this.acoes?.encerrar();
     this.contextual.abrir({
       nome: objeto ? nomeDe(objeto) : 'Destino no chão',
+      aoCancelar: encerrar,
       ...(haCaminho
         ? {
             botoes: [
@@ -62,12 +59,12 @@ export class HudAndar {
                 texto: 'Andar até', icone: ICONES.alfinete, titulo: 'Andar até (Enter)', primario: true,
                 acao: () => this.acoes?.andar(),
               },
-              { texto: 'Cancelar', icone: ICONES.fechar, titulo: 'Cancelar (Esc)', acao: encerrar },
+              { texto: 'Cancelar', icone: FECHAR, titulo: 'Cancelar (Esc)', acao: encerrar },
             ],
           }
         : {
             aviso: SEM_CAMINHO,
-            botoes: [{ texto: 'Fechar', icone: ICONES.fechar, titulo: 'Fechar (Esc)', acao: encerrar }],
+            botoes: [{ texto: 'Fechar', icone: FECHAR, titulo: 'Fechar (Esc)', acao: encerrar }],
           }),
     });
     this.contextual.focar();

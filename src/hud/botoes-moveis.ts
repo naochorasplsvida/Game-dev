@@ -1,6 +1,6 @@
 import type { Objeto } from '../regras/construcao';
 import type { Retangulo } from '../regras/geometria';
-import { nomeDe } from './textos';
+import { nomeDe } from './pecas';
 import './botoes-moveis.css';
 
 /** Um botão invisível sobre cada móvel, para escolher com Tab e Enter. */

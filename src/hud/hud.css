@@ -27,6 +27,7 @@ html, body {
 
 #jogo { position: fixed; inset: 0; overflow: hidden; }
 #jogo canvas { display: block; touch-action: none; cursor: grab; }
+#jogo canvas.clicavel { cursor: pointer; }
 #jogo canvas.arrastando { cursor: grabbing; }
 
 /* A camada não recebe toques: só os controles dentro dela. */

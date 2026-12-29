@@ -3,15 +3,16 @@ import type { ControleCamera, Gestos } from '../entrada/controle-camera';
 import { EIXOS, emCampoDeTexto } from '../entrada/teclado';
 import type { Fim, HudAndar } from '../hud/hud-andar';
 import type { HudContextual } from '../hud/hud-contextual';
-import { direcaoDeUso, type Objeto } from '../regras/construcao';
+import { contem, direcaoDeUso, type Objeto } from '../regras/construcao';
 import type { Reserva } from '../regras/espaco-tela';
+import { areaPiso } from '../regras/garagem';
 import { unir, type Retangulo, type Vetor } from '../regras/geometria';
 import { ModoAndar } from '../regras/modo-andar';
 import type { Partida } from '../regras/partida';
 import { MarcaDestino } from './marca-destino';
 import type { Moveis } from './moveis';
 import type { NaTela } from './na-tela';
-import type { Personagem } from './personagem';
+import { areaDoPersonagem, type Personagem } from './personagem';
 
 /** Área livre da HUD em tela baixa, sem o direcional e os controles de câmera. */
 const RESERVA_BAIXA: Reserva = { esquerda: 158, topo: 66, direita: 66, base: 12 };
@@ -36,6 +37,7 @@ export class Andar {
   readonly gestos: Gestos = {
     aoTocar: (ponto) => this.tocar(ponto),
     aoCancelar: () => this.desistir(),
+    clicavel: (ponto) => this.clicavel(ponto),
   };
   private readonly marca: MarcaDestino;
   private readonly ouvintes = new AbortController();
@@ -98,7 +100,17 @@ export class Andar {
     if (estado.tipo !== 'destino') return;
     const marca = MarcaDestino.area(estado.ponto, px);
     const alvo = estado.objeto ? unir(moveis.area(estado.objeto), marca) : marca;
-    contextual.posicionar(naTela.areaCss(alvo), naTela.telaCss(), RESERVA_BAIXA);
+    contextual.posicionar(
+      naTela.areaCss(alvo),
+      naTela.areaCss(areaDoPersonagem(this.amb.personagem.posicao)),
+      naTela.telaCss(),
+      RESERVA_BAIXA,
+    );
+  }
+
+  private clicavel(ponto: Vetor): boolean {
+    const { camera, naTela, partida } = this.amb;
+    return Boolean(naTela.objetoEm(ponto)) || contem(areaPiso(partida.garagem), camera.paraMundo(ponto));
   }
 
   private tocar(ponto: Vetor): void {

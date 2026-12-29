@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Caminhada } from '../src/regras/caminhada';
 import {
-  ROTACOES, analisarPiso, direcaoDeUso, pontoDeUso, validarPosicao, type Objeto, type Rotacao,
+  ROTACOES, analisarPiso, direcaoDeUso, pontoDeUso, validarPosicao, type Objeto, type Piso, type Rotacao,
 } from '../src/regras/construcao';
 import { GARAGEM_INICIAL, centro } from '../src/regras/garagem';
 import type { Vetor } from '../src/regras/geometria';
@@ -47,6 +47,25 @@ function* arranjos(quantos: number) {
 const comprimento = (de: Vetor, rota: readonly Vetor[]) =>
   rota.reduce((soma, p, i) => soma + Math.hypot(p.x - (rota[i - 1] ?? de).x, p.y - (rota[i - 1] ?? de).y), 0);
 
+/** Comprimento do menor caminho possível, que sempre passa pelas quinas dos obstáculos. */
+function menorCaminho({ obstaculos }: Piso, de: Vetor, ate: Vetor): number {
+  const quinas = obstaculos.flatMap((o) =>
+    [o.x - 9, o.x + o.largura + 9].flatMap((x) => [o.y - 4, o.y + o.altura + 4].map((y) => ({ x, y }))));
+  const pontos = [de, ate, ...quinas.filter((p) => !encontrarColisao(p, obstaculos))];
+  const custo = pontos.map((_, i) => (i === 0 ? 0 : Infinity));
+  const abertos = new Set(pontos.keys());
+  for (;;) {
+    const atual = [...abertos].reduce((a, b) => (custo[b]! < custo[a]! ? b : a));
+    if (atual === 1) return custo[1]!;
+    abertos.delete(atual);
+    const p = pontos[atual]!;
+    for (const i of abertos) {
+      const novo = custo[atual]! + Math.hypot(pontos[i]!.x - p.x, pontos[i]!.y - p.y);
+      if (novo < custo[i]! && caminhoLivre(p, pontos[i]!, obstaculos)) custo[i] = novo;
+    }
+  }
+}
+
 describe('caminhoLivre', () => {
   const caixa = [{ x: 100, y: 100, largura: 40, altura: 40 }]; // o corpo invade de 91 a 149 e de 96 a 144
   it('considera o corpo inteiro em todo o trajeto', () => {
@@ -87,7 +106,7 @@ describe('encontrarRota', () => {
   });
 
   it('em arranjos sorteados, chega sem invadir nada, com poucos desvios', () => {
-    let comDesvio = 0;
+    const sobras: number[] = [];
     for (const { piso, de, ate } of arranjos(300)) {
       const rota = encontrarRota(piso, de, ate);
       const destino = pontoAlcancavel(piso, de, ate)!;
@@ -99,10 +118,12 @@ describe('encontrarRota', () => {
       // Nenhum ponto sobra: tirar um deles faria a reta bater em algo.
       rota.slice(0, -1).forEach((_, i) =>
         expect(caminhoLivre(rota[i - 1] ?? de, rota[i + 1]!, piso.obstaculos)).toBe(false));
-      if (rota.length > 1) comDesvio++;
+      if (rota.length > 1) sobras.push(comprimento(de, rota) / menorCaminho(piso, de, ate));
       expect(rota.length).toBeLessThanOrEqual(8);
     }
-    expect(comDesvio).toBeGreaterThan(50);
+    expect(sobras.length).toBeGreaterThan(50);
+    // Quase o menor caminho possível: a malha só custa um pequeno desvio perto das quinas.
+    expect(Math.max(...sobras)).toBeLessThan(1.1);
   });
 });
 
@@ -152,6 +173,21 @@ describe('Caminhada', () => {
       expect(tempo).toBeGreaterThan(ideal - 0.001);
       expect(tempo).toBeLessThan(ideal + 2 * dt + rota.length * 0.1);
     }
+  });
+
+  it('vira a cada trecho, menos nos curtos', () => {
+    const rota = [{ x: 200, y: 100 }, { x: 200, y: 200 }, { x: 205, y: 200 }, { x: 205, y: 280 }, { x: 100, y: 280 }];
+    const caminhada = new Caminhada({ x: 100, y: 100 }, rota);
+    const sentidos: string[] = [];
+    let posicao: Vetor = { x: 100, y: 100 };
+    for (;;) {
+      const passo = caminhada.avancar(posicao, 1 / 60, []);
+      const sentido = `${passo.sentido.x},${passo.sentido.y}`;
+      if (sentidos.at(-1) !== sentido) sentidos.push(sentido);
+      posicao = passo.posicao;
+      if (passo.situacao === 'chegou') break;
+    }
+    expect(sentidos).toEqual(['1,0', '0,1', '-1,0']); // o trecho de 5 px não o vira para o leste
   });
 
   it('desiste depois de meio segundo sem avançar', () => {
@@ -236,6 +272,23 @@ describe('ModoAndar', () => {
     modo.escolherPonto({ x: 100, y: 160 });
     modo.andar();
     expect(quadro()).toMatchObject({ situacao: 'chegou', posicao: { x: 100, y: 160 } });
+  });
+
+  it('refaz a rota uma só vez, mesmo que a nova também não ande', () => {
+    const { partida, modo } = iniciar([], { x: 100, y: 48 });
+    modo.escolherPonto({ x: 400, y: 48 });
+    modo.andar();
+    // Um obstáculo que a partida não conhece: toda rota nova passa por ele.
+    const surpresa = [{ x: 150, y: 0, largura: 20, altura: 320 }];
+    let quadros = 0;
+    while (modo.estado.tipo === 'andando' && quadros < 200) {
+      const passo = modo.avancar(partida.personagem, 0.05, surpresa);
+      Object.assign(partida.personagem, passo!.posicao);
+      quadros++;
+    }
+    expect(modo.estado).toMatchObject({ tipo: 'destino', haCaminho: false });
+    expect(quadros * 0.05).toBeGreaterThan(1); // tentou de novo
+    expect(quadros * 0.05).toBeLessThan(2);
   });
 
   it('se o caminho mudar, refaz a rota; se não houver mais, para e avisa', () => {

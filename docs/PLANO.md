@@ -13,7 +13,7 @@
 | Etapa | Conteúdo | Situação |
 |---|---|---|
 | 1. Protótipo jogável | Garagem, personagem, oito direções, colisão com paredes, câmera, HUD básica | Concluída |
-| 2. Interação e construção | Modo de construção, seleção, HUD contextual, grade, posicionamento, validade, rotação, reposicionamento, colisão com objetos; "Andar até" | 2A concluída, 2B a fazer |
+| 2. Interação e construção | Modo de construção, seleção, HUD contextual, grade, posicionamento, validade, rotação, reposicionamento, colisão com objetos; "Andar até" | Concluída |
 | 3. Economia e loja | R$ 1.000 do empréstimo, loja, kit básico, confirmação, saldo, estoque e reposição | A fazer |
 | 4. Calendário, finanças e renda | Semanas de 5 minutos, notificações, pausa, pagamentos, multa, prazo extra, falência; trabalhos rápidos; criar jogo | A fazer |
 | 5. Salvamento | Automático, manual, três espaços, criar, carregar, excluir, renomear | A fazer |
@@ -76,6 +76,8 @@ Pronto quando: o personagem contorna o kit, para se não houver rota e pode ser 
 3. Loja (`ui-ux`, `designer-2d`) ligada ao posicionamento, sem o kit provisório (`programador`)
 
 Cuidado apontado na revisão da 2A: o código de construção só move objetos que já estão na partida. Para um kit recém-comprado, ajustar `confirmar` (não acrescentaria o kit, e o jogador perderia o que pagou), `voltar` (levaria a "selecionado", que não existe para ele) e `Moveis.mostrar` (não desenha kit novo nem remove o que saiu da lista). O botão "?" também precisa ceder o canto superior direito para a loja.
+
+Cuidado apontado na revisão da 2B: `Teclado`, `Andar`, `Construcao` e `Hud` escutam o teclado da janela, cada um por si. Com a loja aberta, bloquear os comandos da garagem em um só ponto, junto da pausa centralizada.
 
 Pronto quando: a partida começa sem kit, com R$ 1.000 e dívida de R$ 1.000; só a confirmação desconta R$ 300, uma vez, mesmo com toque duplo; compra sem saldo ou estoque é bloqueada com o motivo; o tempo para na loja e na construção e continua do mesmo ponto; o estoque volta a 5 após 7 semanas.
 

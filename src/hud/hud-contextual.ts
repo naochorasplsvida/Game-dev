@@ -1,12 +1,9 @@
 import type { Tela } from '../regras/camera';
 import { encaixarHud, type Lado, type Reserva } from '../regras/espaco-tela';
 import type { Retangulo } from '../regras/geometria';
-import { aoAcionar } from './botao';
-import { focar } from './foco';
-import { icone } from './icone';
+import { ALERTA, aoAcionar, focar } from './pecas';
 import './hud-contextual.css';
 
-const ALERTA = icone('<path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/>');
 const TELA_BAIXA = '(orientation: landscape) and (max-height: 500px)';
 
 /** Área livre usada quando a HUD não cabe em nenhum lado do alvo. Em tela baixa, quem abre informa. */
@@ -25,6 +22,8 @@ export interface ConteudoContextual {
   nome: string;
   aviso?: string;
   botoes: readonly BotaoContextual[];
+  /** Botão direito sobre a HUD, que vale o mesmo que sobre a garagem. */
+  aoCancelar: () => void;
 }
 
 /** Botões ao lado do que o jogador escolheu na garagem. Só há uma, com os botões de cada alvo. */
@@ -32,15 +31,22 @@ export class HudContextual {
   private readonly elemento = document.createElement('div');
   private readonly telaBaixa = window.matchMedia(TELA_BAIXA);
   private lado: Lado | null = null;
+  private aoCancelar: () => void = () => {};
 
   constructor(private readonly raiz: HTMLElement) {
     this.elemento.className = 'painel contextual';
     this.elemento.setAttribute('role', 'group');
     this.elemento.hidden = true;
     raiz.append(this.elemento);
+    this.elemento.addEventListener('mousedown', (e) => {
+      if (e.button !== 2) return;
+      e.preventDefault(); // o clique não disputa o foco com o de quem cancela
+      this.aoCancelar();
+    });
   }
 
-  abrir({ nome, aviso, botoes }: ConteudoContextual): void {
+  abrir({ nome, aviso, botoes, aoCancelar }: ConteudoContextual): void {
+    this.aoCancelar = aoCancelar;
     this.elemento.setAttribute('aria-label', nome);
     this.elemento.replaceChildren(...botoes.map((b) => {
       const botao = document.createElement('button');
@@ -73,11 +79,11 @@ export class HudContextual {
     return this.elemento.contains(document.activeElement);
   }
 
-  /** Chamar a cada quadro enquanto aberta, com a área do alvo na tela em pixels CSS. */
-  posicionar(alvo: Retangulo, tela: Tela, reservaBaixa: Reserva): void {
+  /** Chamar a cada quadro enquanto aberta, com as áreas do alvo e do personagem na tela em pixels CSS. */
+  posicionar(alvo: Retangulo, personagem: Retangulo, tela: Tela, reservaBaixa: Reserva): void {
     const hud = { largura: this.elemento.offsetWidth, altura: this.elemento.offsetHeight };
     const reserva = this.telaBaixa.matches ? reservaBaixa : RESERVA;
-    const encaixe = encaixarHud(alvo, hud, tela, this.ocupados(), this.lado, reserva);
+    const encaixe = encaixarHud(alvo, hud, tela, this.ocupados(), this.lado, reserva, personagem);
     this.elemento.classList.toggle('longe', !encaixe);
     if (!encaixe) return;
     this.lado = encaixe.lado;

@@ -21,7 +21,7 @@ Medidas em px CSS. "Toque" e "teclado" são os modos que a HUD já alterna com `
 | construção | Toque curto em um móvel; Tab até ele e Enter | selecionado |
 | construção | Sair, B, Esc ou botão direito | normal |
 | selecionado | Mover | movendo |
-| selecionado | Fechar, toque curto em área livre, Esc ou botão direito | construção |
+| selecionado | Fechar, toque curto em área livre, Esc ou botão direito (na garagem ou na HUD contextual) | construção |
 | selecionado | Toque curto em outro móvel | selecionado (o outro) |
 | selecionado | Toque curto no mesmo móvel | selecionado (nada muda, para um toque duplo não fechar) |
 | selecionado | Sair ou B | normal |
@@ -137,6 +137,7 @@ Calcule a cada quadro, depois da câmera, com o retângulo visível do móvel na
    - fica a 8 ou mais de dinheiro, ajuda, Sair, câmera e painel de canto;
    - ainda alcança a linha central do móvel.
 3. Mantenha o lado atual enquanto ele servir, para a HUD não pular durante o arraste da câmera.
+   Entre os lugares que servem, prefira um que não cubra o personagem, deslizando ou mudando de lado. Se todos o cobrirem, vale o primeiro.
 4. Se nenhum lado servir (zoom alto), use a posição "acima" presa à área livre, mesmo cobrindo parte do móvel:
    - padrão: esquerda 12, topo 66, direita 12, base 218;
    - tela baixa: esquerda 146, topo 66, direita 104, base 12.
@@ -160,6 +161,8 @@ Calcule a cada quadro, depois da câmera, com o retângulo visível do móvel na
 - **Botões da HUD**, todos, aceitam o segundo dedo: dá para girar ou dar zoom com um dedo enquanto o outro segura o móvel. Confirmar e Cancelar encerram o arraste.
 - **Girar ou usar as setas com o móvel seguro**, tendo o arraste começado ou não, faz o ponteiro passar a segurá-lo no ponto em que está. O móvel não salta no movimento seguinte.
 - **Botão direito** durante o arraste cancela o movimento, e soltar o esquerdo depois não faz nada. Bloqueie o menu do navegador no canvas e na HUD.
+- **Dois toques seguidos em um botão que some** (Andar até, Cancelar, Fechar, Mover, Parar, Confirmar) valem por um. Por 400 ms, um toque na garagem a até 30 px de onde o botão foi acionado é ignorado; em qualquer outro ponto, continua valendo.
+- **Cursor do mouse na garagem:** `pointer` onde um clique escolhe algo (piso e móveis no modo normal; móveis em construção e selecionado), `grab` no resto e `grabbing` durante o arraste.
 - **Roda do mouse e botões de zoom** funcionam em todos os estados. Se o zoom mudar durante o arraste, o móvel continua sob o ponteiro.
 
 **Dedo sobre o móvel: sem deslocamento.** O móvel mantém o ponto em que foi segurado. Levantá-lo acima do dedo faria ele saltar a cada ajuste fino. Em troca, as faixas da seção 6 aparecem além do dedo, soltar não confirma e a pinça aproxima a garagem.
@@ -329,7 +332,7 @@ Existe um estado por vez.
 |---|---|---|
 | livre | Toque curto em um destino; Tab até um móvel e Enter | destino |
 | destino | Andar até | andando |
-| destino | Cancelar, Esc, botão direito ou toque curto fora da garagem | livre |
+| destino | Cancelar, Esc, botão direito (na garagem ou na HUD contextual) ou toque curto fora da garagem | livre |
 | destino | Toque curto em outro destino | destino (o novo; marca e HUD mudam de lugar) |
 | destino | Toque curto no mesmo móvel | destino (nada muda) |
 | destino, andando | WASD, setas ou direcional fora da zona morta | livre, já andando pelo comando do jogador |

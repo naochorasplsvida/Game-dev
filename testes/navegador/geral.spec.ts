@@ -83,3 +83,36 @@ test('a velocidade segue o relógio real, mesmo com FPS baixo', async ({ jogo })
   expect(velocidade).toBeGreaterThan(110);
   expect(velocidade).toBeLessThan(130);
 });
+
+for (const escala of [1, 1.5]) {
+  test.describe(`tela com escala ${escala}`, () => {
+    test.use({ deviceScaleFactor: escala });
+    test.skip(({ hasTouch }) => hasTouch, 'os projetos de celular já usam outra escala');
+
+    test('o canvas acompanha a janela e o clique cai no ponto desenhado', async ({ jogo }) => {
+      for (const [width, height] of [[1000, 600], [700, 500], [1200, 700], [1200, 620], [1366, 650]] as const) {
+        await jogo.setViewportSize({ width, height });
+        await expect
+          .poll(() => jogo.evaluate(() => {
+            const { x, y, width, height } = document.querySelector('canvas')!.getBoundingClientRect();
+            return [x, y, Math.round(width), Math.round(height)];
+          }))
+          .toEqual([0, 0, width, height]);
+        const mundo = { x: 400, y: 250 };
+        const p = await jogo.evaluate(({ x, y }) => {
+          const canvas = document.querySelector('canvas')!;
+          const r = canvas.getBoundingClientRect();
+          const c = window.__jogo.cena.camera.paraTela({ x, y, largura: 0, altura: 0 });
+          return { x: (c.x * r.width) / canvas.width, y: (c.y * r.height) / canvas.height };
+        }, mundo);
+        await jogo.mouse.click(p.x, p.y);
+        const ponto = await jogo.evaluate(() => {
+          const e = window.__jogo.cena.andar.modo.estado;
+          return e.tipo === 'destino' ? e.ponto : null;
+        });
+        expect(Math.hypot(ponto!.x - mundo.x, ponto!.y - mundo.y)).toBeLessThan(2);
+        await jogo.keyboard.press('Escape');
+      }
+    });
+  });
+}

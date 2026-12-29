@@ -1,35 +1,30 @@
 import type { Objeto, Rotacao, Validade } from '../regras/construcao';
 import type { EstadoConstrucao } from '../regras/modo-construcao';
 import type { Anuncio } from './anuncio';
-import { aoAcionar } from './botao';
 import type { BotoesMoveis } from './botoes-moveis';
-import { focar } from './foco';
 import type { HudContextual } from './hud-contextual';
-import { icone } from './icone';
-import { nomeDe } from './textos';
+import { ALERTA, FECHAR, aoAcionar, focar, icone, nomeDe } from './pecas';
 import './hud-construcao.css';
 
 const ICONES = {
   martelo: icone('<path d="M13.5 9.5 5 18a2.1 2.1 0 0 0 3 3l8.5-8.5"/><path d="M9 6.5 12.5 3h3L21 8.5 17 12.5z"/>'),
-  fechar: icone('<path d="M6 6l12 12M18 6 6 18"/>'),
   mover: icone('<path d="M12 3v18M3 12h18M9.5 5.5 12 3l2.5 2.5M9.5 18.5 12 21l2.5-2.5M5.5 9.5 3 12l2.5 2.5M18.5 9.5 21 12l-2.5 2.5"/>'),
   girar: icone('<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4L20 9.2"/><path d="M20 4v5.2h-5.2"/>'),
   certo: icone('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
-  alerta: icone('<path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/>'),
 };
 
 const BOTAO = `
   <button class="painel botao construir" type="button">
-    ${ICONES.martelo}${ICONES.fechar}<span aria-hidden="true">Sair</span>
+    ${ICONES.martelo}${FECHAR}<span aria-hidden="true">Sair</span>
   </button>`;
 
 const MODELO = `
   <section class="painel canto" tabindex="-1" hidden>
     <div class="instrucao"><h2></h2><p></p></div>
-    <p class="situacao" id="situacao">${ICONES.certo}${ICONES.alerta}<span></span></p>
+    <p class="situacao" id="situacao">${ICONES.certo}${ALERTA}<span></span></p>
     <div class="acoes">
       <button class="botao" type="button" data-acao="girar" title="Girar (R)">${ICONES.girar}Girar</button>
-      <button class="botao" type="button" data-acao="cancelar" title="Cancelar (Esc)">${ICONES.fechar}Cancelar</button>
+      <button class="botao" type="button" data-acao="cancelar" title="Cancelar (Esc)">${FECHAR}Cancelar</button>
       <button class="botao primario" type="button" data-acao="confirmar" title="Confirmar (Enter)"
         aria-describedby="situacao">${ICONES.certo}Confirmar</button>
     </div>
@@ -113,9 +108,10 @@ export class HudConstrucao {
         instrucao('Clique em Mover para mudar de lugar.', 'Toque em Mover para mudar de lugar.'));
       this.contextual.abrir({
         nome: 'Móvel selecionado',
+        aoCancelar: () => this.acoes?.voltar(),
         botoes: [
           { texto: 'Mover', icone: ICONES.mover, primario: true, acao: () => this.acoes?.mover() },
-          { texto: 'Fechar', icone: ICONES.fechar, acao: () => this.acoes?.voltar() },
+          { texto: 'Fechar', icone: FECHAR, acao: () => this.acoes?.voltar() },
         ],
       });
     }

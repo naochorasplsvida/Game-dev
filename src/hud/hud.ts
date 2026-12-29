@@ -3,12 +3,11 @@ import { emCampoDeTexto } from '../entrada/teclado';
 import type { Margens } from '../regras/camera';
 import { formatarDinheiro, type Partida } from '../regras/partida';
 import { Anuncio } from './anuncio';
-import { aoAcionar } from './botao';
 import { BotoesMoveis } from './botoes-moveis';
 import { HudAndar } from './hud-andar';
 import { HudConstrucao } from './hud-construcao';
 import { HudContextual } from './hud-contextual';
-import { icone } from './icone';
+import { aoAcionar, icone } from './pecas';
 import './hud.css';
 
 const ICONES = {

@@ -33,8 +33,10 @@ export interface DonoDoArraste {
 
 /** O que a cena faz com os gestos que não são da câmera. */
 export interface Gestos {
-  /** Um só dedo ou o botão esquerdo, solto sem arrastar. */
-  aoTocar?(ponto: Vetor): void;
+  /** Um só dedo ou o botão esquerdo, solto sem arrastar. `instante` é o `timeStamp` do evento. */
+  aoTocar?(ponto: Vetor, instante: number): void;
+  /** Diz se um toque ali faz algo, para o cursor do mouse sugerir o clique. */
+  clicavel?(ponto: Vetor): boolean;
   /** Botão direito do mouse. Se um objeto estava sendo arrastado, o arraste já terminou. */
   aoCancelar?(): void;
   /**
@@ -63,6 +65,8 @@ export class ControleCamera {
   private transicao: { de: Vista; para?: Vista; duracao: number; tempo: number } | null = null;
   private readonly ponteiros = new Map<number, Vetor>();
   private gesto: Gesto = { tipo: 'nenhum' };
+  /** Onde o mouse está sobre a garagem. */
+  private cursor: Vetor | null = null;
   private readonly ouvintes = new AbortController();
   private readonly semAnimacao = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -79,7 +83,7 @@ export class ControleCamera {
   /** Solta o canvas, que continua existindo depois da cena. */
   destruir(): void {
     this.ouvintes.abort();
-    this.canvas.classList.remove('arrastando');
+    this.canvas.classList.remove('arrastando', 'clicavel');
   }
 
   /**
@@ -130,6 +134,9 @@ export class ControleCamera {
       this.ajustar(aplicarZoom(this.vista, chegou ? alvo : zoom, ponto, this.cenario.tela));
       if (chegou) this.zoomSuave = null;
     }
+    // A cada quadro, porque a garagem e o modo também mudam com o mouse parado.
+    const clicavel = this.cursor !== null && (this.gestos.clicavel?.(this.cursor) ?? false);
+    this.canvas.classList.toggle('clicavel', clicavel);
   }
 
   centralizar(): void {
@@ -224,14 +231,16 @@ export class ControleCamera {
       this.ponteiros.set(e.pointerId, inicio);
       c.setPointerCapture(e.pointerId);
     }, { signal });
+    c.addEventListener('pointerleave', () => (this.cursor = null), { signal });
     c.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse') this.cursor = this.posicao(e);
       if (this.ponteiros.has(e.pointerId)) this.mover(e, this.posicao(e));
     }, { signal });
     c.addEventListener('pointerup', (e) => {
       if (!this.ponteiros.has(e.pointerId)) return;
       const tocou = this.gesto.tipo === 'espera';
       this.soltar(e.pointerId);
-      if (tocou) this.gestos.aoTocar?.(this.posicao(e));
+      if (tocou) this.gestos.aoTocar?.(this.posicao(e), e.timeStamp);
     }, { signal });
     for (const fim of ['pointercancel', 'lostpointercapture'] as const) {
       c.addEventListener(fim, (e) => this.soltar(e.pointerId), { signal });
