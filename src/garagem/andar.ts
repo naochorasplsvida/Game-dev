@@ -7,7 +7,7 @@ import { contem, direcaoDeUso, type Objeto } from '../regras/construcao';
 import type { Reserva } from '../regras/espaco-tela';
 import { areaPiso } from '../regras/garagem';
 import { unir, type Retangulo, type Vetor } from '../regras/geometria';
-import { ModoAndar } from '../regras/modo-andar';
+import { ModoAndar, type EstadoAndar } from '../regras/modo-andar';
 import type { Partida } from '../regras/partida';
 import { MarcaDestino } from './marca-destino';
 import type { Moveis } from './moveis';
@@ -16,6 +16,25 @@ import { areaDoPersonagem, type Personagem } from './personagem';
 
 /** Área livre da HUD em tela baixa, sem o direcional e os controles de câmera. */
 const RESERVA_BAIXA: Reserva = { esquerda: 158, topo: 66, direita: 66, base: 12 };
+
+/**
+ * Quanto o segundo toque pode demorar, em ms, e se afastar do primeiro, em pixels
+ * CSS. O mouse é preciso, e meio segundo é o padrão dos sistemas; o dedo erra mais.
+ */
+const DUPLO = {
+  mouse: { tempo: 500, distancia: 6 },
+  toque: { tempo: 400, distancia: 30 },
+};
+
+/** O último toque que escolheu um lugar no chão. */
+interface ToqueNoChao {
+  /** O estado que ele deixou. Se já for outro, algo aconteceu no meio e não há mais duplo. */
+  estado: EstadoAndar;
+  /** No mundo, para a câmera também não poder ter se mexido. */
+  ponto: Vetor;
+  instante: number;
+  limites: { tempo: number; distancia: number };
+}
 
 export interface Ambiente {
   cena: Phaser.Scene;
@@ -35,11 +54,12 @@ export class Andar {
   readonly modo: ModoAndar;
   /** Só valem fora do modo de construção. */
   readonly gestos: Gestos = {
-    aoTocar: (ponto) => this.tocar(ponto),
+    aoTocar: (ponto, instante, comMouse) => this.tocar(ponto, instante, comMouse),
     aoCancelar: () => this.desistir(),
     clicavel: (ponto) => this.clicavel(ponto),
   };
   private readonly marca: MarcaDestino;
+  private ultimo: ToqueNoChao | null = null;
   private readonly ouvintes = new AbortController();
 
   constructor(private readonly amb: Ambiente) {
@@ -48,6 +68,10 @@ export class Andar {
     amb.hud.ligar({
       andar: () => this.andar(),
       encerrar: () => this.desistir(),
+      repetir: ({ x, y }, instante) => {
+        const css = amb.naTela.densidade();
+        return this.repetir(amb.camera.paraMundo({ x: x * css, y: y * css }), instante);
+      },
     });
     window.addEventListener('keydown', (e) => this.tecla(e), { signal: this.ouvintes.signal });
   }
@@ -81,6 +105,7 @@ export class Andar {
     const passo = this.modo.avancar(personagem.posicao, dt, obstaculos);
     if (!passo) return false;
     personagem.ir(passo.posicao, passo.sentido, dt);
+    if (passo.situacao !== 'andando') hud.pararVaiSumir();
     if (passo.situacao === 'chegou') {
       if (alvo) personagem.orientacao.atual = direcaoDeUso(alvo);
       hud.mostrarFim(alvo, 'chegou');
@@ -113,12 +138,31 @@ export class Andar {
     return Boolean(naTela.objetoEm(ponto)) || contem(areaPiso(partida.garagem), camera.paraMundo(ponto));
   }
 
-  private tocar(ponto: Vetor): void {
-    const objeto = this.amb.naTela.objetoEm(ponto);
+  private tocar(toque: Vetor, instante: number, comMouse: boolean): void {
+    const ponto = this.amb.camera.paraMundo(toque);
+    if (this.repetir(ponto, instante)) return;
+    const objeto = this.amb.naTela.objetoEm(toque);
     this.escolher(() => {
       if (objeto) this.modo.escolherObjeto(objeto.id);
-      else this.modo.escolherPonto(this.amb.camera.paraMundo(ponto));
+      else this.modo.escolherPonto(ponto);
     });
+    const { estado } = this.modo;
+    const limites = comMouse ? DUPLO.mouse : DUPLO.toque;
+    this.ultimo = objeto || estado.tipo !== 'destino' ? null : { estado, ponto, instante, limites };
+  }
+
+  /**
+   * O segundo toque no mesmo lugar do chão já leva até lá, e os seguintes não
+   * fazem nada. Diz se o toque era um desses.
+   */
+  private repetir(ponto: Vetor, instante: number): boolean {
+    const { ultimo, modo } = this;
+    if (!ultimo || ultimo.estado !== modo.estado || instante - ultimo.instante > ultimo.limites.tempo) return false;
+    const distancia = Math.hypot(ponto.x - ultimo.ponto.x, ponto.y - ultimo.ponto.y) / this.amb.naTela.px;
+    if (distancia > ultimo.limites.distancia) return false;
+    if (modo.estado.tipo === 'destino') this.andar();
+    this.ultimo = { ...ultimo, estado: modo.estado, instante };
+    return true;
   }
 
   private escolher(acao: () => void): void {

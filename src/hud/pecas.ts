@@ -16,8 +16,8 @@ export function focar(alvo: HTMLElement | null): void {
 }
 
 /** Até quando, em ms, e a que distância, em pixels CSS, um toque ainda é do botão que sumiu. */
-const REPETICAO = { tempo: 400, distancia: 30 };
-let ultimo = { x: 0, y: 0, instante: -Infinity };
+const SOBRA = { tempo: 400, distancia: 30 };
+let sumido = { area: new DOMRect(), folga: 0, instante: -Infinity };
 
 /**
  * Liga um botão da HUD. O navegador só gera clique para o primeiro dedo; o
@@ -25,7 +25,8 @@ let ultimo = { x: 0, y: 0, instante: -Infinity };
  */
 export function aoAcionar(botao: HTMLElement, acao: () => void): void {
   const acionar = (e: MouseEvent): void => {
-    ultimo = { x: e.clientX, y: e.clientY, instante: e.timeStamp };
+    const area = new DOMRect(e.clientX, e.clientY);
+    sumido = { area, folga: SOBRA.distancia, instante: e.timeStamp };
     acao();
   };
   botao.addEventListener('click', (e) => {
@@ -40,13 +41,19 @@ export function aoAcionar(botao: HTMLElement, acao: () => void): void {
   });
 }
 
+/** Chamar antes de esconder um botão que o jogador não acionou, mas pode estar prestes a tocar. */
+export function vaiSumir(botao: HTMLElement): void {
+  sumido = { area: botao.getBoundingClientRect(), folga: 0, instante: performance.now() };
+}
+
 /**
- * Diz se um toque na garagem é a repetição do toque em um botão que sumiu ao ser
- * acionado. `ponto` está em pixels CSS e `instante` é o `timeStamp` do evento.
+ * Diz se um toque na garagem era para o botão que acabou de sumir dali: o
+ * segundo de dois toques seguidos, ou um que chegou tarde. `ponto` está em
+ * pixels CSS e `instante` é o `timeStamp` do evento.
  */
-export function repeteBotao({ x, y }: Vetor, instante: number): boolean {
-  return (
-    instante - ultimo.instante < REPETICAO.tempo &&
-    Math.hypot(x - ultimo.x, y - ultimo.y) <= REPETICAO.distancia
-  );
+export function eraDoBotao({ x, y }: Vetor, instante: number): boolean {
+  const { area, folga } = sumido;
+  const dx = Math.max(area.left - x, x - area.right, 0);
+  const dy = Math.max(area.top - y, y - area.bottom, 0);
+  return instante - sumido.instante < SOBRA.tempo && Math.hypot(dx, dy) <= folga;
 }

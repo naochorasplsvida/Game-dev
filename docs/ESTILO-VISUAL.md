@@ -63,13 +63,17 @@ Coordenadas dentro de cada quadro de 128 × 144. No script são `ASSENTO`, `TELA
 | Frente | Área no piso (x, y, largura, altura) | Assento (x, y) | Vidro da tela (x, y, largura, altura) |
 |---|---|---|---|
 | Sul | 16, 76, 96, 64 | 64, 123 | 51, 61, 26, 15 |
-| Oeste | 32, 44, 64, 96 | 48, 92 | 71, 36, 3, 42 (só a borda, de perfil) |
+| Oeste | 32, 44, 64, 96 | 48, 92 | não aparece |
 | Norte | 16, 76, 96, 64 | 64, 92 | não aparece |
-| Leste | 32, 44, 64, 96 | 80, 92 | 54, 34, 3, 42 (só a borda, de perfil) |
+| Leste | 32, 44, 64, 96 | 80, 92 | não aparece |
 
 - **Assento** é o centro da cadeira no piso, onde vai a linha dos pés (y = 43) do quadro do personagem. O assento fica 10 px acima do piso e o tampo da mesa, 14 px.
 - **Ordem de desenho com alguém sentado**, de trás para a frente:
   - Sul: mesa e equipamentos, assento, personagem, encosto.
   - Norte: encosto, assento, personagem, mesa e equipamentos.
   - Leste e oeste: assento, personagem, encosto, mesa e equipamentos. Mãos sobre o teclado precisam vir depois da mesa.
-- Mesa, tela, assento e encosto têm funções próprias no script. Hoje são exportados juntos em `kit-basico.png`, com a tela parada.
+- **Tela:** fica para dentro da moldura, então de lado e por trás o vidro não é desenhado. `kit-basico.png` sai com o monitor desligado: vidro escuro com reflexo e luzes apagadas. `desenhar_tela(..., ligada=True)` já desenha a tela com código, para a Etapa 4B.
+- **Sem fios** em nenhuma vista.
+- Mesa, tela, assento e encosto têm funções próprias no script e hoje são exportados juntos.
+
+**Etapa 4B, decisão do dono:** a animação da tela (código, jogo em teste) só aparece quando a frente do monitor está visível, ou seja, na frente sul. Em qualquer rotação, um painel acima do computador mostra só o progresso do trabalho rápido ou do jogo. Sem ninguém usando, a tela fica desligada.

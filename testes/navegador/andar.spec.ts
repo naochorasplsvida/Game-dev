@@ -251,7 +251,7 @@ async function tocarNoPiso(page: Page) {
   expect(p.x < largura && p.y < altura).toBe(true);
   const d = await page.evaluate(() => Math.min(devicePixelRatio, 3));
   // Direto na câmera: o Playwright não toca com um dedo enquanto outro segura.
-  await page.evaluate((ponto) => window.__jogo.cena.camera.gestos.aoTocar!(ponto, performance.now()), { x: p.x * d, y: p.y * d });
+  await page.evaluate((ponto) => window.__jogo.cena.camera.gestos.aoTocar!(ponto, performance.now(), false), { x: p.x * d, y: p.y * d });
 }
 
 test('tocar em outro ponto no meio do caminho para e pergunta de novo', async ({ jogo, hasTouch }) => {
@@ -344,7 +344,7 @@ test('a HUD do destino cabe na tela sem cobrir a interface, em vários tamanhos'
             Object.assign(cena.camera.vista, { zoom: zoom * escala });
             if (escala === 2) Object.assign(cena.camera.vista, { x, y });
             const p = cena.camera.paraTela({ x, y, largura: 0, altura: 0 });
-            cena.camera.gestos.aoTocar!(p, performance.now());
+            cena.camera.gestos.aoTocar!(p, performance.now(), false);
             cena.andar.desenhar(0); // posiciona a HUD sem esperar o quadro
             const [hud] = caixas('.contextual:not(.longe)');
             const onde = `${nome}, zoom ${escala}, ponto ${x},${y}`;
@@ -362,27 +362,146 @@ test('a HUD do destino cabe na tela sem cobrir a interface, em vários tamanhos'
   expect(problemas).toEqual([]);
 });
 
-/** Dois cliques ou toques seguidos no mesmo lugar. */
+/** Um clique ou toque direto no navegador, sem as esperas do Playwright. */
+async function toqueRapido(page: Page, comDedo: boolean) {
+  const cdp = await page.context().newCDPSession(page);
+  return async (p: Ponto, clickCount = 1) => {
+    if (!comDedo) {
+      await Promise.all((['mousePressed', 'mouseReleased'] as const).map((type) =>
+        cdp.send('Input.dispatchMouseEvent', { type, ...p, button: 'left', clickCount })));
+      return;
+    }
+    await Promise.all([
+      cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...p, id: 1 }] }),
+      cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+    ]);
+    await page.waitForTimeout(60); // o clique de um toque só chega um pouco depois
+  };
+}
+
+/**
+ * Cliques ou toques seguidos. Sem desenhar, para a lentidão da máquina de teste
+ * não afastar um do outro.
+ */
+async function seguidos(page: Page, comDedo: boolean, ...pontos: Ponto[]) {
+  const toque = await toqueRapido(page, comDedo);
+  await semQuadros(page, async () => {
+    for (const [i, p] of pontos.entries()) await toque(p, i + 1);
+  });
+}
+
+/** Dois cliques ou toques seguidos no mesmo botão. */
 async function duasVezes(page: Page, nome: string, comDedo: boolean) {
   await botao(page, nome).click({ trial: true }); // espera aparecer e parar no lugar
   const b = (await botao(page, nome).boundingBox())!;
   const p = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-  const cdp = await page.context().newCDPSession(page);
-  const vez = (clickCount: number) =>
-    comDedo
-      ? [
-          cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...p, id: 1 }] }),
-          cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
-        ]
-      : (['mousePressed', 'mouseReleased'] as const).map((type) =>
-          cdp.send('Input.dispatchMouseEvent', { type, ...p, button: 'left', clickCount }));
-  // Sem desenhar, para a lentidão da máquina de teste não afastar um toque do outro.
-  await semQuadros(page, async () => {
-    await Promise.all(vez(1));
-    if (comDedo) await page.waitForTimeout(60); // o clique do primeiro toque só chega um pouco depois
-    await Promise.all(vez(2));
-  });
+  await seguidos(page, comDedo, p, p);
 }
+
+/** Para onde o personagem vai ou iria. */
+const destino = (page: Page) =>
+  page.evaluate(() => {
+    const e = window.__jogo.cena.andar.modo.estado;
+    return e.tipo === 'livre' ? null : e.ponto;
+  });
+
+test('dois toques no chão levam direto até lá, mesmo durante a caminhada', async ({ jogo, hasTouch }) => {
+  // O dedo raramente cai duas vezes no mesmo lugar.
+  const desvio = hasTouch ? { x: 18, y: -16 } : { x: 3, y: 2 };
+  const duplo = async (mundo: Ponto, vezes = 2) => {
+    const p = await naTela(jogo, mundo);
+    await seguidos(jogo, hasTouch, p, { x: p.x + desvio.x, y: p.y + desvio.y }, ...Array(vezes - 2).fill(p));
+  };
+  const vaiPara = async ({ x, y }: Ponto) => {
+    expect(await modo(jogo)).toBe('andando');
+    const ponto = (await destino(jogo))!;
+    expect(Math.hypot(ponto.x - x, ponto.y - y)).toBeLessThan(2);
+    await expect(jogo.locator('.contextual')).toBeHidden();
+    await expect(botao(jogo, 'Parar')).toBeVisible();
+  };
+
+  await recomecar(jogo, undefined, { x: 60, y: 280 });
+  await duplo({ x: 256, y: 306 }); // no computador, é onde o botão Parar vai surgir
+  await vaiPara({ x: 256, y: 306 });
+  await duplo({ x: 480, y: 80 }, 3); // o terceiro toque não para o personagem
+  await vaiPara({ x: 480, y: 80 });
+  await ateChegar(jogo);
+  expect((await pes(jogo)).x).toBeCloseTo(480, 0);
+
+  await duplo({ x: 80, y: 20 }); // no móvel, pergunta como sempre
+  expect(await modo(jogo)).toBe('destino');
+  await expect(botao(jogo, 'Andar até')).toBeVisible();
+
+  await recomecar(jogo, MURO, { x: 100, y: 160 });
+  await duplo({ x: 420, y: 160 });
+  expect(await modo(jogo)).toBe('destino');
+  await expect(botao(jogo, 'Fechar')).toBeVisible();
+  expect(await jogo.evaluate(() => visualViewport!.scale)).toBe(1);
+});
+
+test('o segundo toque vale mesmo sobre a HUD que o primeiro abriu', async ({ jogo, hasTouch }) => {
+  const p = await naTela(jogo, { x: 420, y: 250 });
+  const toque = await toqueRapido(jogo, hasTouch);
+  await semQuadros(jogo, async () => {
+    await toque(p);
+    const debaixo = await jogo.evaluate(({ x, y }) => {
+      const hud = document.querySelector<HTMLElement>('.contextual')!;
+      hud.style.translate = '0px 0px';
+      const r = [...hud.querySelectorAll('button')].at(-1)!.getBoundingClientRect();
+      hud.style.translate = `${x - r.x - r.width / 2}px ${y - r.y - r.height / 2}px`;
+      return document.elementFromPoint(x, y)!.closest('button')?.textContent;
+    }, p);
+    expect(debaixo).toBe('Cancelar');
+    await toque(p, 2);
+  });
+  expect(await modo(jogo)).toBe('andando');
+});
+
+test('toques distantes, lentos ou com a câmera arrastada no meio não valem por um duplo', async ({ jogo, hasTouch }) => {
+  const p = await naTela(jogo, { x: 380, y: 250 });
+  const longe = { x: p.x - (hasTouch ? 40 : 12), y: p.y };
+  await seguidos(jogo, hasTouch, p, longe);
+  expect(await modo(jogo)).toBe('destino');
+  const { x, y } = (await destino(jogo))!;
+  const novo = await naTela(jogo, { x, y });
+  expect(Math.hypot(novo.x - longe.x, novo.y - longe.y)).toBeLessThan(2);
+
+  const toque = await toqueRapido(jogo, hasTouch);
+  await toque(p);
+  await jogo.waitForTimeout(600);
+  await toque(p);
+  expect(await modo(jogo)).toBe('destino');
+
+  await jogo.waitForTimeout(600);
+  await semQuadros(jogo, async () => {
+    await toque(p);
+    await jogo.evaluate(() => window.__jogo.cena.camera.deslocar(120, 0));
+    await toque(p, 2);
+  });
+  expect(await modo(jogo)).toBe('destino');
+});
+
+test('tocar em Parar quando o personagem acaba de chegar não abre outro destino', async ({ jogo, hasTouch }) => {
+  await botao(jogo, 'Aproximar').click();
+  await botao(jogo, 'Aproximar').click();
+  await tempoDeJogo(jogo, 600);
+  const toque = await toqueRapido(jogo, hasTouch);
+  await tocar(jogo, { x: 330, y: 200 }, hasTouch);
+  await botao(jogo, 'Andar até').click({ trial: true });
+  let p!: Ponto;
+  await semQuadros(jogo, async () => {
+    await botao(jogo, 'Andar até').click();
+    const b = (await botao(jogo, 'Parar').boundingBox())!;
+    p = { x: b.x + b.width / 2 + 40, y: b.y + b.height / 2 }; // perto da ponta do botão
+    await ateChegar(jogo);
+    await toque(p);
+  });
+  expect(await modo(jogo)).toBe('livre');
+  await jogo.waitForTimeout(450);
+  await toque(p); // depois, volta a ser só o chão
+  // No celular em pé, o botão fica fora da garagem.
+  if (jogo.viewportSize()!.width > jogo.viewportSize()!.height) expect(await modo(jogo)).toBe('destino');
+});
 
 test('dois toques seguidos em um botão que some valem por um', async ({ jogo, hasTouch }) => {
   // Com a garagem ampliada, há piso clicável debaixo de todos os botões.

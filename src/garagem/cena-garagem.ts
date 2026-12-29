@@ -15,7 +15,7 @@ import { ControleCamera, type Cenario, type Gestos } from '../entrada/controle-c
 import type { Joystick } from '../entrada/joystick';
 import type { Teclado } from '../entrada/teclado';
 import type { Hud } from '../hud/hud';
-import { repeteBotao } from '../hud/pecas';
+import { eraDoBotao } from '../hud/pecas';
 import type { Margens } from '../regras/camera';
 import { obstaculosDe } from '../regras/construcao';
 import { areaPiso, areaTotal } from '../regras/garagem';
@@ -128,10 +128,10 @@ export class CenaGaragem extends Phaser.Scene {
       },
     });
     this.camera.gestos = {
-      aoTocar: (ponto, instante) => {
+      aoTocar: (ponto, instante, comMouse) => {
         const d = this.deps.densidade();
-        // O segundo de dois toques seguidos em um botão que sumiu não é um toque na garagem.
-        if (!repeteBotao({ x: ponto.x / d, y: ponto.y / d }, instante)) this.gestos.aoTocar?.(ponto, instante);
+        if (eraDoBotao({ x: ponto.x / d, y: ponto.y / d }, instante)) return;
+        this.gestos.aoTocar?.(ponto, instante, comMouse);
       },
       aoCancelar: () => this.gestos.aoCancelar?.(),
       clicavel: (ponto) => this.gestos.clicavel?.(ponto) ?? false,

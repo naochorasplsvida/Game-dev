@@ -1,6 +1,6 @@
 import type { Tela } from '../regras/camera';
 import { encaixarHud, type Lado, type Reserva } from '../regras/espaco-tela';
-import type { Retangulo } from '../regras/geometria';
+import type { Retangulo, Vetor } from '../regras/geometria';
 import { ALERTA, aoAcionar, focar } from './pecas';
 import './hud-contextual.css';
 
@@ -24,6 +24,11 @@ export interface ConteudoContextual {
   botoes: readonly BotaoContextual[];
   /** Botão direito sobre a HUD, que vale o mesmo que sobre a garagem. */
   aoCancelar: () => void;
+  /**
+   * Recebe cada clique ou toque antes dos botões, em pixels CSS, e diz se ficou
+   * com ele. Serve para o segundo toque de um duplo que começou na garagem.
+   */
+  desviar?: (ponto: Vetor, instante: number) => boolean;
 }
 
 /** Botões ao lado do que o jogador escolheu na garagem. Só há uma, com os botões de cada alvo. */
@@ -32,6 +37,7 @@ export class HudContextual {
   private readonly telaBaixa = window.matchMedia(TELA_BAIXA);
   private lado: Lado | null = null;
   private aoCancelar: () => void = () => {};
+  private desviar: ConteudoContextual['desviar'];
 
   constructor(private readonly raiz: HTMLElement) {
     this.elemento.className = 'painel contextual';
@@ -43,10 +49,15 @@ export class HudContextual {
       e.preventDefault(); // o clique não disputa o foco com o de quem cancela
       this.aoCancelar();
     });
+    this.elemento.addEventListener('click', (e) => {
+      if (e.detail === 0) return; // pelo teclado, é sempre do botão
+      if (this.desviar?.({ x: e.clientX, y: e.clientY }, e.timeStamp)) e.stopPropagation();
+    }, { capture: true });
   }
 
-  abrir({ nome, aviso, botoes, aoCancelar }: ConteudoContextual): void {
+  abrir({ nome, aviso, botoes, aoCancelar, desviar }: ConteudoContextual): void {
     this.aoCancelar = aoCancelar;
+    this.desviar = desviar;
     this.elemento.setAttribute('aria-label', nome);
     this.elemento.replaceChildren(...botoes.map((b) => {
       const botao = document.createElement('button');

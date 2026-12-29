@@ -182,6 +182,8 @@ Ao escolher "Andar até", o personagem deverá caminhar automaticamente até o d
 
 Ao escolher "Cancelar", a ação deverá ser encerrada.
 
+**[decidido]** Clique duplo ou toque duplo no chão já faz o personagem andar até lá, sem passar pela HUD.
+
 Navegação automática
 
 Utilizar pathfinding com algoritmo A*.
@@ -338,6 +340,8 @@ O kit deverá conter:
 - Gabinete.
 - Cadeira. **[decidido]**
 
+**[decidido]** Aparência: monitor de tubo bege, com a tela para dentro da moldura (de lado ela não aparece) e equipamentos sem fios soltos. Sem ninguém usando, a tela fica desligada.
+
 Todos os componentes deverão ser comercializados exclusivamente em kits completos.
 
 Não permitir compras individuais dos componentes.
@@ -374,6 +378,10 @@ Compra
 
 Ao concluir uma compra, fechar a loja e iniciar o posicionamento do produto na garagem.
 
+**[decidido]** Nesse primeiro posicionamento, o botão "Cancelar" dá lugar a "Desistir da compra", que devolve o dinheiro e a unidade ao estoque. Ao mover um móvel que já foi colocado, o botão continua sendo "Cancelar".
+
+**[decidido]** Dá para comprar mais de um kit, sem aviso: no futuro será possível contratar pessoas para usar os outros computadores.
+
 Estoque inicial
 
 Cada produto terá:
@@ -384,7 +392,7 @@ Cada produto terá:
 - Contagem somente durante a execução do jogo.
 - Estoque restaurado para 5 unidades após cada ciclo.
 
-O cronômetro de estoque deverá ser independente do cronômetro de pagamento do empréstimo.
+O cronômetro de estoque deverá ser independente do cronômetro de pagamento do empréstimo. **[decidido]** Ele para nas mesmas pausas da semana (loja e construção).
 
 A interface deverá informar a quantidade disponível e o tempo restante para a próxima reposição.
 
@@ -596,7 +604,7 @@ Fora do modo de construção, clicar no computador abre uma pequena HUD ao lado 
 - Trabalhos rápidos.
 - Criar jogo.
 
-*(sugestão)* Se o personagem estiver longe, ele anda até o computador antes de começar a trabalhar.
+No computador, essas opções substituem "Andar até": se o personagem estiver longe, ele vai até lá sozinho antes de começar a trabalhar.
 
 ### Habilidades
 
@@ -629,8 +637,9 @@ Versão simples, já na primeira versão do projeto.
 Valem para trabalhos rápidos e para criar jogo.
 
 - **Personagem:** senta na cadeira, trabalha sentado e levanta. Trabalhando, alterna entre digitar e mexer no mouse; de vez em quando coça a cabeça ou para um tempo pensando.
-- **Monitor:** mostra, de forma simples, código sendo escrito e, às vezes, o jogo rodando, como se o personagem o estivesse testando.
-- Sem trabalho em andamento, essas animações não tocam.
+- **Monitor:** mostra, de forma simples, código sendo escrito e, às vezes, o jogo rodando, como se o personagem o estivesse testando. Essa animação só aparece quando a frente do monitor está visível.
+- **Painel:** um pequeno painel acima do computador mostra só o progresso do trabalho rápido ou da criação do jogo.
+- Sem trabalho em andamento, essas animações não tocam, o painel some e a tela fica desligada.
 
 ### Os dois ao mesmo tempo
 

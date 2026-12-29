@@ -34,7 +34,7 @@ export interface DonoDoArraste {
 /** O que a cena faz com os gestos que não são da câmera. */
 export interface Gestos {
   /** Um só dedo ou o botão esquerdo, solto sem arrastar. `instante` é o `timeStamp` do evento. */
-  aoTocar?(ponto: Vetor, instante: number): void;
+  aoTocar?(ponto: Vetor, instante: number, comMouse: boolean): void;
   /** Diz se um toque ali faz algo, para o cursor do mouse sugerir o clique. */
   clicavel?(ponto: Vetor): boolean;
   /** Botão direito do mouse. Se um objeto estava sendo arrastado, o arraste já terminou. */
@@ -240,7 +240,7 @@ export class ControleCamera {
       if (!this.ponteiros.has(e.pointerId)) return;
       const tocou = this.gesto.tipo === 'espera';
       this.soltar(e.pointerId);
-      if (tocou) this.gestos.aoTocar?.(this.posicao(e), e.timeStamp);
+      if (tocou) this.gestos.aoTocar?.(this.posicao(e), e.timeStamp, e.pointerType === 'mouse');
     }, { signal });
     for (const fim of ['pointercancel', 'lostpointercapture'] as const) {
       c.addEventListener(fim, (e) => this.soltar(e.pointerId), { signal });

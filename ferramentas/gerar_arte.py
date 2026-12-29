@@ -359,8 +359,8 @@ MESA = {"sul": (16, 114, 96, 38), "norte": (16, 140, 96, 38),
         "leste": (32, 140, 38, 96), "oeste": (58, 140, 38, 96)}
 # Centro do assento no piso: onde fica a linha dos pés do personagem sentado.
 ASSENTO = {"sul": (64, 123), "norte": (64, 92), "leste": (80, 92), "oeste": (48, 92)}
-# Vidro do monitor no quadro: x, y, largura e altura. De perfil só aparece a borda.
-TELA_MONITOR = {"sul": (51, 61, 26, 15), "leste": (54, 34, 3, 42), "oeste": (71, 36, 3, 42)}
+# Vidro do monitor no quadro sul: x, y, largura e altura. Nos outros não aparece.
+TELA_MONITOR = 51, 61, 26, 15
 
 CORES_PLASTICO = PLASTICO, PLASTICO_S, PLASTICO_L, PLASTICO_E
 CORES_BASE = PLASTICO_S, PLASTICO_E, PLASTICO_L, PLASTICO_E
@@ -435,7 +435,6 @@ def desenhar_monitor(t, frente):
         caixa(t, x + 8, y, 18, 4, 2, CORES_BASE)
         caixa(t, x, y - 2, 34, 6, 24)
         t.ret(x + 3, y - 24, 28, 17, CONTORNO)
-        t.ret(x + 28, y - 5, 3, 1, BARRA_L)
     elif frente == "norte":
         x, y = 47, y0 + 35
         t.ret(x + 6, y - 3, 26, 4, MADEIRA_S)
@@ -448,29 +447,30 @@ def desenhar_monitor(t, frente):
     else:
         leste = frente == "leste"
         y = y0 + (64 if leste else 66)
-        tubo, moldura = (33, 47) if leste else (81, 75)
+        tubo, moldura = (33, 47) if leste else (81, 74)
         t.ret(tubo + 1, y - 10, 13, 10, MADEIRA_S)
         caixa(t, tubo + 2, y - 7, 11, 20, 3, CORES_BASE)
         caixa(t, tubo, y - 9, 14, 26, 18)
         for i in range(4):
             t.ret(tubo + 2 + i * 3, y - 22, 1, 9, PLASTICO_E)
-        caixa(t, moldura, y - 3, 6, 34, 24)
-        vx, vy, vl, va = TELA_MONITOR[frente]        # vidro abaulado, saltando da moldura
-        t.ret(vx - (0 if leste else 1), vy - 1, vl + 1, va + 2, CONTORNO)
+        caixa(t, moldura, y - 3, 7, 34, 24)
+        t.ret(moldura + (4 if leste else 2), y - 60, 1, 56, PLASTICO_E)   # emenda da moldura
 
 
-def desenhar_tela(t, frente):
-    """Conteúdo do vidro, parado por enquanto. No norte a tela não aparece."""
-    if frente not in TELA_MONITOR:
+def desenhar_tela(t, frente, ligada=False):
+    """Vidro e luzes de ligado. Só a frente sul mostra a tela."""
+    if frente != "sul":
         return
-    x, y, l, a = TELA_MONITOR[frente]
-    if frente == "sul":
-        t.ret(x, y, l, a, TOPO_S)
+    x, y, l, a = TELA_MONITOR
+    t.ret(x, y, l, a, TOPO_S)
+    t.ret(x + 24, y + 18, 3, 1, BARRA_L if ligada else PLASTICO_E)       # luz do monitor
+    t.ret(x - 21, y + 21, 2, 1, "#e0b04c" if ligada else METAL_E)        # luz do gabinete
+    if ligada:
         for i, (dx, c) in enumerate(((8, VIDRO), (13, "#e0b04c"), (7, VIDRO_L), (11, CASACO_L), (4, VIDRO))):
             t.ret(x + (2 if i in (0, 4) else 5), y + 2 + i * 2, dx, 1, c)
-    else:
-        t.ret(x, y, l, a, VIDRO_S)
-        t.ret(x, y, l, a // 2, VIDRO)
+    else:                                            # reflexo no vidro apagado
+        for i in range(6):
+            t.ret(x + 9 - i, y + 2 + i, 3, 1, TOPO)
 
 
 def desenhar_gabinete(t, frente):
@@ -485,7 +485,6 @@ def desenhar_gabinete(t, frente):
             t.ret(x + 3, y - 18, 10, 1, CONTORNO)
             t.ret(x + 2, y - 14, 12, 1, METAL_E)
             t.ret(x + 3, y - 9, 3, 3, TOPO)
-            t.ret(x + 10, y - 8, 2, 1, "#e0b04c")
         else:
             t.ret(x + 3, y - 19, 9, 6, TOPO)
             t.ret(x + 3, y - 10, 4, 2, BARRA)
@@ -513,7 +512,6 @@ def desenhar_teclado_e_mouse(t, frente):
         pl, pa = 14, 12
         mx, my, ml, ma = px + 4, py + 2, 5, 7
         t.ret(x + 1, y + 1, 43, 1, MADEIRA_S)
-        t.ret(mx + 2, y0 + 1 if sul else py, 1, py - y0 if sul else 35 + y0 - py, TOPO)   # fio
         caixa(t, x, y, 42, 9, 2, CORES_BASE)
         for i in range(13):
             for j in range(3):
@@ -526,7 +524,6 @@ def desenhar_teclado_e_mouse(t, frente):
         pl, pa = 11, 14
         mx, my, ml, ma = px + 2, py + 4, 7, 5
         t.ret(x + 1, y + 1, 10, 1, MADEIRA_S)
-        t.ret(33 if leste else px, my + 2, px - 33 if leste else 95 - px, 1, TOPO)
         caixa(t, x, y, 9, 42, 2, CORES_BASE)
         for i in range(13):
             for j in range(3):
@@ -600,9 +597,6 @@ def desenhar_kit(frente):
     if frente == "sul":                              # cadeira mais perto da câmera que a mesa
         desenhar_assento(t, frente)
         desenhar_encosto(t, frente)
-    if frente == "norte":                            # cabos descendo por trás da mesa
-        for x in (66, 99):
-            t.ret(x, 122, 1, 14, CONTORNO)
     return t.img
 
 

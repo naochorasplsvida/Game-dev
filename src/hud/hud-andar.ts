@@ -1,9 +1,10 @@
 import type { Objeto } from '../regras/construcao';
+import type { Vetor } from '../regras/geometria';
 import type { EstadoAndar } from '../regras/modo-andar';
 import type { Anuncio } from './anuncio';
 import type { BotoesMoveis } from './botoes-moveis';
 import type { HudContextual } from './hud-contextual';
-import { FECHAR, aoAcionar, focar, icone, nomeDe } from './pecas';
+import { FECHAR, aoAcionar, focar, icone, nomeDe, vaiSumir } from './pecas';
 import './hud-andar.css';
 
 const ICONES = {
@@ -18,6 +19,8 @@ export type Fim = 'chegou' | 'parou' | 'cancelou' | 'comando manual';
 export interface AcoesAndar {
   andar(): void;
   encerrar(): void;
+  /** Toque sobre a HUD, em pixels CSS. Verdadeiro se for o segundo de um duplo no chão. */
+  repetir(ponto: Vetor, instante: number): boolean;
 }
 
 /** Botões de "Andar até" e botão Parar. Só mostra o estado e repassa ações. */
@@ -52,6 +55,7 @@ export class HudAndar {
     this.contextual.abrir({
       nome: objeto ? nomeDe(objeto) : 'Destino no chão',
       aoCancelar: encerrar,
+      desviar: (ponto, instante) => this.acoes?.repetir(ponto, instante) ?? false,
       ...(haCaminho
         ? {
             botoes: [
@@ -79,6 +83,11 @@ export class HudAndar {
     focar(this.parar);
     this.contextual.fechar();
     this.anuncio.dizer('Andando.');
+  }
+
+  /** Chamar quando a caminhada acaba sem o jogador pedir, antes de mostrar o que vem depois. */
+  pararVaiSumir(): void {
+    vaiSumir(this.parar);
   }
 
   /** `alvo` é o móvel escolhido, que recebe o foco de volta. */

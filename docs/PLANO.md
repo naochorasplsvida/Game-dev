@@ -42,9 +42,7 @@ Detalhes no `docs/GDD.md`, nos trechos com **[decidido]** e na seção 18.
 
 | Etapa | Situação | Regra proposta |
 |---|---|---|
-| 3 | Cancelar a primeira colocação de um kit pago | Devolve o dinheiro e a unidade ao estoque. Fechar o jogo no meio também desfaz a compra |
-| 3 | Reposição do estoque e pausa | Contagem própria, que para nas mesmas pausas da semana |
-| 3 | Segundo kit não tem utilidade | A loja avisa |
+| 3 | Fechar o jogo antes de colocar um kit comprado | Desfaz a compra |
 | 4 | Onde pagar a dívida | Tocar no dinheiro abre "Finanças". Dívida e prazo ficam visíveis |
 | 4 | Pausa nas outras janelas | Toda janela que cobre a garagem pausa; avisos não. Pausa também em segundo plano |
 | 4 | Momento do vencimento | Multa ao terminar a semana 12 e falência ao terminar a 15, com aviso antes |
@@ -52,7 +50,9 @@ Detalhes no `docs/GDD.md`, nos trechos com **[decidido]** e na seção 18.
 | 5 | Onde salvar e sair | Um botão de menu. Manual e automático gravam no mesmo espaço |
 | 5 | Conteúdo de Configurações | Só opções com efeito real, como tamanho da interface e menos animações |
 
-Podem esperar: vender ou remover objetos, som e música, acelerar o tempo enquanto se trabalha.
+Confirmadas para a Etapa 3 (detalhes no `docs/GDD.md`, seção 11): "Desistir da compra" devolve dinheiro e estoque; a reposição para nas pausas da semana; mais de um kit é permitido, sem aviso, porque no futuro haverá contratação de pessoas.
+
+Podem esperar: contratar pessoas, vender ou remover objetos, som e música, acelerar o tempo enquanto se trabalha.
 
 ## Etapas detalhadas
 

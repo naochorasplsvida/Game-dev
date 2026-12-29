@@ -29,6 +29,7 @@ const MODELO = `
     <dl class="so-teclado">
       <dt>Andar</dt><dd>WASD ou setas</dd>
       <dt>Andar até um lugar</dt><dd>Clique no chão ou no móvel</dd>
+      <dt>Ir direto</dt><dd>Clique duplo no chão</dd>
       <dt>Parar</dt><dd>Esc ou botão direito</dd>
       <dt>Mover a câmera</dt><dd>Arraste com o mouse</dd>
       <dt>Zoom</dt><dd>Roda do mouse ou + −</dd>
@@ -38,6 +39,7 @@ const MODELO = `
     <dl class="so-toque">
       <dt>Andar</dt><dd>Direcional na tela</dd>
       <dt>Andar até um lugar</dt><dd>Toque no chão ou no móvel</dd>
+      <dt>Ir direto</dt><dd>Toque duplo no chão</dd>
       <dt>Parar</dt><dd>Botão Parar</dd>
       <dt>Mover a câmera</dt><dd>Arraste com um dedo</dd>
       <dt>Zoom</dt><dd>Pinça com dois dedos</dd>

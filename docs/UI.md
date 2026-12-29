@@ -331,6 +331,7 @@ Existe um estado por vez.
 | De | Ação | Para |
 |---|---|---|
 | livre | Toque curto em um destino; Tab até um móvel e Enter | destino |
+| livre, destino, andando | Toque duplo no chão (seção 12) | andando, até o novo ponto |
 | destino | Andar até | andando |
 | destino | Cancelar, Esc, botão direito (na garagem ou na HUD contextual) ou toque curto fora da garagem | livre |
 | destino | Toque curto em outro destino | destino (o novo; marca e HUD mudam de lugar) |
@@ -367,6 +368,20 @@ Ordem de decisão:
 - **mais longe, fora do piso:** não é destino.
 
 O ajuste acontece ao tocar, antes de abrir a HUD. A marca mostra sempre o lugar exato em que ele vai parar.
+
+**Toque duplo no chão: ir direto.** O primeiro toque abre a HUD na hora, sem esperar para saber se virá outro. O segundo equivale a Andar até, para o destino que o primeiro marcou. Durante uma caminhada, o primeiro toque para o personagem, como sempre, e o segundo o põe a caminho do novo ponto.
+
+| | Tempo entre os dois | Distância entre os dois |
+|---|---|---|
+| Mouse | até 500 ms | até 6 px |
+| Dedo e caneta | até 400 ms | até 30 px |
+
+- Vale o tempo e a distância de quem deu o primeiro toque. O tempo é contado de soltar a soltar.
+- O segundo toque vale mesmo se cair sobre a HUD que o primeiro abriu: não aciona Cancelar nem outro botão dela.
+- Um terceiro toque seguido no mesmo lugar não faz nada, para não parar o personagem.
+- Se algo acontecer entre os dois (arrastar a câmera, mudar o zoom, cancelar, assumir com WASD), o segundo é um toque simples.
+- Sem caminho, o segundo toque mantém o aviso na tela.
+- Só no chão. No móvel, o toque duplo vale por um simples, porque o computador terá outras opções na Etapa 4.
 
 ## 13. HUD contextual do destino
 
@@ -438,6 +453,7 @@ No computador é igual ao celular deitado, sem o direcional. `P` é o personagem
 - Fundo `--destaque`, texto `#241b2e`, peso 600, ícone de quadrado e a palavra "Parar". Cerca de 101 × 46.
 - Fica no lugar da dica: centralizado, com `bottom: 12`; no toque com a tela em pé, em `left: 12`, `bottom: 164`, acima do direcional.
 - Só existe enquanto ele anda. Aceita o segundo dedo, como os demais (seção 5).
+- Quando some sozinho, porque o personagem chegou ou ficou sem caminho, um toque no lugar dele é ignorado por 400 ms. Assim, quem ia tocar em Parar não escolhe um destino sem querer.
 
 **Dica inicial.** Passa a ensinar o toque (textos na seção 18). Some na primeira vez que a HUD de destino abre ou que o personagem anda, e não volta. Ao abrir a HUD, some sem esmaecer, para não ficar sob o botão Parar.
 
@@ -512,11 +528,12 @@ Ordem do Tab: Controles, Construir, câmera, móveis, HUD contextual, Parar.
 
 Cancelar a HUD ou assumir com WASD não anuncia nada.
 
-**Painel Controles.** Na primeira seção, logo depois de "Andar", entram duas linhas:
+**Painel Controles.** Na primeira seção, logo depois de "Andar", entram três linhas:
 
 | | Teclado | Toque |
 |---|---|---|
 | Andar até um lugar | Clique no chão ou no móvel | Toque no chão ou no móvel |
+| Ir direto | Clique duplo no chão | Toque duplo no chão |
 | Parar | Esc ou botão direito | Botão Parar |
 
 ## 19. Conferir depois de implementar
@@ -535,9 +552,10 @@ Nas mesmas telas da seção 10:
 10. Tab, Enter, Enter leva ao computador sem mouse. Segurar Enter não aciona Parar.
 11. Recomeçar durante a caminhada não deixa marca, contorno nem botão.
 12. Tocar na garagem com o direcional em uso não abre a HUD.
+13. Toque duplo no chão leva direto até lá, parado ou andando. No móvel, só abre a HUD.
+14. Tocar no lugar de Parar logo depois da chegada não abre a HUD.
 
-## 20. Pergunta para o dono
+## 20. Decisões do dono para a Etapa 4B
 
-Não impede a Etapa 2B. Deve ser respondida antes da Etapa 4B:
-
-- Quando o computador mostrar "Trabalhos rápidos" e "Criar jogo", a opção "Andar até" continua nele? Sugestão: tirar, porque o GDD já sugere que o personagem ande até o computador antes de trabalhar. No piso ela continuaria igual.
+- **O computador deixa de ter "Andar até"** quando mostrar "Trabalhos rápidos" e "Criar jogo". Até lá continua, porque é a única opção dele. No chão, nada muda.
+- **O painel acima do computador mostra só o progresso** do trabalho rápido ou da criação do jogo.
