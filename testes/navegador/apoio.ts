@@ -1,0 +1,45 @@
+import { expect, test as base, type Page } from '@playwright/test';
+import type { CenaGaragem } from '../../src/garagem/cena-garagem';
+
+declare global {
+  interface Window {
+    __jogo: { cena: CenaGaragem };
+  }
+}
+
+/** Abre o jogo e reprova o teste se aparecer qualquer erro no console. */
+export const test = base.extend<{ jogo: Page }>({
+  jogo: async ({ page }, use) => {
+    const erros: string[] = [];
+    page.on('pageerror', (e) => erros.push(e.message));
+    page.on('console', (m) => {
+      if (m.type() === 'error') erros.push(m.text());
+    });
+    await page.goto('/');
+    await page.waitForFunction(() => window.__jogo?.cena?.camera !== undefined);
+    await use(page);
+    expect(erros).toEqual([]);
+  },
+});
+export { expect };
+
+export const estado = (page: Page) =>
+  page.evaluate(() => {
+    const { personagem, camera } = window.__jogo.cena;
+    return {
+      x: personagem.posicao.x,
+      y: personagem.posicao.y,
+      direcao: personagem.orientacao.atual,
+      animacao: personagem.sprite.anims.currentAnim!.key,
+      espelhado: personagem.sprite.flipX,
+      vista: { ...camera.vista },
+    };
+  });
+
+/** Vista completa: os quatro cantos da garagem (com paredes) dentro da tela. */
+export async function garagemInteiraVisivel(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const v = window.__jogo.cena.cameras.main.worldView;
+    return v.x <= -16 && v.y <= -96 && v.right >= 512 + 16 && v.bottom >= 320 + 16;
+  });
+}

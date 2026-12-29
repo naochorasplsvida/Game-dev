@@ -1,0 +1,26 @@
+{
+  "name": "game-dev",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "test:navegador": "playwright test --trace off",
+    "arte": "python3 ferramentas/gerar_arte.py"
+  },
+  "dependencies": {
+    "@fontsource/lexend": "6.0.1",
+    "phaser": "4.3.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vite-plugin-singlefile": "2.3.4",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,164 @@
+:root {
+  color-scheme: dark;
+  --fundo: rgb(33 27 45 / 0.84);
+  --borda: rgb(255 255 255 / 0.1);
+  --texto: #f7efe2;
+  --apoio: #c9bed0;
+  --destaque: #f08c4e;
+  --margem: 12px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  background: #2b2a3d;
+  color: var(--texto);
+  font: 500 15px/1.4 Lexend, system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#jogo { position: fixed; inset: 0; overflow: hidden; }
+#jogo canvas { display: block; touch-action: none; cursor: grab; }
+#jogo canvas.arrastando { cursor: grabbing; }
+
+/* A camada não recebe toques: só os controles dentro dela. */
+#hud { position: fixed; inset: 0; pointer-events: none; }
+
+.painel {
+  position: absolute;
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  box-shadow: 0 4px 16px rgb(15 10 25 / 0.3);
+}
+
+svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.dinheiro {
+  top: var(--margem);
+  left: var(--margem);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 16px 0 13px;
+}
+.dinheiro svg { color: var(--destaque); }
+.dinheiro strong { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.botao {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background-color 0.15s, color 0.15s, scale 0.1s;
+}
+.botao:active:not(:disabled) { scale: 0.92; }
+.botao:disabled { color: rgb(247 239 226 / 0.32); cursor: default; }
+.botao:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+
+.ajuda { top: var(--margem); right: var(--margem); }
+.ajuda[aria-expanded='true'] { background: var(--destaque); color: #241b2e; }
+
+.camera {
+  right: var(--margem);
+  bottom: var(--margem);
+  display: grid;
+  gap: 2px;
+}
+.camera .botao { border: 0; border-radius: 12px; background: none; }
+
+@media (hover: hover) {
+  .botao:hover:not(:disabled, [aria-expanded='true']) { background: rgb(92 78 112 / 0.9); }
+}
+
+#controles {
+  top: calc(var(--margem) + 56px);
+  right: var(--margem);
+  width: min(360px, calc(100vw - var(--margem) * 2));
+  max-height: calc(100vh - 92px);
+  overflow-y: auto;
+  padding: 16px 18px;
+  background: rgb(33 27 45 / 0.95);
+  pointer-events: auto;
+  touch-action: pan-y;
+  z-index: 1;
+}
+#controles h2 { margin: 0 0 10px; font-size: 16px; font-weight: 600; }
+#controles dl { display: grid; grid-template-columns: auto auto; gap: 8px 18px; margin: 0; font-size: 14px; }
+#controles dt { color: var(--apoio); }
+#controles dd { margin: 0; text-align: right; }
+
+.dica {
+  left: 50%;
+  bottom: var(--margem);
+  translate: -50% 0;
+  margin: 0;
+  padding: 10px 16px;
+  white-space: nowrap;
+  transition: opacity 0.4s, visibility 0.4s;
+}
+.dica.sumir { opacity: 0; visibility: hidden; }
+
+body.toque .so-teclado, body:not(.toque) .so-toque { display: none !important; }
+
+.joystick {
+  position: absolute;
+  left: 22px;
+  bottom: 22px;
+  display: none;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  border: 2px solid rgb(247 239 226 / 0.35);
+  border-radius: 50%;
+  background: rgb(33 27 45 / 0.45);
+  pointer-events: auto;
+  touch-action: none;
+}
+.joystick div {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgb(247 239 226 / 0.85);
+  box-shadow: 0 3px 8px rgb(15 10 25 / 0.4);
+}
+body.toque .joystick { display: grid; }
+/* Na vertical a dica fica acima do direcional; na horizontal cabe no meio. */
+@media (orientation: portrait) {
+  body.toque .dica { bottom: 164px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
