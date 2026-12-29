@@ -1,5 +1,6 @@
 import {
-  girar, posicaoLivre, sugerirLugar, tamanhoDe, validarPosicao, type Objeto, type Validade,
+  bloqueadosPor, girar, posicaoLivre, sugerirLugar, tamanhoDe, validarPosicao,
+  type Objeto, type Validade,
 } from './construcao';
 import { limitar } from './geometria';
 import { concluirCompra, desistirDaCompra } from './loja';
@@ -15,6 +16,8 @@ export type EstadoConstrucao =
       objeto: Objeto | null;
       previa: Objeto;
       validade: Validade;
+      /** Outros móveis cuja frente ficaria sem acesso. */
+      bloqueados: readonly Objeto[];
       /** A compra não cabe em nenhum lugar da garagem, em nenhuma rotação. */
       semLugar: boolean;
     };
@@ -66,7 +69,7 @@ export class ModoConstrucao {
   comecarAMover(): void {
     if (this.estado.tipo !== 'selecionado') return;
     const { objeto } = this.estado;
-    this.estado = { tipo: 'movendo', objeto, previa: objeto, validade: this.validar(objeto), semLugar: false };
+    this.estado = { tipo: 'movendo', objeto, ...this.avaliar(objeto), semLugar: false };
   }
 
   /** Começa a escolher o lugar do produto que acabou de ser comprado. */
@@ -76,7 +79,7 @@ export class ModoConstrucao {
     const id = Math.max(0, ...objetos.map((o) => o.id)) + 1;
     const { objeto: previa, temLugar } = sugerirLugar({ id, tipo: compraPendente.tipo }, personagem, objetos, garagem);
     this.depoisDaCompra = { tipo: this.ativo ? 'construcao' : 'normal' };
-    this.estado = { tipo: 'movendo', objeto: null, previa, validade: this.validar(previa), semLugar: !temLugar };
+    this.estado = { tipo: 'movendo', objeto: null, ...this.avaliar(previa), semLugar: !temLugar };
   }
 
   /** Diz se o objeto mudou de célula. */
@@ -121,12 +124,15 @@ export class ModoConstrucao {
       linha: limitar(nova.linha, 1 - linhas, garagem.linhas - 1),
     };
     if (mesmoLugar(previa, this.estado.previa)) return false;
-    this.estado = { ...this.estado, previa, validade: this.validar(previa) };
+    this.estado = { ...this.estado, ...this.avaliar(previa) };
     return true;
   }
 
-  private validar(objeto: Objeto): Validade {
-    return validarPosicao(objeto, this.partida.objetos, this.partida.garagem);
+  private avaliar(previa: Objeto): { previa: Objeto; validade: Validade; bloqueados: readonly Objeto[] } {
+    const { objetos, garagem } = this.partida;
+    const validade = validarPosicao(previa, objetos, garagem);
+    const bloqueados = validade === 'bloqueia-outro' ? bloqueadosPor(previa, objetos, garagem) : [];
+    return { previa, validade, bloqueados };
   }
 }
 

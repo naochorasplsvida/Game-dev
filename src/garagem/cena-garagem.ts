@@ -15,7 +15,7 @@ import { ControleCamera, type Cenario, type Gestos } from '../entrada/controle-c
 import type { Joystick } from '../entrada/joystick';
 import type { Teclado } from '../entrada/teclado';
 import type { Hud } from '../hud/hud';
-import { eraDoBotao } from '../hud/pecas';
+import { protegido, toqueProtegido } from '../hud/pecas';
 import type { Margens } from '../regras/camera';
 import { obstaculosDe } from '../regras/construcao';
 import { areaPiso, areaTotal } from '../regras/garagem';
@@ -27,6 +27,7 @@ import { Andar } from './andar';
 import { CAMADA } from './camadas';
 import { Construcao } from './construcao';
 import { desenharGaragem } from './desenho';
+import { Loja } from './loja';
 import { Moveis, QUADRO_KIT } from './moveis';
 import { NaTela } from './na-tela';
 import { Personagem, QUADRO } from './personagem';
@@ -47,6 +48,7 @@ export class CenaGaragem extends Phaser.Scene {
   camera!: ControleCamera;
   construcao!: Construcao;
   andar!: Andar;
+  loja!: Loja;
   moveis!: Moveis;
   private relogio!: Relogio;
   private naTela!: NaTela;
@@ -133,13 +135,28 @@ export class CenaGaragem extends Phaser.Scene {
         this.personagem.posicao = { x, y };
       },
     });
-    this.camera.gestos = {
-      aoTocar: (ponto, instante, comMouse) => {
-        const d = this.deps.densidade();
-        if (eraDoBotao({ x: ponto.x / d, y: ponto.y / d }, instante)) return;
-        this.gestos.aoTocar?.(ponto, instante, comMouse);
+    this.loja = new Loja({
+      partida: this.partida,
+      hud: hud.loja,
+      podeAbrir: () => this.construcao.modo.estado.tipo !== 'movendo',
+      aoAbrir: () => {
+        this.andar.interromper();
+        this.construcao.desfazerSelecao();
+        this.camera.interromper();
+        teclado.soltar();
+        joystick.soltar();
+        hud.fecharControles();
       },
-      aoCancelar: () => this.gestos.aoCancelar?.(),
+      aoComprar: () => this.construcao.colocarCompra(),
+    });
+    this.camera.gestos = {
+      aoTocar: (ponto, toque) => {
+        const d = this.deps.densidade();
+        if (!toqueProtegido({ x: ponto.x / d, y: ponto.y / d }, toque.comeco)) this.gestos.aoTocar?.(ponto, toque);
+      },
+      aoCancelar: () => {
+        if (!protegido()) this.gestos.aoCancelar?.();
+      },
       clicavel: (ponto) => this.gestos.clicavel?.(ponto) ?? false,
       capturarArraste: (inicio, comMouse) => this.gestos.capturarArraste?.(inicio, comMouse) ?? null,
     };
@@ -152,6 +169,7 @@ export class CenaGaragem extends Phaser.Scene {
   }
 
   override update(_tempo: number, delta: number): void {
+    this.relogio.pausar('loja', this.loja.modo.aberta);
     this.relogio.pausar('construcao', this.construcao.modo.ativo);
     this.relogio.avancar(delta); // o tempo real, sem o limite do movimento
     const dt = Math.min(delta / 1000, DT_MAXIMO);
@@ -166,13 +184,17 @@ export class CenaGaragem extends Phaser.Scene {
     this.camera.atualizar(dt);
     this.aplicarCamera();
     this.desenharMarcas(dt);
-    this.deps.hud.atualizar(sozinho || comando.x !== 0 || comando.y !== 0);
+    this.deps.hud.atualizar(this.partida, {
+      andando: sozinho || comando.x !== 0 || comando.y !== 0,
+      livre: this.andar.modo.estado.tipo === 'livre',
+    });
   }
 
   /** Desfaz o que não pertence à cena e sobreviveria ao recomeçar. */
   private limpar(): void {
     this.scale.off(Phaser.Scale.Events.RESIZE, this.aoRedimensionar, this);
     this.construcao.destruir();
+    this.loja.destruir();
     this.andar.destruir();
     this.camera.destruir();
     this.textures.remove('garagem');

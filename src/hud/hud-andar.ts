@@ -4,7 +4,7 @@ import type { EstadoAndar } from '../regras/modo-andar';
 import type { Anuncio } from './anuncio';
 import type { BotoesMoveis } from './botoes-moveis';
 import type { HudContextual } from './hud-contextual';
-import { FECHAR, aoAcionar, focar, icone, nomeDe, vaiSumir } from './pecas';
+import { FECHAR, aoAcionar, focar, icone, vaiSumir } from './pecas';
 import './hud-andar.css';
 
 const ICONES = {
@@ -53,7 +53,7 @@ export class HudAndar {
   mostrarDestino({ objeto, haCaminho }: Extract<EstadoAndar, { tipo: 'destino' }>): void {
     const encerrar = () => this.acoes?.encerrar();
     this.contextual.abrir({
-      nome: objeto ? nomeDe(objeto) : 'Destino no chão',
+      nome: objeto ? this.moveis.nome(objeto.id) : 'Destino no chão',
       aoCancelar: encerrar,
       desviar: (ponto, instante) => this.acoes?.repetir(ponto, instante) ?? false,
       ...(haCaminho

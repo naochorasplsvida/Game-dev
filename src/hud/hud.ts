@@ -3,10 +3,12 @@ import { emCampoDeTexto } from '../entrada/teclado';
 import type { Margens } from '../regras/camera';
 import { formatarDinheiro, type Partida } from '../regras/partida';
 import { Anuncio } from './anuncio';
+import { Aviso } from './aviso';
 import { BotoesMoveis } from './botoes-moveis';
 import { HudAndar } from './hud-andar';
 import { HudConstrucao } from './hud-construcao';
 import { HudContextual } from './hud-contextual';
+import { HudLoja } from './hud-loja';
 import { aoAcionar, icone } from './pecas';
 import './hud.css';
 
@@ -34,6 +36,7 @@ const MODELO = `
       <dt>Mover a câmera</dt><dd>Arraste com o mouse</dd>
       <dt>Zoom</dt><dd>Roda do mouse ou + −</dd>
       <dt>Ver a garagem toda</dt><dd>C</dd>
+      <dt>Abrir a loja</dt><dd>L</dd>
       <dt>Abrir esta lista</dt><dd>H</dd>
     </dl>
     <dl class="so-toque">
@@ -44,6 +47,7 @@ const MODELO = `
       <dt>Mover a câmera</dt><dd>Arraste com um dedo</dd>
       <dt>Zoom</dt><dd>Pinça com dois dedos</dd>
       <dt>Ver a garagem toda</dt><dd>Botão de enquadrar</dd>
+      <dt>Abrir a loja</dt><dd>Botão da sacola</dd>
     </dl>
     <h2>Na construção</h2>
     <dl class="so-teclado">
@@ -66,10 +70,16 @@ const MODELO = `
     <button class="botao" type="button" data-acao="afastar" aria-label="Afastar" title="Afastar (−)">${ICONES.menos}</button>
     <button class="botao" type="button" data-acao="centralizar" aria-label="Ver a garagem toda" title="Ver a garagem toda (C)">${ICONES.centralizar}</button>
   </div>
-  <p class="painel dica">
+  <p class="painel recado dica">
     <span class="so-teclado">Clique no chão ou use WASD para andar</span>
     <span class="so-toque">Toque no chão para andar</span>
+  </p>
+  <p class="painel recado dica-loja" hidden>
+    <span class="so-teclado">Compre um computador na loja</span>
+    <span class="so-toque">Compre um PC na loja</span>
   </p>`;
+
+const DURACAO_DESTAQUE = 1000;
 
 /** Interface em HTML sobre o canvas. Só mostra o estado e repassa ações. */
 export class Hud {
@@ -77,6 +87,10 @@ export class Hud {
   readonly andar: HudAndar;
   readonly contextual: HudContextual;
   readonly moveis: BotoesMoveis;
+  readonly loja: HudLoja;
+  private readonly aviso: Aviso;
+  private dinheiro = 0;
+  private esperaDestaque = 0;
   private camera: ControleCamera | null = null;
   private readonly aproximar: HTMLButtonElement;
   private readonly afastar: HTMLButtonElement;
@@ -88,7 +102,9 @@ export class Hud {
     this.contextual = new HudContextual(raiz);
     const anuncio = new Anuncio(raiz);
     this.andar = new HudAndar(raiz, this.contextual, this.moveis, anuncio);
-    this.construcao = new HudConstrucao(raiz, this.contextual, this.moveis, anuncio);
+    this.aviso = new Aviso(raiz);
+    this.construcao = new HudConstrucao(raiz, this.contextual, this.moveis, anuncio, this.aviso);
+    this.loja = new HudLoja(raiz, anuncio);
     this.aproximar = this.achar('[data-acao=aproximar]');
     this.afastar = this.achar('[data-acao=afastar]');
     aoAcionar(this.aproximar, () => {
@@ -114,8 +130,16 @@ export class Hud {
     }, { capture: true });
   }
 
+  /** Outra partida começou: nada do que a anterior mostrava vale mais. */
   mostrarPartida(partida: Partida): void {
-    this.achar('.dinheiro strong').textContent = formatarDinheiro(partida.dinheiro);
+    this.aviso.esconder();
+    this.escreverDinheiro(partida.dinheiro);
+    window.clearTimeout(this.esperaDestaque);
+    this.achar('.dinheiro').classList.remove('mudou');
+  }
+
+  fecharControles(): void {
+    this.alternarControles(false);
   }
 
   ligarCamera(camera: ControleCamera): void {
@@ -132,12 +156,35 @@ export class Hud {
     return { topo: 68, base: joystickEmbaixo ? 218 : 20, lados: 12 };
   }
 
-  atualizar(andando: boolean): void {
-    if (andando) this.achar('.dica').classList.add('sumir');
+  /** Chamar a cada quadro. `livre` é não ter destino escolhido nem estar indo até ele. */
+  atualizar(partida: Partida, { andando, livre }: { andando: boolean; livre: boolean }): void {
+    if (partida.dinheiro !== this.dinheiro) this.destacarDinheiro(partida.dinheiro);
+    const vazia = partida.objetos.length === 0;
+    this.raiz.classList.toggle('garagem-vazia', vazia);
+    const dica = this.achar('.dica').classList;
+    if (andando) dica.add('sumir');
+    const ocupado = !livre || this.contextual.aberta || this.raiz.classList.contains('construindo') || this.loja.aberta;
+    if (andando || ocupado) this.aviso.esconder();
+    this.achar('.dica-loja').hidden = !vazia || ocupado || !dica.contains('sumir') || this.aviso.visivel;
     if (!this.camera) return;
     // `aria-disabled` em vez de `disabled`, que tiraria o foco de quem usa o teclado.
     this.aproximar.setAttribute('aria-disabled', String(!this.camera.podeAproximar));
     this.afastar.setAttribute('aria-disabled', String(!this.camera.podeAfastar));
+  }
+
+  private escreverDinheiro(centavos: number): void {
+    this.dinheiro = centavos;
+    const texto = formatarDinheiro(centavos);
+    this.achar('.dinheiro strong').textContent = texto;
+    this.achar('.dinheiro').classList.toggle('longo', texto.length > 10);
+  }
+
+  private destacarDinheiro(centavos: number): void {
+    this.escreverDinheiro(centavos);
+    window.clearTimeout(this.esperaDestaque);
+    const painel = this.achar('.dinheiro').classList;
+    painel.add('mudou');
+    this.esperaDestaque = window.setTimeout(() => painel.remove('mudou'), DURACAO_DESTAQUE);
   }
 
   private achar<T extends HTMLElement = HTMLButtonElement>(seletor: string): T {

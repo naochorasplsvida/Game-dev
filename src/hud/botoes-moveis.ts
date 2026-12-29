@@ -1,6 +1,6 @@
 import type { Objeto } from '../regras/construcao';
 import type { Retangulo } from '../regras/geometria';
-import { nomeDe } from './pecas';
+import { aoAcionar, nomeLido } from './pecas';
 import './botoes-moveis.css';
 
 /** Um botão invisível sobre cada móvel, para escolher com Tab e Enter. */
@@ -24,6 +24,7 @@ export class BotoesMoveis {
     for (const o of objetos) {
       const botao = this.botao(o.id) ?? this.criar(o);
       botao.disabled = desativar;
+      botao.setAttribute('aria-label', nomeLido(o, objetos));
     }
   }
 
@@ -38,6 +39,11 @@ export class BotoesMoveis {
     }
   }
 
+  /** O nome que o leitor de tela lê, diferente para cada móvel. */
+  nome(id: number): string {
+    return this.botao(id)?.getAttribute('aria-label') ?? '';
+  }
+
   botao(id: number): HTMLButtonElement | null {
     return this.elemento.querySelector(`[data-id="${id}"]`);
   }
@@ -47,8 +53,7 @@ export class BotoesMoveis {
     botao.type = 'button';
     botao.className = 'movel';
     botao.dataset.id = String(o.id);
-    botao.setAttribute('aria-label', nomeDe(o));
-    botao.addEventListener('click', () => this.aoEscolher(o.id));
+    aoAcionar(botao, () => this.aoEscolher(o.id));
     this.elemento.append(botao);
     return botao;
   }

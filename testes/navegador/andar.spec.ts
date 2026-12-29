@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { Rotacao } from '../../src/regras/construcao';
 import type { Andar } from '../../src/garagem/andar';
-import { dedos, estado, expect, semQuadros, tempoDeJogo, test } from './apoio';
+import { dedos, estado, expect, seguidos, semQuadros, tempoDeJogo, test, toqueRapido } from './apoio';
 
 declare global {
   interface Window {
@@ -251,7 +251,7 @@ async function tocarNoPiso(page: Page) {
   expect(p.x < largura && p.y < altura).toBe(true);
   const d = await page.evaluate(() => Math.min(devicePixelRatio, 3));
   // Direto na câmera: o Playwright não toca com um dedo enquanto outro segura.
-  await page.evaluate((ponto) => window.__jogo.cena.camera.gestos.aoTocar!(ponto, performance.now(), false), { x: p.x * d, y: p.y * d });
+  await page.evaluate((ponto) => window.__jogo.cena.camera.gestos.aoTocar!(ponto, { comeco: performance.now(), fim: performance.now(), comMouse: false }), { x: p.x * d, y: p.y * d });
 }
 
 test('tocar em outro ponto no meio do caminho para e pergunta de novo', async ({ jogo, hasTouch }) => {
@@ -344,13 +344,13 @@ test('a HUD do destino cabe na tela sem cobrir a interface, em vários tamanhos'
             Object.assign(cena.camera.vista, { zoom: zoom * escala });
             if (escala === 2) Object.assign(cena.camera.vista, { x, y });
             const p = cena.camera.paraTela({ x, y, largura: 0, altura: 0 });
-            cena.camera.gestos.aoTocar!(p, performance.now(), false);
+            cena.camera.gestos.aoTocar!(p, { comeco: performance.now(), fim: performance.now(), comMouse: false });
             cena.andar.desenhar(0); // posiciona a HUD sem esperar o quadro
             const [hud] = caixas('.contextual:not(.longe)');
             const onde = `${nome}, zoom ${escala}, ponto ${x},${y}`;
             if (!hud) { erros.push(`${onde}: sem HUD`); continue; }
             if (hud.left < 12 || hud.top < 12 || hud.right > innerWidth - 12 || hud.bottom > innerHeight - 12) erros.push(`${onde}: cortada`);
-            if (caixas('.dinheiro, .ajuda, .construir, .camera, .joystick').some((r) => toca(hud, r))) erros.push(`${onde}: cobre a interface`);
+            if (caixas('.dinheiro, .ajuda, .abrir-loja, .construir, .camera, .joystick').some((r) => toca(hud, r))) erros.push(`${onde}: cobre a interface`);
             const [px, py] = [p.x / d, p.y / d];
             if (escala !== 2 && px > hud.left && px < hud.right && py > hud.top && py < hud.bottom) erros.push(`${onde}: cobre a marca`);
           }
@@ -361,34 +361,6 @@ test('a HUD do destino cabe na tela sem cobrir a interface, em vários tamanhos'
   }
   expect(problemas).toEqual([]);
 });
-
-/** Um clique ou toque direto no navegador, sem as esperas do Playwright. */
-async function toqueRapido(page: Page, comDedo: boolean) {
-  const cdp = await page.context().newCDPSession(page);
-  return async (p: Ponto, clickCount = 1) => {
-    if (!comDedo) {
-      await Promise.all((['mousePressed', 'mouseReleased'] as const).map((type) =>
-        cdp.send('Input.dispatchMouseEvent', { type, ...p, button: 'left', clickCount })));
-      return;
-    }
-    await Promise.all([
-      cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...p, id: 1 }] }),
-      cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
-    ]);
-    await page.waitForTimeout(60); // o clique de um toque só chega um pouco depois
-  };
-}
-
-/**
- * Cliques ou toques seguidos. Sem desenhar, para a lentidão da máquina de teste
- * não afastar um do outro.
- */
-async function seguidos(page: Page, comDedo: boolean, ...pontos: Ponto[]) {
-  const toque = await toqueRapido(page, comDedo);
-  await semQuadros(page, async () => {
-    for (const [i, p] of pontos.entries()) await toque(p, i + 1);
-  });
-}
 
 /** Dois cliques ou toques seguidos no mesmo botão. */
 async function duasVezes(page: Page, nome: string, comDedo: boolean) {

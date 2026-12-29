@@ -3,9 +3,10 @@ import { CATALOGO } from '../src/regras/construcao';
 import {
   ESTOQUE_MAXIMO, PRODUTOS, comprar, concluirCompra, desistirDaCompra, recusaDe,
 } from '../src/regras/loja';
+import { ModoLoja } from '../src/regras/modo-loja';
 import { ModoConstrucao } from '../src/regras/modo-construcao';
 import { criarPartida, restante, type Partida } from '../src/regras/partida';
-import { CICLO_REPOSICAO, QUADRO_MAXIMO, Relogio, SEMANA, passarTempo } from '../src/regras/relogio';
+import { CICLO_REPOSICAO, QUADRO_MAXIMO, Relogio, SEMANA, minutosParaRepor, passarTempo } from '../src/regras/relogio';
 
 const KIT = 'kit-basico';
 const PRECO = 300_00;
@@ -97,6 +98,52 @@ describe('desistir e concluir', () => {
   });
 });
 
+describe('ModoLoja', () => {
+  it('só compra depois de pedir e confirmar, uma vez, e então fecha', () => {
+    const partida = iniciar();
+    const loja = new ModoLoja(partida);
+    expect([loja.pedir(), loja.confirmar()]).toEqual([false, false]);
+    loja.abrir();
+    expect(loja.estado).toEqual({ tipo: 'consultando', produto: KIT });
+    expect(loja.confirmar()).toBe(false);
+    expect([loja.pedir(), loja.pedir()]).toEqual([true, false]);
+    loja.abrir(); // já aberta, nada muda
+    expect(loja.estado.tipo).toBe('confirmando');
+    expect(partida).toEqual(iniciar());
+    expect([loja.confirmar(), loja.confirmar()]).toEqual([true, false]);
+    expect(loja.aberta).toBe(false);
+    expect(partida.dinheiro).toBe(700_00);
+  });
+
+  it('volta um nível por vez, e escolher um produto desfaz a confirmação', () => {
+    const loja = new ModoLoja(iniciar());
+    loja.escolher(KIT);
+    expect(loja.aberta).toBe(false);
+    loja.abrir();
+    loja.pedir();
+    loja.escolher(KIT);
+    expect(loja.estado.tipo).toBe('consultando');
+    loja.pedir();
+    loja.voltar();
+    expect(loja.estado.tipo).toBe('consultando');
+    loja.voltar();
+    expect(loja.aberta).toBe(false);
+  });
+
+  it('bloqueada, não pede; recusada ao confirmar, volta à consulta sem cobrar', () => {
+    const partida = iniciar({ dinheiro: 0 });
+    const loja = new ModoLoja(partida);
+    loja.abrir();
+    expect(loja.pedir()).toBe(false);
+    partida.dinheiro = PRECO;
+    loja.pedir();
+    partida.estoque[KIT] = 0;
+    expect(loja.confirmar()).toBe(false);
+    expect(loja.estado.tipo).toBe('consultando');
+    expect(partida.dinheiro).toBe(PRECO);
+  });
+});
+
 describe('dívida', () => {
   it('começa em R$ 1.000, separada do dinheiro, e comprar não mexe nela', () => {
     const partida = iniciar();
@@ -121,6 +168,11 @@ describe('reposição', () => {
     const partida = iniciar({ estoque: { [KIT]: 1 } });
     passarTempo(partida, CICLO_REPOSICAO * 3 + SEMANA);
     expect(partida).toMatchObject({ estoque: { [KIT]: 5 }, proximaReposicao: 6 * SEMANA });
+  });
+
+  it('mostra os minutos arredondados para cima, de 35 a 1', () => {
+    const minutos = (proximaReposicao: number) => minutosParaRepor(iniciar({ proximaReposicao }));
+    expect([CICLO_REPOSICAO, CICLO_REPOSICAO - 1, 60_001, 60_000, 1].map(minutos)).toEqual([35, 35, 2, 1, 1]);
   });
 
   it('ignora tempo nulo, negativo ou inválido', () => {

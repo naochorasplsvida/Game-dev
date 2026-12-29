@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { pontoDeUso, retanguloDe, type Rotacao } from '../regras/construcao';
+import { pontoDeUso, retanguloDe, type Objeto, type Rotacao } from '../regras/construcao';
 import { CELULA, areaPiso, type Garagem } from '../regras/garagem';
 import type { Retangulo } from '../regras/geometria';
 import type { EstadoConstrucao } from '../regras/modo-construcao';
@@ -32,7 +32,7 @@ export class Marcas {
     this.grade(garagem);
     if (estado.tipo !== 'movendo') return;
 
-    const { objeto, previa, validade } = estado;
+    const { objeto, previa, validade, bloqueados } = estado;
     const base = retanguloDe(previa);
     const piso = areaPiso(garagem);
     this.g.fillStyle(0xffffff, 0.1);
@@ -49,11 +49,17 @@ export class Marcas {
     const valido = validade === 'valido';
     this.area(base, valido ? VERDE : VERMELHO, !valido);
 
-    const uso = pontoDeUso(previa);
+    this.frente(previa, validade === 'sem-acesso');
+    for (const o of bloqueados) this.frente(o, true);
+  }
+
+  /** Célula em frente ao móvel, com uma seta apontando para ele. */
+  private frente(o: Objeto, semAcesso: boolean): void {
+    const uso = pontoDeUso(o);
     const celula = { x: uso.x - CELULA / 2, y: uso.y - CELULA / 2, largura: CELULA, altura: CELULA };
-    if (validade === 'sem-acesso') this.area(celula, VERMELHO, true);
+    if (semAcesso) this.area(celula, VERMELHO, true);
     else this.moldura(celula, CLARO);
-    this.seta(uso.x, uso.y, PARA_O_MOVEL[previa.rotacao]);
+    this.seta(uso.x, uso.y, PARA_O_MOVEL[o.rotacao]);
   }
 
   private grade(garagem: Garagem): void {

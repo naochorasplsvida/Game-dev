@@ -19,7 +19,9 @@
 #hud.construindo .construir svg:nth-of-type(1) { display: none; }
 #hud.construindo .construir svg:nth-of-type(2), #hud.construindo .construir span { display: block; }
 
-#hud.construindo .joystick, #hud.construindo .dica { display: none; }
+#hud.construindo .joystick, #hud.construindo .recado { display: none; }
+/* Ficaria sob o painel em telas estreitas, e a saída já é Desistir da compra. */
+#hud.colocando .construir { display: none; }
 
 #hud .primario { background: var(--destaque); color: #241b2e; font-weight: 600; }
 @media (hover: hover) {
@@ -48,7 +50,7 @@
   -webkit-line-clamp: 3;
 }
 .canto p { margin: 0; color: var(--apoio); font-size: 14px; line-height: 20px; }
-.canto.movendo .instrucao, .canto:not(.movendo) :is(.situacao, .acoes) { display: none; }
+.canto.movendo .instrucao, .canto:not(.movendo) :is(.situacao, .acoes), .canto.perguntando :is(.situacao, .acoes) { display: none; }
 
 /* A altura fixa impede que os botões mudem de lugar quando o texto muda. */
 .canto .situacao {
@@ -62,8 +64,12 @@
   color: #7ddba3;
 }
 .situacao.invalida { color: #ff9d94 !important; }
-.situacao svg:nth-of-type(2), .situacao.invalida svg:nth-of-type(1) { display: none; }
-.situacao.invalida svg:nth-of-type(2) { display: block; }
+.situacao.inicio { color: var(--texto) !important; }
+/* Os três ícones são o de mover, o de certo e o de alerta. */
+.situacao svg { display: none; }
+.situacao:not(.inicio, .invalida) svg:nth-of-type(2),
+.situacao.inicio svg:nth-of-type(1),
+.situacao.invalida svg:nth-of-type(3) { display: block; }
 .situacao.recusado { animation: recusar 0.2s steps(1); }
 @keyframes recusar { from { background: rgb(255 255 255 / 0.1); } }
 
@@ -82,6 +88,19 @@
   font-size: 13px;
   line-height: 16px;
 }
+.acoes [data-acao='desistir'], .colocando [data-acao='cancelar'] { display: none; }
+.colocando .acoes { grid-template-columns: 1fr 1.2fr; }
+.colocando .acoes [data-acao='desistir'] { display: flex; grid-column: 1 / -1; height: 44px; }
+
+.pergunta div { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 10px; }
+.pergunta .botao {
+  width: auto;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.08);
+  font-size: 14px;
+}
 #hud .acoes [aria-disabled='true'] {
   border-color: var(--apoio);
   background: none;
@@ -94,6 +113,9 @@
   .canto .situacao { gap: 6px; min-height: 68px; margin-bottom: 4px; padding: 0; }
   .acoes { grid-template-columns: minmax(0, 1fr); }
   .acoes .botao { flex-direction: row; justify-content: flex-start; gap: 6px; height: 44px; padding: 0 7px; }
+  .colocando .acoes { grid-template-columns: minmax(0, 1fr); }
+  .acoes [data-acao='desistir'] { grid-column: auto; text-align: left; }
+  .pergunta div { grid-template-columns: minmax(0, 1fr); }
   .canto svg { width: 20px; height: 20px; }
 }
 

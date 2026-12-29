@@ -11,13 +11,59 @@ export const ALERTA = icone('<path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.5M1
 
 export const nomeDe = (o: Objeto): string => CATALOGO[o.tipo].nome;
 
+/** Nome para o leitor de tela, com o lugar quando há outro móvel igual. */
+export const nomeLido = (o: Objeto, todos: readonly Objeto[]): string =>
+  todos.some((outro) => outro.tipo === o.tipo && outro.id !== o.id)
+    ? `${nomeDe(o)}, coluna ${o.coluna + 1}, linha ${o.linha + 1}`
+    : nomeDe(o);
+
 export function focar(alvo: HTMLElement | null): void {
   alvo?.focus({ preventScroll: true });
 }
 
-/** Até quando, em ms, e a que distância, em pixels CSS, um toque ainda é do botão que sumiu. */
-const SOBRA = { tempo: 400, distancia: 30 };
-let sumido = { area: new DOMRect(), folga: 0, instante: -Infinity };
+/*
+ * Proteção contra o toque repetido. Quando um botão some ou a tela muda, o toque
+ * seguinte pode ainda ser para o que estava ali. Só há uma proteção por vez.
+ */
+
+/** Por quanto tempo vale, em ms, contado até o começo do toque. */
+const PROTECAO = 400;
+/** Até onde, em pixels CSS, um toque ainda é do botão que acabou de ser acionado. */
+const FOLGA = 30;
+/** `area` nula é a tela toda. */
+let protecao: { area: DOMRect | null; folga: number; instante: number } = {
+  area: null, folga: 0, instante: -Infinity,
+};
+/** Quando cada ponteiro encostou, pelo `timeStamp` do evento. */
+const comecos = new Map<number, number>();
+window.addEventListener('pointerdown', (e) => {
+  if (e.isPrimary) comecos.clear();
+  comecos.set(e.pointerId, e.timeStamp);
+}, { capture: true });
+
+/** A tela mudou: nenhum toque, clique ou Enter vale por um instante. */
+export function protegerTudo(): void {
+  protecao = { area: null, folga: 0, instante: performance.now() };
+}
+
+/** Chamar antes de esconder um botão que o jogador não acionou, mas pode estar prestes a tocar. */
+export function vaiSumir(botao: HTMLElement): void {
+  protecao = { area: botao.getBoundingClientRect(), folga: 0, instante: performance.now() };
+}
+
+/** Diz se a tela toda está protegida de um toque ou tecla que começou em `comeco`. */
+export function protegido(comeco = performance.now()): boolean {
+  return protecao.area === null && comeco - protecao.instante < PROTECAO;
+}
+
+/** Diz se um toque na garagem está protegido. `ponto` está em pixels CSS. */
+export function toqueProtegido({ x, y }: Vetor, comeco: number): boolean {
+  const { area, folga, instante } = protecao;
+  if (!area) return protegido(comeco);
+  const dx = Math.max(area.left - x, x - area.right, 0);
+  const dy = Math.max(area.top - y, y - area.bottom, 0);
+  return comeco - instante < PROTECAO && Math.hypot(dx, dy) <= folga;
+}
 
 /**
  * Liga um botão da HUD. O navegador só gera clique para o primeiro dedo; o
@@ -25,35 +71,20 @@ let sumido = { area: new DOMRect(), folga: 0, instante: -Infinity };
  */
 export function aoAcionar(botao: HTMLElement, acao: () => void): void {
   const acionar = (e: MouseEvent): void => {
-    const area = new DOMRect(e.clientX, e.clientY);
-    sumido = { area, folga: SOBRA.distancia, instante: e.timeStamp };
+    // Pelo teclado, `detail` é zero e não há ponteiro nem lugar na tela.
+    const comPonteiro = e.type === 'pointerup' || e.detail > 0;
+    const comeco = comPonteiro ? comecos.get((e as PointerEvent).pointerId) : undefined;
+    if (protegido(comeco ?? e.timeStamp)) return;
+    if (comPonteiro) {
+      protecao = { area: new DOMRect(e.clientX, e.clientY), folga: FOLGA, instante: e.timeStamp };
+    }
     acao();
   };
-  botao.addEventListener('click', (e) => {
-    if (e.detail === 0) acao(); // pelo teclado, sem lugar na tela
-    else acionar(e);
-  });
+  botao.addEventListener('click', acionar);
   botao.addEventListener('pointerup', (e) => {
     if (e.pointerType !== 'touch' || e.isPrimary) return;
     const r = botao.getBoundingClientRect();
     const dentro = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
     if (dentro) acionar(e);
   });
-}
-
-/** Chamar antes de esconder um botão que o jogador não acionou, mas pode estar prestes a tocar. */
-export function vaiSumir(botao: HTMLElement): void {
-  sumido = { area: botao.getBoundingClientRect(), folga: 0, instante: performance.now() };
-}
-
-/**
- * Diz se um toque na garagem era para o botão que acabou de sumir dali: o
- * segundo de dois toques seguidos, ou um que chegou tarde. `ponto` está em
- * pixels CSS e `instante` é o `timeStamp` do evento.
- */
-export function eraDoBotao({ x, y }: Vetor, instante: number): boolean {
-  const { area, folga } = sumido;
-  const dx = Math.max(area.left - x, x - area.right, 0);
-  const dy = Math.max(area.top - y, y - area.bottom, 0);
-  return instante - sumido.instante < SOBRA.tempo && Math.hypot(dx, dy) <= folga;
 }

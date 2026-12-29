@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ROTACOES, celulasDe, girar, obstaculosDe, pontoDeUso, posicaoLivre, retanguloDe, solidosDe,
+  ROTACOES, bloqueadosPor, celulasDe, girar, obstaculosDe, pontoDeUso, posicaoLivre, retanguloDe, solidosDe,
   validarPosicao,
   type Objeto, type Rotacao,
 } from '../src/regras/construcao';
@@ -179,6 +179,7 @@ describe('validarPosicao', () => {
   it('recusa bloquear a frente de um computador que já existe', () => {
     const existente = kit(5, 0, 'sul');
     expect(validarPosicao(kit(5, 2, 'sul'), [existente], G)).toBe('bloqueia-outro');
+    expect(bloqueadosPor(kit(5, 2, 'sul'), [existente, kit(12, 0)], G)).toEqual([existente]);
     expect(validarPosicao(kit(5, 3, 'sul'), [existente], G)).toBe('valido');
     expect(validarPosicao(kit(8, 2, 'sul'), [existente], G)).toBe('valido');
   });

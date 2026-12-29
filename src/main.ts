@@ -5,6 +5,7 @@ import { Joystick } from './entrada/joystick';
 import { Teclado } from './entrada/teclado';
 import { CenaGaragem } from './garagem/cena-garagem';
 import { Hud } from './hud/hud';
+import { protegido } from './hud/pecas';
 
 const area = document.getElementById('jogo')!;
 const raizHud = document.getElementById('hud')!;
@@ -52,4 +53,4 @@ new ResizeObserver(() => {
 }).observe(area);
 
 // Acesso ao estado para os testes de navegador; não existe na versão publicada.
-if (import.meta.env.DEV) Object.assign(window, { __jogo: { cena } });
+if (import.meta.env.DEV) Object.assign(window, { __jogo: { cena, protegido } });

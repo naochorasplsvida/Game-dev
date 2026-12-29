@@ -31,6 +31,10 @@ export class Relogio {
   }
 }
 
+/** Minutos de jogo até a reposição do estoque, arredondados para cima. */
+export const minutosParaRepor = ({ proximaReposicao }: Partida): number =>
+  Math.ceil(proximaReposicao / 60_000);
+
 /** Tudo o que muda com o tempo. Aceita vários ciclos vencidos de uma vez. */
 export function passarTempo(partida: Partida, ms: number): void {
   if (!(ms > 0)) return;

@@ -187,6 +187,13 @@ export function validarPosicao(objeto: Objeto, objetos: readonly Objeto[], g: Ga
   return dividido ? 'bloqueia-passagem' : 'valido';
 }
 
+/** Os outros objetos cuja frente fica sem acesso com `objeto` onde está. */
+export function bloqueadosPor(objeto: Objeto, objetos: readonly Objeto[], g: Garagem): Objeto[] {
+  const outros = objetos.filter((o) => o.id !== objeto.id);
+  const { alcancavel } = analisarPiso(g, [...outros, objeto]);
+  return outros.filter((o) => !alcancavel(pontoDeUso(o)));
+}
+
 /**
  * Lugar para um objeto novo: o válido mais perto do personagem, de preferência
  * sem cobri-lo e de frente para o sul, onde se vê melhor. Se não houver nenhum

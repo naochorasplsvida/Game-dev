@@ -4,6 +4,7 @@ import type { Joystick } from '../entrada/joystick';
 import { EIXOS, emCampoDeTexto, type Teclado } from '../entrada/teclado';
 import type { HudConstrucao } from '../hud/hud-construcao';
 import type { HudContextual } from '../hud/hud-contextual';
+import { protegerTudo, protegido } from '../hud/pecas';
 import { rolagemNaBorda } from '../regras/camera';
 import { retanguloDe, type Objeto } from '../regras/construcao';
 import type { Reserva } from '../regras/espaco-tela';
@@ -62,6 +63,8 @@ export class Construcao {
   private readonly ouvintes = new AbortController();
   private readonly semAnimacao = window.matchMedia('(prefers-reduced-motion: reduce)');
   private pega: Pega | null = null;
+  /** A pergunta "Desistir da compra?" está aberta. O móvel não se mexe até a resposta. */
+  private perguntando = false;
 
   constructor(private readonly amb: Ambiente) {
     this.modo = new ModoConstrucao(amb.partida);
@@ -73,6 +76,8 @@ export class Construcao {
       voltar: () => this.voltar(),
       girar: () => this.girar(),
       confirmar: () => this.confirmar(),
+      desistir: () => this.desistir(),
+      continuar: () => this.perguntar(false),
     });
     window.addEventListener('keydown', (e) => this.tecla(e), { signal: this.ouvintes.signal });
     this.mostrar({ tipo: 'normal' });
@@ -87,7 +92,15 @@ export class Construcao {
   /** Começa a pôr no lugar o produto que acabou de ser comprado. */
   colocarCompra(): void {
     this.mudar(() => this.modo.colocarCompra());
-    if (this.modo.estado.tipo === 'movendo') this.amb.naTela.trazer(this.modo.estado.previa);
+    const { estado } = this.modo;
+    if (estado.tipo !== 'movendo') return;
+    protegerTudo();
+    this.amb.hud.comecarCompra(estado.previa, this.amb.partida.dinheiro);
+    this.amb.naTela.trazer(estado.previa);
+  }
+
+  desfazerSelecao(): void {
+    if (this.modo.estado.tipo === 'selecionado') this.voltar();
   }
 
   /** O móvel que deve aparecer contornado. */
@@ -121,27 +134,63 @@ export class Construcao {
   }
 
   private alternar(): void {
-    this.mudar(() => this.modo.alternar());
+    if (this.colocando) this.perguntar(!this.perguntando);
+    else this.mudar(() => this.modo.alternar());
   }
 
+  /** Com uma compra, pergunta antes: Esc, B e botão direito são gestos de reflexo. */
   private voltar(): void {
+    if (this.colocando) this.perguntar(!this.perguntando);
+    else this.mudar(() => this.modo.voltar());
+  }
+
+  private get colocando(): boolean {
+    return this.modo.estado.tipo === 'movendo' && !this.modo.estado.objeto;
+  }
+
+  private perguntar(sim: boolean): void {
+    if (!this.colocando || sim === this.perguntando) return;
+    this.seguirPonteiro();
+    this.amb.camera.encerrarArraste();
+    this.perguntando = sim;
+    protegerTudo();
+    if (sim) this.amb.hud.perguntar(this.amb.partida.compraPendente?.preco ?? 0);
+    else this.amb.hud.retomar();
+  }
+
+  private desistir(): void {
+    const devolvido = this.amb.partida.compraPendente?.preco ?? 0;
+    if (!this.colocando) return;
     this.mudar(() => this.modo.voltar());
+    this.terminarCompra(null, devolvido);
+  }
+
+  private terminarCompra(colocado: Objeto | null, devolvido: number): void {
+    protegerTudo();
+    const { dinheiro: saldo, objetos } = this.amb.partida;
+    this.amb.hud.terminarCompra({ colocado, devolvido, saldo }, objetos);
   }
 
   private girar(): void {
+    if (this.perguntando) return;
     this.seguirPonteiro();
     this.mudar(() => this.modo.girar());
     this.segurarDeNovo();
   }
 
   private confirmar(): void {
+    if (this.perguntando) return;
     this.seguirPonteiro();
     const { estado } = this.modo;
     if (estado.tipo !== 'movendo') return;
     let confirmou = false;
     this.mudar(() => (confirmou = this.modo.confirmar()));
-    if (confirmou) this.amb.aoConfirmar();
-    else this.amb.hud.recusar(estado.validade);
+    if (!confirmou) {
+      this.amb.hud.recusar();
+      return;
+    }
+    this.amb.aoConfirmar();
+    if (!estado.objeto) this.terminarCompra(estado.previa, 0);
   }
 
   /** Aplica uma ação às regras e, se algo mudou, mostra o resultado. */
@@ -150,7 +199,10 @@ export class Construcao {
     acao();
     const { estado } = this.modo;
     if (estado === antes) return;
-    if (estado.tipo !== 'movendo') this.amb.camera.encerrarArraste();
+    if (estado.tipo !== 'movendo') {
+      this.perguntando = false;
+      this.amb.camera.encerrarArraste();
+    }
     if (antes.tipo === 'normal' || estado.tipo === 'normal') {
       // Uma tecla de andar já pressionada não vale nem ao entrar nem ao sair.
       this.amb.teclado.soltar();
@@ -181,7 +233,8 @@ export class Construcao {
 
   private capturar(inicio: Vetor, comMouse: boolean): DonoDoArraste | null {
     const { estado } = this.modo;
-    if (estado.tipo !== 'movendo' || !this.amb.naTela.acerta(estado.previa, inicio)) return null;
+    if (estado.tipo !== 'movendo' || this.perguntando) return null;
+    if (!this.amb.naTela.acerta(estado.previa, inicio)) return null;
     const pega: Pega = {
       ponteiro: inicio, pegada: this.pegadaEm(inicio, estado.previa), comMouse, arrastando: false,
     };
@@ -247,7 +300,7 @@ export class Construcao {
     if (passo) this.seguirPonteiro();
     const { estado } = this.modo;
     if (passo) {
-      if (estado.tipo !== 'movendo') return;
+      if (estado.tipo !== 'movendo' || this.perguntando) return;
       this.levarPara(estado.previa.coluna + passo[0], estado.previa.linha + passo[1]);
       this.segurarDeNovo();
       if (this.modo.estado.tipo === 'movendo') this.amb.naTela.trazer(this.modo.estado.previa);
@@ -259,7 +312,7 @@ export class Construcao {
     else if (e.code === 'KeyR') this.girar();
     else if (e.key === 'Enter' && !emBotao && estado.tipo === 'movendo') {
       e.preventDefault(); // confirmar leva o foco ao botão do móvel, que este Enter acionaria
-      this.confirmar();
+      if (!protegido(e.timeStamp)) this.confirmar();
     }
     // Quando Esc fecha o painel de controles, a HUD o marca como já usado.
     else if (e.key === 'Escape' && this.modo.ativo && !e.defaultPrevented) this.voltar();

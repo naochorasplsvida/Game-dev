@@ -161,7 +161,7 @@ Calcule a cada quadro, depois da câmera, com o retângulo visível do móvel na
 - **Botões da HUD**, todos, aceitam o segundo dedo: dá para girar ou dar zoom com um dedo enquanto o outro segura o móvel. Confirmar e Cancelar encerram o arraste.
 - **Girar ou usar as setas com o móvel seguro**, tendo o arraste começado ou não, faz o ponteiro passar a segurá-lo no ponto em que está. O móvel não salta no movimento seguinte.
 - **Botão direito** durante o arraste cancela o movimento, e soltar o esquerdo depois não faz nada. Bloqueie o menu do navegador no canvas e na HUD.
-- **Dois toques seguidos em um botão que some** (Andar até, Cancelar, Fechar, Mover, Parar, Confirmar) valem por um. Por 400 ms, um toque na garagem a até 30 px de onde o botão foi acionado é ignorado; em qualquer outro ponto, continua valendo.
+- **Dois toques seguidos em um botão que some** (Andar até, Cancelar, Fechar, Mover, Parar, Confirmar) valem por um. Por 400 ms, um toque na garagem a até 30 px de onde o botão foi acionado é ignorado; em qualquer outro ponto, continua valendo. Quando a tela inteira muda, vale a proteção da seção 22, que é o mesmo mecanismo.
 - **Cursor do mouse na garagem:** `pointer` onde um clique escolhe algo (piso e móveis no modo normal; móveis em construção e selecionado), `grab` no resto e `grabbing` durante o arraste.
 - **Roda do mouse e botões de zoom** funcionam em todos os estados. Se o zoom mudar durante o arraste, o móvel continua sob o ponteiro.
 
@@ -203,7 +203,7 @@ Uma por vez. A prioridade é a da tabela, igual à de `validarPosicao`.
 
 Girar é sempre permitido, até em posição inválida.
 
-`sem-acesso` também cobre o piso dividido em partes sem passagem. Com um só kit isso não acontece. Desde a Etapa 3 há vários móveis, e os casos se separam na seção 27.
+`sem-acesso` também cobre o piso dividido em partes sem passagem. Com um só kit isso não acontece. Desde a Etapa 3 há vários móveis, e a seção 27 substitui esta tabela.
 
 ## 8. Teclado, foco e acessibilidade
 
@@ -570,6 +570,7 @@ Nas mesmas telas da seção 10:
 | Botão da loja em destaque | Com a garagem **sem nenhum móvel**: 84 × 46, fundo `--destaque`, texto `#241b2e`, ícone e a palavra "Loja". Cresce para a esquerda |
 | Botão "?" | À esquerda da loja, com vão de 8: `right: 66`, ou `right: 104` com a loja em destaque. O painel Controles continua em `top: 68`, `right: 12` |
 
+- Um saldo com mais de 10 caracteres usa letra 14 e menos espaço interno. Até 340 px de largura, perde também o ícone, para R$ 12.345.678,90 não encostar no "?".
 - Em 320 px sobram 16 px entre o dinheiro e o "?". A semana (Etapa 4A) não caberá nessa linha: no celular em pé, ela vai para uma segunda linha.
 - O botão da loja conta como HUD fixa na posição da HUD contextual (seção 4).
 - Some no estado movendo, para não ser tocado no meio de uma colocação. O "?" não sai do lugar.
@@ -618,7 +619,7 @@ A segunda dica aparece só no estado livre e com a garagem vazia. Esconde-se enq
 
 ## 23. Painel da loja
 
-Fundo `rgb(33 27 45 / 0.97)`, cantos e borda de `.painel`. As partes são: cabeçalho, prévia, informações, lista e rodapé.
+Fundo `#211b2d`, opaco: a 97%, o dinheiro e os botões de trás apareciam sob o título. Cantos e borda de `.painel`. As partes são: cabeçalho, prévia, informações, lista e rodapé.
 
 | Formato | Quando | Painel | Distribuição |
 |---|---|---|---|
@@ -711,7 +712,7 @@ Fundo `rgb(33 27 45 / 0.97)`, cantos e borda de `.painel`. As partes são: cabe�
 | Inclui | Mesa, monitor, mouse, teclado, gabinete e cadeira |
 | Tamanho | 3 × 2 quadrados do piso |
 
-Em tela baixa, a descrição fica ao lado da prévia, sob o preço. Os rótulos usam `--apoio`.
+Em tela baixa, a descrição fica ao lado da prévia, sob o preço, com nome 16/20, preço 18/24 e descrição 14/18. É o que faz Estoque e Reposição caberem em 568 × 320. Os rótulos usam `--apoio`.
 
 **Tempo até a reposição.** Mostre minutos de jogo, arredondados para cima, de "35 min" a "1 min". O jogador ainda não vê semanas, e "7 semanas" não teria com o que ser comparado. "De jogo" avisa que não é o relógio da parede: o tempo para na loja e na construção. Aparece sempre, mesmo com o estoque cheio. Na Etapa 4A, com a semana na HUD, passa a "Na semana 8".
 
@@ -723,7 +724,7 @@ Em tela baixa, a descrição fica ao lado da prévia, sob o preço. Os rótulos 
 
 ## 25. Rodapé: comprar e confirmar
 
-Botões com altura 48. No máximo um motivo por vez.
+Botões com altura 48. Lado a lado, Cancelar e Confirmar compra dividem a largura em 1 para 1,7. Em tela baixa, os botões ficam à direita, com a largura do texto. No máximo um motivo por vez.
 
 | Situação | Linha | Botões |
 |---|---|---|
@@ -770,7 +771,7 @@ Enquanto a pergunta está aberta, o kit não se move nem gira e o arraste em cur
 | Colocado | Aviso "Móvel posicionado." | Painel de canto, como na seção 9 |
 | Desistiu | Aviso "Compra desfeita. R$ 300 devolvidos." | O mesmo texto no painel de canto |
 
-**Aviso:** aparência e lugar da dica, em até duas linhas, por 4 s. Some antes se o personagem andar, uma HUD contextual abrir ou outro modo começar. No toque com a tela em pé, a largura máxima é 242.
+**Aviso:** aparência e lugar da dica, em até duas linhas, por 4 s. Some antes se o personagem andar, uma HUD contextual abrir ou outro modo começar. No toque, a largura máxima é 242 com a tela em pé e a da tela menos 320 com ela deitada, para não cobrir o direcional.
 
 Recomeçar a cena ao colocar desfaz a compra, sem aviso.
 
@@ -788,7 +789,7 @@ Substitui a tabela da seção 7. A prioridade é a ordem das linhas.
 | Piso dividido em partes sem passagem | Bloqueia a passagem |
 | `valido` | Pode ficar aqui |
 
-- Hoje `sem-acesso` reúne os três casos de acesso. `validarPosicao` precisa distingui-los: o texto errado faria o jogador girar o móvel que já está certo.
+- Os três casos de acesso têm textos diferentes porque o errado faria o jogador girar o móvel que já está certo.
 - Em "Bloqueia outro computador", a célula da frente do móvel prejudicado também aparece listrada (seção 6).
 - Em "Não cabe na garagem", Desistir da compra continua disponível.
 - Com dois móveis ou mais do mesmo tipo, o nome lido pelo leitor de tela ganha a posição: "Kit de computador básico, coluna 2, linha 1".

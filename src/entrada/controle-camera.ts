@@ -31,10 +31,17 @@ export interface DonoDoArraste {
   soltar(): void;
 }
 
+/** Os instantes são o `timeStamp` dos eventos de encostar e de soltar. */
+export interface Toque {
+  comeco: number;
+  fim: number;
+  comMouse: boolean;
+}
+
 /** O que a cena faz com os gestos que não são da câmera. */
 export interface Gestos {
-  /** Um só dedo ou o botão esquerdo, solto sem arrastar. `instante` é o `timeStamp` do evento. */
-  aoTocar?(ponto: Vetor, instante: number, comMouse: boolean): void;
+  /** Um só dedo ou o botão esquerdo, solto sem arrastar. */
+  aoTocar?(ponto: Vetor, toque: Toque): void;
   /** Diz se um toque ali faz algo, para o cursor do mouse sugerir o clique. */
   clicavel?(ponto: Vetor): boolean;
   /** Botão direito do mouse. Se um objeto estava sendo arrastado, o arraste já terminou. */
@@ -48,7 +55,7 @@ export interface Gestos {
 
 type Gesto =
   | { tipo: 'nenhum' }
-  | { tipo: 'espera'; inicio: Vetor; dono: DonoDoArraste | null }
+  | { tipo: 'espera'; inicio: Vetor; comeco: number; dono: DonoDoArraste | null }
   | { tipo: 'camera' }
   | { tipo: 'objeto'; dono: DonoDoArraste };
 
@@ -96,6 +103,15 @@ export class ControleCamera {
     this.gesto = { tipo: 'nenhum' };
     this.canvas.classList.remove('arrastando');
     if (gesto.tipo === 'objeto') gesto.dono.soltar();
+  }
+
+  /** Solta tudo: quem estava encostado só volta a valer depois de soltar, e o zoom para onde está. */
+  interromper(): void {
+    this.encerrarArraste();
+    this.ponteiros.clear();
+    this.gesto = { tipo: 'nenhum' };
+    this.canvas.classList.remove('arrastando');
+    this.zoomSuave = null;
   }
 
   /** Chamar quando a janela ou a garagem mudar de tamanho. */
@@ -226,7 +242,7 @@ export class ControleCamera {
       if (meio || this.ponteiros.size === 1) this.passarParaCamera();
       else {
         const dono = this.gestos.capturarArraste?.(inicio, e.pointerType === 'mouse') ?? null;
-        this.gesto = { tipo: 'espera', inicio, dono };
+        this.gesto = { tipo: 'espera', inicio, comeco: e.timeStamp, dono };
       }
       this.ponteiros.set(e.pointerId, inicio);
       c.setPointerCapture(e.pointerId);
@@ -238,9 +254,11 @@ export class ControleCamera {
     }, { signal });
     c.addEventListener('pointerup', (e) => {
       if (!this.ponteiros.has(e.pointerId)) return;
-      const tocou = this.gesto.tipo === 'espera';
+      const { gesto } = this;
       this.soltar(e.pointerId);
-      if (tocou) this.gestos.aoTocar?.(this.posicao(e), e.timeStamp, e.pointerType === 'mouse');
+      if (gesto.tipo !== 'espera') return;
+      const toque = { comeco: gesto.comeco, fim: e.timeStamp, comMouse: e.pointerType === 'mouse' };
+      this.gestos.aoTocar?.(this.posicao(e), toque);
     }, { signal });
     for (const fim of ['pointercancel', 'lostpointercapture'] as const) {
       c.addEventListener(fim, (e) => this.soltar(e.pointerId), { signal });

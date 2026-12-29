@@ -34,13 +34,6 @@ export const restante = ({ total, pago }: Divida): number => total - pago;
 /** O dinheiro do começo é o do empréstimo. */
 export const EMPRESTIMO = 1000_00;
 
-/**
- * Provisório: existe só até a loja abrir. Para a partida começar sem o kit,
- * troque por `[]`.
- */
-const OBJETOS_INICIAIS: readonly Objeto[] = [
-  { id: 1, tipo: 'kit-basico', coluna: 1, linha: 0, rotacao: 'sul' },
-];
 
 export function criarPartida(): Partida {
   return {
@@ -52,7 +45,7 @@ export function criarPartida(): Partida {
     compraPendente: null,
     personagem: { ...centro(GARAGEM_INICIAL), direcao: 'sul' },
     garagem: { ...GARAGEM_INICIAL },
-    objetos: OBJETOS_INICIAIS.map((o) => ({ ...o })),
+    objetos: [],
   };
 }
 

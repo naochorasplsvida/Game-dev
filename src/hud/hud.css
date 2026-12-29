@@ -70,6 +70,11 @@ svg {
   padding: 0 16px 0 13px;
 }
 .dinheiro svg { color: var(--destaque); }
+/* Para um valor grande não chegar ao botão Controles em 320 px. */
+.dinheiro.longo { gap: 7px; padding: 0 9px; }
+#hud .dinheiro.longo strong { font-size: 14px; }
+@media (max-width: 340px) { .dinheiro.longo svg { display: none; } }
+.dinheiro.mudou { outline: 2px solid var(--destaque); outline-offset: -1px; }
 .dinheiro strong { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .botao {
@@ -123,7 +128,8 @@ body.com-ponteiro #hud :focus-visible { outline: none; }
 #controles dt { color: var(--apoio); }
 #controles dd { margin: 0; text-align: right; }
 
-.dica {
+/* Dicas e avisos dividem o mesmo lugar, um por vez. */
+.recado {
   left: 50%;
   bottom: var(--margem);
   translate: -50% 0;
@@ -134,6 +140,9 @@ body.com-ponteiro #hud :focus-visible { outline: none; }
 }
 .dica.sumir { opacity: 0; visibility: hidden; }
 .dica.na-hora { transition: none; }
+.com-aviso .dica { display: none; }
+.dica-loja { animation: surgir 0.3s 0.4s backwards; } /* depois de a primeira dica esmaecer */
+.aviso { max-width: min(420px, 100vw - 24px); text-align: center; text-wrap: balance; white-space: normal; animation: surgir 0.12s; }
 
 body.toque .so-teclado, body:not(.toque) .so-toque { display: none !important; }
 
@@ -161,9 +170,14 @@ body.toque .so-teclado, body:not(.toque) .so-toque { display: none !important; }
 body.toque .joystick { display: grid; }
 /* Na vertical a dica fica acima do direcional, ao lado do botão Construir; na horizontal cabe no meio. */
 @media (orientation: portrait) {
-  body.toque .dica { bottom: 164px; left: var(--margem); padding: 11px 14px; translate: none; }
+  body.toque .recado { bottom: 164px; left: var(--margem); padding: 11px 14px; translate: none; }
+  body.toque .aviso { max-width: 242px; text-align: left; }
 }
 
+@media (orientation: landscape) {
+  body.toque .aviso { max-width: min(420px, 100vw - 320px); } /* ao lado do direcional */
+}
 @media (prefers-reduced-motion: reduce) {
+  .recado { animation: none; }
   * { transition: none !important; }
 }

@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import type { ControleCamera, Gestos } from '../entrada/controle-camera';
+import type { ControleCamera, Gestos, Toque } from '../entrada/controle-camera';
 import { EIXOS, emCampoDeTexto } from '../entrada/teclado';
 import type { Fim, HudAndar } from '../hud/hud-andar';
 import type { HudContextual } from '../hud/hud-contextual';
@@ -54,7 +54,7 @@ export class Andar {
   readonly modo: ModoAndar;
   /** Só valem fora do modo de construção. */
   readonly gestos: Gestos = {
-    aoTocar: (ponto, instante, comMouse) => this.tocar(ponto, instante, comMouse),
+    aoTocar: (ponto, toque) => this.tocar(ponto, toque),
     aoCancelar: () => this.desistir(),
     clicavel: (ponto) => this.clicavel(ponto),
   };
@@ -138,10 +138,10 @@ export class Andar {
     return Boolean(naTela.objetoEm(ponto)) || contem(areaPiso(partida.garagem), camera.paraMundo(ponto));
   }
 
-  private tocar(toque: Vetor, instante: number, comMouse: boolean): void {
-    const ponto = this.amb.camera.paraMundo(toque);
+  private tocar(naTela: Vetor, { fim: instante, comMouse }: Toque): void {
+    const ponto = this.amb.camera.paraMundo(naTela);
     if (this.repetir(ponto, instante)) return;
-    const objeto = this.amb.naTela.objetoEm(toque);
+    const objeto = this.amb.naTela.objetoEm(naTela);
     this.escolher(() => {
       if (objeto) this.modo.escolherObjeto(objeto.id);
       else this.modo.escolherPonto(ponto);

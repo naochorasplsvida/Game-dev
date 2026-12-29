@@ -35,7 +35,7 @@ Detalhes no `docs/GDD.md`, nos trechos com **[decidido]** e na seção 18.
 - **Evolução:** três habilidades (Programação, Arte e Design).
 - **Criar jogo:** entra em versão simples já na primeira versão.
 - **Dívida:** quitar libera a partida; falir a encerra. Sem computador, o pagamento não pode deixar menos do que o preço do kit.
-- **Construção:** kit de 3 × 2 células com cadeira, quatro rotações, personagem parado, frente acessível e um kit provisório até existir a loja.
+- **Construção:** kit de 3 × 2 células com cadeira, quatro rotações, personagem parado e frente acessível.
 - **Adiados:** filtros da loja e posicionamento fora da grade.
 
 ## Regras sugeridas, a confirmar antes de cada etapa

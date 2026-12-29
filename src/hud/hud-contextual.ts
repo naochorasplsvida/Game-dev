@@ -86,6 +86,10 @@ export class HudContextual {
     focar(this.elemento.querySelector('button'));
   }
 
+  get aberta(): boolean {
+    return !this.elemento.hidden;
+  }
+
   get comFoco(): boolean {
     return this.elemento.contains(document.activeElement);
   }
@@ -103,7 +107,7 @@ export class HudContextual {
 
   /** Áreas da tela cobertas pela interface fixa. */
   ocupados(): Retangulo[] {
-    return [...this.raiz.querySelectorAll('.dinheiro, .ajuda, .construir, .camera, .canto, .joystick')]
+    return [...this.raiz.querySelectorAll('.dinheiro, .ajuda, .abrir-loja, .construir, .camera, .canto, .joystick')]
       .map((e) => e.getBoundingClientRect())
       .filter((r) => r.width > 0)
       .map((r) => ({ x: r.x, y: r.y, largura: r.width, altura: r.height }));

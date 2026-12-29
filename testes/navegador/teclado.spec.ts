@@ -151,7 +151,8 @@ test('no limite do zoom, o botão da câmera continua com o foco', async ({ jogo
   await mais.focus();
   for (let i = 0; i < 6; i++) await jogo.keyboard.press('Enter');
   await expect(mais).toBeDisabled();
-  await tempoDeJogo(jogo, 100); // o navegador tira o foco no quadro seguinte
+  // O navegador tira o foco no quadro seguinte, e a câmera ainda desliza até o limite.
+  await tempoDeJogo(jogo, 600);
   await expect(mais).toBeFocused();
   const { vista } = await estado(jogo);
   await jogo.keyboard.press('Enter');
