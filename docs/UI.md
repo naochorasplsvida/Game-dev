@@ -31,7 +31,7 @@ Medidas em px CSS. "Toque" e "teclado" são os modos que a HUD já alterna com `
 | movendo | Sair ou B | normal, com posição e rotação originais |
 | movendo | Toque curto em qualquer lugar da garagem | movendo (nada muda) |
 
-- **Esc e botão direito** voltam um nível por vez: movimento, seleção, modo. Se o painel Controles estiver aberto, Esc fecha só ele. No modo normal, o botão direito não faz nada nesta etapa.
+- **Esc e botão direito** voltam um nível por vez: movimento, seleção, modo. Se o painel Controles estiver aberto, Esc fecha só ele. O modo normal está na seção 11.
 - **Sair no meio de um movimento é cancelar.** Não pede confirmação, porque nada se perde.
 - **Soltar o móvel não confirma.** Só Confirmar ou Enter gravam a posição.
 - Perder o foco da janela, `pointercancel` ou mudar o tamanho da tela encerra o arraste, não o movimento: o móvel fica na última célula, à espera.
@@ -221,7 +221,7 @@ Girar é sempre permitido, até em posição inválida.
 - **Botões de zoom no limite:** use `aria-disabled="true"` e não `disabled`, que tiraria o foco. Acionados assim, não fazem nada.
 - **Selecionar ou mover com o teclado:** se a base sair da tela ou ficar sob a HUD fixa, a câmera desliza o mínimo para mostrá-la.
 
-**Móveis acessíveis.** Na construção, crie na HUD um `button` transparente por móvel, com o nome dele, sobre o desenho e com `pointer-events: none`. Ele recebe Tab e mostra o contorno de foco. Remova ao sair e desative ao mover.
+**Móveis acessíveis.** Na construção, crie na HUD um `button` transparente por móvel, com o nome dele, sobre o desenho e com `pointer-events: none`. Ele recebe Tab e mostra o contorno de foco. Desative ao mover. Desde a Etapa 2B, existe também no modo normal (seção 17).
 
 **Para onde vai o foco** (sempre com `preventScroll`):
 
@@ -310,3 +310,229 @@ Em 320 × 568, 568 × 320, 390 × 844, 844 × 390, 1366 × 650 e 1280 × 720:
 4. Pinça iniciada sobre o móvel, ao mover, não o tira da última célula.
 5. Cancelar e Sair restauram posição e rotação exatas.
 6. Todo o fluxo funciona só com teclado, com foco sempre visível.
+
+# Andar até (Etapa 2B)
+
+Só no modo normal. Reaproveita a HUD contextual, os gestos e os botões transparentes dos móveis da Etapa 2A.
+
+## 11. Estados e transições
+
+Existe um estado por vez.
+
+| Estado | O que aparece |
+|---|---|
+| **livre** | HUD atual. O jogador anda com teclas ou direcional |
+| **destino** | Marca no piso e HUD contextual com Andar até e Cancelar. O personagem está parado |
+| **andando** | Marca no piso e botão Parar. Sem HUD contextual |
+
+| De | Ação | Para |
+|---|---|---|
+| livre | Toque curto em um destino; Tab até um móvel e Enter | destino |
+| destino | Andar até | andando |
+| destino | Cancelar, Esc, botão direito ou toque curto fora da garagem | livre |
+| destino | Toque curto em outro destino | destino (o novo; marca e HUD mudam de lugar) |
+| destino | Toque curto no mesmo móvel | destino (nada muda) |
+| destino, andando | WASD, setas ou direcional fora da zona morta | livre, já andando pelo comando do jogador |
+| andando | Chegar | livre |
+| andando | Parar, Esc ou botão direito | livre, parado onde estiver |
+| andando | Toque curto em outro destino | destino (o novo). O personagem para e espera a escolha |
+| andando | Toque curto fora da garagem | andando (nada muda) |
+| andando | Não há mais caminho | destino, com o aviso da seção 13 |
+| destino, andando | Construir ou B | construção. A caminhada não volta ao sair |
+
+- **Esc:** se o painel Controles estiver aberto, fecha só ele.
+- **Comando manual em uso:** com uma tecla de andar ou o direcional acionado, toques curtos na garagem não abrem a HUD.
+- **Se já estiver no destino,** Andar até termina na hora, como uma chegada.
+
+## 12. O que o toque escolhe
+
+Vale o toque curto da seção 5, solto com botão esquerdo, dedo ou caneta. Arrastar e pinçar continuam sendo da câmera, comecem onde começarem, e não abrem nem fecham a HUD.
+
+Ordem de decisão:
+
+| Onde tocou | Destino |
+|---|---|
+| **Móvel** (área de toque da seção 5) | `pontoDeUso`: a frente do computador, mesmo tocando atrás ou ao lado dele |
+| **Personagem** | Não é alvo. Vale o que está atrás dele: móvel ou piso |
+| **Piso** | O ponto tocado, onde ficarão os pés. Não encaixa na grade |
+| **Parede ou fora da garagem** | Nenhum, salvo a tolerância abaixo |
+
+**Ajuste ao ponto alcançável.** Fora de um móvel, use o ponto mais próximo que o personagem alcança a partir de onde está:
+
+- **até 32 px do mundo (uma célula) do toque:** o destino passa a ser esse ponto. Isso cobre a beira do piso e a parede encostada nele, difíceis de acertar com o dedo;
+- **mais longe, com o toque no piso:** HUD com o aviso de que não há caminho;
+- **mais longe, fora do piso:** não é destino.
+
+O ajuste acontece ao tocar, antes de abrir a HUD. A marca mostra sempre o lugar exato em que ele vai parar.
+
+## 13. HUD contextual do destino
+
+Mesma aparência da seção 3: botões com altura 46, espaço interno de 4, vão de 2.
+
+| Caso | Conteúdo |
+|---|---|
+| Há caminho | **Andar até** (primário, ícone de alfinete de mapa) e **Cancelar** (ícone X). Cerca de 255 × 56 |
+| Não há caminho | Ícone de alerta e "Não há caminho até aqui", 14/18 em `#ff9d94`, largura máxima do texto de 150, e o botão **Fechar**. A marca do piso não aparece |
+
+**Posição:** regras da seção 4, com estas diferenças:
+
+- O retângulo de referência é a marca do piso. Em um móvel, é a união do desenho dele com a marca, para a HUD não cobrir nenhum dos dois.
+- No aviso sem caminho, é a área que a marca teria no ponto tocado.
+- O direcional visível também conta como HUD fixa.
+- Se nenhum lado servir, em tela baixa a área livre é: esquerda 158, topo 66, direita 66, base 12. No padrão, a da seção 4.
+- Se a referência sair da tela, a HUD some e volta com ela, como na seção 4. O destino continua escolhido.
+
+**Etapa 4.** O clique no computador mostrará também outras opções. Por isso a HUD deve aceitar uma lista de botões por alvo e calcular a posição pelo tamanho real. Não crie agora opções, espaço vazio nem título.
+
+**Celular em pé (320 × 568), destino e andando**
+
+```
++--------------------------------+   +--------------------------------+
+| [R$ 1.000]                 [?] |   | [R$ 1.000]                 [?] |
+| +----------------------------+ |   | +----------------------------+ |
+| | [kit]                      | |   | | [kit]                      | |
+| |  [ Andar até | x Cancelar ]| |   | |                            | |
+| |            ( O )           | |   | |      P ->  ( O )           | |
+| |                 P          | |   | |                            | |
+| +----------------------------+ |   | +----------------------------+ |
+|                      [martelo] |   | [# Parar]            [martelo] |
+|   .---.                  [ + ] |   |   .---.                  [ + ] |
+|  (  o  )                 [ - ] |   |  (  o  )                 [ - ] |
+|   '---'                  [[ ]] |   |   '---'                  [[ ]] |
++--------------------------------+   +--------------------------------+
+```
+
+**Celular deitado (568 × 320), andando**
+
+```
++------------------------------------------------------+
+| [R$ 1.000]     +-------------------------+       [?] |
+|                | [kit]                   |           |
+|                |                         | [martelo] |
+|   .---.        |      P ->  ( O )        |     [ + ] |
+|  (  o  )       |                         |     [ - ] |
+|   '---'        +-------[# Parar]---------+     [[ ]] |
++------------------------------------------------------+
+```
+
+No computador é igual ao celular deitado, sem o direcional. `P` é o personagem e `( O )`, a marca.
+
+## 14. Marca, caminhada e botão Parar
+
+| Indicação | Quando | Aparência |
+|---|---|---|
+| Marca do destino | destino, andando | Anel achatado no piso, centrado no ponto dos pés. Largura: o maior entre 28 px de tela e 24 px do mundo; altura: 60% dela. Linha de 2 px `#f7efe2` com 2 px `#241b2e` por dentro e por fora. Fica na camada das marcas, abaixo de móveis e personagem |
+| Contorno do móvel | destino e andando, se o alvo for um móvel | O mesmo do estado selecionado (seção 6). Mostra o alvo mesmo que o móvel esconda a marca |
+
+- Ao surgir, a marca encolhe de 1,4 para o tamanho normal em 120 ms.
+- O caminho não é desenhado: a garagem é pequena e a marca já mostra aonde ele vai.
+- **Caminhada:** mesma velocidade e animação do modo manual.
+- **Chegada:** marca, contorno e Parar somem juntos. No piso, o personagem mantém a última direção. Em um móvel, ele se vira para o móvel.
+- **Sem avanço:** se ele ficar 0,5 s de jogo sem sair do lugar, refaça a rota uma vez. Se continuar parado, encerre e mostre o aviso sem caminho no destino.
+
+**Botão Parar:** o equivalente visível do botão direito, em todas as plataformas.
+
+- Fundo `--destaque`, texto `#241b2e`, peso 600, ícone de quadrado e a palavra "Parar". Cerca de 101 × 46.
+- Fica no lugar da dica: centralizado, com `bottom: 12`; no toque com a tela em pé, em `left: 12`, `bottom: 164`, acima do direcional.
+- Só existe enquanto ele anda. Aceita o segundo dedo, como os demais (seção 5).
+
+**Dica inicial.** Passa a ensinar o toque (textos na seção 18). Some na primeira vez que a HUD de destino abre ou que o personagem anda, e não volta. Ao abrir a HUD, some sem esmaecer, para não ficar sob o botão Parar.
+
+## 15. Câmera
+
+- Não segue o personagem nem se mexe ao escolher destino, andar ou chegar.
+- Arraste, zoom, pinça e enquadrar funcionam em todos os estados e não interrompem a caminhada. Marca e HUD acompanham a garagem.
+- Exceção: ao escolher um móvel pelo teclado, a câmera desliza o mínimo para mostrá-lo, como na seção 8.
+
+## 16. Interrupções
+
+| Acontecimento | destino | andando |
+|---|---|---|
+| Janela perde o foco | Continua aberto | Continua andando |
+| Aba escondida | Continua aberto | Congela e segue ao voltar |
+| Tela muda de tamanho ou gira | HUD reposicionada | Continua andando |
+| Abrir o painel Controles | Continua aberto, por baixo | Continua andando |
+| Recomeçar a cena | Fecha, sem marca | Para, sem marca nem botão |
+
+O destino não faz parte da `Partida`: ao recomeçar, o personagem está parado onde ficou.
+
+## 17. Teclado, foco e acessibilidade
+
+| Tecla | Onde | Ação |
+|---|---|---|
+| Tab, Shift+Tab | Todos | Percorre botões e móveis |
+| Enter ou Espaço | Foco em um móvel | Abre a HUD dele |
+| Enter ou Espaço | Foco em Andar até, Cancelar ou Parar | Aciona o botão |
+| WASD ou setas | destino, andando | Assume o controle na hora |
+| Esc | destino, andando | Cancela ou para |
+
+- Escolher um ponto do piso exige mouse ou toque. No teclado, WASD já leva a qualquer lugar.
+- **Repetição do Enter:** ignore também no modo normal. Sem isso, segurar Enter em Andar até acionaria Parar em seguida.
+
+| Momento | Foco (com `preventScroll`) |
+|---|---|
+| Abrir a HUD ou trocar o destino | Andar até, ou Fechar se não houver caminho |
+| Andar até | Parar |
+| Cancelar, parar ou chegar, alvo móvel | Botão do móvel |
+| Cancelar, parar ou chegar, alvo no piso | Nenhum elemento |
+| WASD, setas ou direcional | Nenhum elemento |
+| Jogador levou o foco para outro botão durante a caminhada | Não mexa ao chegar |
+
+Ordem do Tab: Controles, Construir, câmera, móveis, HUD contextual, Parar.
+
+**Leitor de tela.** A HUD é um `role="group"` com o nome do alvo; o foco já faz esse nome ser lido, sem anúncio extra. Os demais textos usam a região `aria-live` existente.
+
+**Menos animação.** Com `prefers-reduced-motion`, a marca e a HUD surgem sem transição. A caminhada não muda.
+
+## 18. Textos finais
+
+| Lugar | Teclado | Toque |
+|---|---|---|
+| Dica inicial | Clique no chão ou use WASD para andar | Toque no chão para andar |
+| HUD contextual | Andar até, Cancelar | igual |
+| HUD sem caminho | Não há caminho até aqui / Fechar | igual |
+| Botão da caminhada | Parar | igual |
+| `title` dos botões | Andar até (Enter), Cancelar (Esc), Fechar (Esc), Parar (Esc) | sem uso |
+
+**Só para leitor de tela**
+
+| Momento | Texto |
+|---|---|
+| Nome da HUD, no piso | Destino no chão |
+| Nome da HUD, em um móvel | Kit de computador básico |
+| Começar a andar | Andando. |
+| Chegar | Chegou. |
+| Parar por botão, Esc ou botão direito | Parou. |
+| Sem caminho | Não há caminho até aqui. |
+
+Cancelar a HUD ou assumir com WASD não anuncia nada.
+
+**Painel Controles.** Na primeira seção, logo depois de "Andar", entram duas linhas:
+
+| | Teclado | Toque |
+|---|---|---|
+| Andar até um lugar | Clique no chão ou no móvel | Toque no chão ou no móvel |
+| Parar | Esc ou botão direito | Botão Parar |
+
+## 19. Conferir depois de implementar
+
+Nas mesmas telas da seção 10:
+
+1. Tocar no centro e nos quatro cantos do piso e no kit, em cada rotação: a HUD não sai da tela nem cobre a HUD fixa ou o direcional. Repetir nos zooms mínimo e máximo.
+2. Arrastar ou pinçar começando no piso, no kit ou no personagem não abre a HUD.
+3. Tocar na parede encostada ao piso leva à beira dele. Tocar fora da garagem não abre nada e fecha a HUD aberta.
+4. O personagem contorna o kit e para exatamente na marca. No kit, para na frente e virado para ele, nas quatro rotações.
+5. Botão direito, Esc, Parar, WASD e direcional interrompem no meio do caminho, e o personagem fica onde está ou segue o novo comando.
+6. Tocar em outro ponto durante a caminhada para o personagem e abre a HUD no novo lugar.
+7. Mover a câmera, dar zoom e girar o aparelho não interrompem a caminhada.
+8. Entrar na construção durante a caminhada para o personagem. Ao sair, ele não volta a andar.
+9. Sem rota (forçada em teste), o personagem não anda e o motivo aparece.
+10. Tab, Enter, Enter leva ao computador sem mouse. Segurar Enter não aciona Parar.
+11. Recomeçar durante a caminhada não deixa marca, contorno nem botão.
+12. Tocar na garagem com o direcional em uso não abre a HUD.
+
+## 20. Pergunta para o dono
+
+Não impede a Etapa 2B. Deve ser respondida antes da Etapa 4B:
+
+- Quando o computador mostrar "Trabalhos rápidos" e "Criar jogo", a opção "Andar até" continua nele? Sugestão: tirar, porque o GDD já sugere que o personagem ande até o computador antes de trabalhar. No piso ela continuaria igual.
