@@ -39,9 +39,11 @@ export class Marcas {
     this.preencher(recortar({ ...base, y: 0, altura: piso.altura }, piso));
     this.preencher(recortar({ ...base, x: 0, largura: piso.largura }, piso));
 
-    const anterior = retanguloDe(objeto);
-    if (Object.values(anterior).join() !== Object.values(base).join() || objeto.rotacao !== previa.rotacao) {
-      this.contorno(anterior, 1, CLARO, [2, 3]);
+    if (objeto) {
+      const anterior = retanguloDe(objeto);
+      if (Object.values(anterior).join() !== Object.values(base).join() || objeto.rotacao !== previa.rotacao) {
+        this.contorno(anterior, 1, CLARO, [2, 3]);
+      }
     }
 
     const valido = validade === 'valido';

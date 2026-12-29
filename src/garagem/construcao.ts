@@ -84,6 +84,12 @@ export class Construcao {
     if (this.modo.estado.tipo === 'selecionado') this.amb.naTela.trazer(this.modo.estado.objeto);
   }
 
+  /** Começa a pôr no lugar o produto que acabou de ser comprado. */
+  colocarCompra(): void {
+    this.mudar(() => this.modo.colocarCompra());
+    if (this.modo.estado.tipo === 'movendo') this.amb.naTela.trazer(this.modo.estado.previa);
+  }
+
   /** O móvel que deve aparecer contornado. */
   get contornado(): Objeto | null {
     return this.modo.estado.tipo === 'selecionado' ? this.modo.estado.objeto : null;
@@ -152,7 +158,7 @@ export class Construcao {
     }
     if (antes.tipo === 'normal') this.amb.aoEntrar();
     this.mostrar(antes);
-    const desfez = antes.tipo === 'movendo' && (estado.tipo === 'selecionado' || estado.tipo === 'normal');
+    const desfez = antes.tipo === 'movendo' && antes.objeto && (estado.tipo === 'selecionado' || estado.tipo === 'normal');
     if (desfez && !this.semAnimacao.matches) this.amb.moveis.deslizar(antes.previa);
   }
 

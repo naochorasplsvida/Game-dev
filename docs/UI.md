@@ -203,7 +203,7 @@ Uma por vez. A prioridade é a da tabela, igual à de `validarPosicao`.
 
 Girar é sempre permitido, até em posição inválida.
 
-`sem-acesso` também cobre o piso dividido em partes sem passagem. Com um só kit isso não acontece. Quando houver mais móveis, separe esse caso, com o texto "Bloqueia a passagem".
+`sem-acesso` também cobre o piso dividido em partes sem passagem. Com um só kit isso não acontece. Desde a Etapa 3 há vários móveis, e os casos se separam na seção 27.
 
 ## 8. Teclado, foco e acessibilidade
 
@@ -251,7 +251,7 @@ Ordem do Tab: Controles, Construir / Sair, câmera, móveis, HUD contextual, pai
 | Lugar | Teclado | Toque |
 |---|---|---|
 | Painel, construção | **Construção** / Clique em um móvel para mudá-lo de lugar. | **Construção** / Toque em um móvel para mudá-lo de lugar. |
-| Painel, sem móveis | **Construção** / Nenhum móvel na garagem ainda. | igual |
+| Painel, sem móveis | **Construção** / Nenhum móvel ainda. Compre um na loja. | igual |
 | Painel, após confirmar (2 s, depois volta a instrução) | **Construção** / Móvel posicionado. | igual |
 | Painel, selecionado | **Kit de computador básico** / Clique em Mover para mudar de lugar. | **Kit de computador básico** / Toque em Mover para mudar de lugar. |
 | HUD contextual | Mover, Fechar | igual |
@@ -559,3 +559,320 @@ Nas mesmas telas da seção 10:
 
 - **O computador deixa de ter "Andar até"** quando mostrar "Trabalhos rápidos" e "Criar jogo". Até lá continua, porque é a única opção dele. No chão, nada muda.
 - **O painel acima do computador mostra só o progresso** do trabalho rápido ou da criação do jogo.
+
+# Loja (Etapa 3)
+
+## 21. Botão da loja e topo da HUD
+
+| Elemento | Regra |
+|---|---|
+| Botão da loja | `top: 12`, `right: 12`, 46 × 46, ícone de sacola. `aria-label="Loja"`, `title="Loja (L)"` |
+| Botão da loja em destaque | Com a garagem **sem nenhum móvel**: 84 × 46, fundo `--destaque`, texto `#241b2e`, ícone e a palavra "Loja". Cresce para a esquerda |
+| Botão "?" | À esquerda da loja, com vão de 8: `right: 66`, ou `right: 104` com a loja em destaque. O painel Controles continua em `top: 68`, `right: 12` |
+
+- Em 320 px sobram 16 px entre o dinheiro e o "?". A semana (Etapa 4A) não caberá nessa linha: no celular em pé, ela vai para uma segunda linha.
+- O botão da loja conta como HUD fixa na posição da HUD contextual (seção 4).
+- Some no estado movendo, para não ser tocado no meio de uma colocação. O "?" não sai do lugar.
+
+**Garagem vazia: como descobrir a loja.** Dois sinais, sem janela nem tutorial:
+
+1. o botão da loja em destaque, com a palavra "Loja";
+2. depois que a dica de andar some, uma segunda dica no mesmo lugar: "Compre um computador na loja".
+
+A segunda dica aparece só no estado livre e com a garagem vazia. Esconde-se enquanto Parar, a HUD contextual, um aviso (seção 26), a construção ou a loja estiverem na tela, e volta depois. Os dois sinais acabam quando o primeiro móvel é colocado. O aviso do empréstimo é da Etapa 4A.
+
+## 22. Estados e transições
+
+| Estado | O que aparece |
+|---|---|
+| **consultando** | Loja aberta, com o botão Comprar |
+| **confirmando** | Loja aberta; o rodapé mostra o saldo depois da compra, Cancelar e Confirmar compra |
+| **colocando** | Estado movendo (seção 1) com um kit comprado que ainda não tem lugar |
+| **perguntando** | O mesmo, com a pergunta "Desistir da compra?" no painel de canto |
+
+| De | Ação | Para |
+|---|---|---|
+| livre, destino, andando, construção, selecionado | Botão da loja ou L | consultando |
+| consultando | X, L, Esc, botão direito ou toque fora do painel | Onde estava: modo normal (livre) ou construção (sem seleção) |
+| consultando | Comprar, permitido | confirmando |
+| consultando | Comprar, bloqueado | consultando, com o motivo em destaque |
+| confirmando | Cancelar, Esc, botão direito, toque fora do painel ou escolher um produto | consultando |
+| confirmando | X ou L | Loja fechada, sem comprar |
+| confirmando | Confirmar compra | colocando. É só aqui que o dinheiro e a unidade são descontados |
+| colocando | Confirmar ou Enter, posição válida | Onde estava antes da loja: modo normal ou construção |
+| colocando | **Desistir da compra** | Onde estava, com o dinheiro e a unidade devolvidos |
+| colocando | Esc, botão direito ou B | perguntando |
+| perguntando | Continuar, Esc, botão direito ou B | colocando, na mesma posição |
+| perguntando | Desistir | O mesmo que Desistir da compra |
+
+**Ao abrir:** a caminhada e a HUD de destino terminam e não voltam, a seleção de móvel se desfaz, o painel Controles fecha, o arraste da câmera acaba e as teclas e o direcional são soltos. No estado movendo, L não faz nada.
+
+**Com a loja aberta:**
+
+- a garagem continua visível atrás, parada, sob um fundo `rgb(15 10 25 / 0.6)` que recebe todos os toques;
+- nenhum comando da garagem funciona: andar, construir, girar, câmera, zoom, Controles. Bloqueie em um só ponto;
+- o tempo do jogo para, incluindo a reposição;
+- perder o foco, esconder a aba ou girar o aparelho mantém a loja aberta e no mesmo estado. Recomeçar a cena a fecha.
+
+**Proteção contra toque duplo.** Ao abrir ou fechar a loja, mudar entre consultando e confirmando, ou entrar e sair de colocando e perguntando, ignore por **400 ms** todo clique, toque ou Enter nos botões da HUD e na garagem. Vale o instante em que o toque começou. Sem isso, o segundo toque cairia em Fechar, em Confirmar compra ou em Desistir da compra, que surgem perto do mesmo lugar. Além disso, só confirmando aceita a compra, e a primeira aceita já muda o estado.
+
+## 23. Painel da loja
+
+Fundo `rgb(33 27 45 / 0.97)`, cantos e borda de `.painel`. As partes são: cabeçalho, prévia, informações, lista e rodapé.
+
+| Formato | Quando | Painel | Distribuição |
+|---|---|---|---|
+| **Largo** | largura de 700 ou mais e altura acima de 500 | 720 de largura, centralizado, altura do conteúdo até 560 | Duas colunas: prévia e informações, com o rodapé embaixo; lista à direita, com 250 |
+| **Tela baixa** | `(orientation: landscape) and (max-height: 500px)` | A 8 das bordas, até 720 de largura | Duas colunas: prévia e informações; lista à direita, com 196. Rodapé na largura toda, em uma linha |
+| **Estreito** | os demais | A 8 das bordas e encostado embaixo, até 480 de largura, altura do conteúdo | Uma coluna: prévia, informações, lista e rodapé |
+
+- **Rolagem:** cabeçalho e rodapé ficam fixos. No estreito, o meio rola inteiro; nos outros, cada coluna rola sozinha. Enquanto houver conteúdo abaixo, mostre um esmaecido de 16 px na borda de baixo. A área que rola recebe Tab.
+- **Cabeçalho:** 54 de altura (48 em tela baixa). "Loja" em 18/600, "Saldo: R$ 1.000" em 15 e o botão X de 46 × 46. O saldo fica aqui porque o painel pode cobrir o da HUD.
+
+**Celular em pé (320 × 568): consultando e confirmando**
+
+```
++--------------------------------+   +--------------------------------+
+| Loja       Saldo: R$ 1.000 [x] |   | Loja       Saldo: R$ 1.000 [x] |
+|--------------------------------|   |--------------------------------|
+| +--------+  Kit de             |   | +--------+  Kit de             |
+| | prévia |  computador         |   | | prévia |  computador         |
+| |        |  básico             |   | |        |  básico             |
+| +--------+  R$ 300             |   | +--------+  R$ 300             |
+| Um computador simples, com ... |   | Um computador simples, com ... |
+| Estoque    5 de 5              |   | Estoque    5 de 5              |
+| Reposição  Em 35 min de jogo   |   | Reposição  Em 35 min de jogo   |
+| Inclui     Mesa, monitor, ...  |   | Inclui     Mesa, monitor, ...  |
+| Tamanho    3 × 2 quadrados ... |   | Tamanho    3 × 2 quadrados ... |
+| Computadores                   |   | Computadores                   |
+| [mini] Kit de computador       |   | [mini] Kit de computador       |
+|--------------------------------|   |--------------------------------|
+| [     Comprar por R$ 300     ] |   | Saldo depois da compra: R$ 700 |
+|                                |   | [Cancelar] [Confirmar compra]  |
++--------------------------------+   +--------------------------------+
+```
+
+**Celular deitado (568 × 320): sem saldo**
+
+```
++------------------------------------------------------+
+| Loja                          Saldo: R$ 100      [x] |
+|-----------------------------------+------------------|
+| +--------+ Kit de computador      | Computadores     |
+| | prévia | básico                 | [mini] Kit de    |
+| |        | R$ 300                 |        computador|
+| +--------+ Um computador ...      |        básico    |
+| Estoque    4 de 5                 |        R$ 300    |
+| Reposição  Em 12 min de jogo      |                  |
+|-----------------------------------+------------------|
+| ! Faltam R$ 200              [ Comprar por R$ 300 ]  |
++------------------------------------------------------+
+```
+
+**Computador (1280 × 720): confirmando**
+
+```
+        +------------------------------------------------+
+        | Loja                    Saldo: R$ 1.000    [x] |
+        |--------------------------------+---------------|
+        | +------------+  Kit de         | Computadores  |
+        | |            |  computador     | [mini] Kit de |
+        | |   prévia   |  básico         |    computador |
+        | |            |  R$ 300         |    básico     |
+        | +------------+                 |    R$ 300     |
+        | Um computador simples, com ... |               |
+        | Estoque ... Reposição ...      |               |
+        | Inclui ...  Tamanho ...        |               |
+        |--------------------------------|               |
+        | Saldo depois da compra: R$ 700 |               |
+        | [ Cancelar ][Confirmar compra] |               |
+        +--------------------------------+---------------+
+```
+
+## 24. Prévia, informações e lista
+
+**Arte.** Só `kit-basico.png`, com `image-rendering: pixelated` e fundo `#8e8b92`, a cor média do piso. Não falta nada do designer.
+
+| Uso | Recorte do quadro `sul` | Escala |
+|---|---|---|
+| Prévia no formato largo | 96 × 96 a partir de (16, 41) | 2, em caixa de 208 × 208 |
+| Prévia nos outros | igual | 1, em caixa de 104 × 104 |
+| Miniatura da lista | 48 × 48 a partir de (40, 39): o monitor | 1 |
+
+**Informações,** nesta ordem, para o estoque e a reposição aparecerem sem rolar em 568 × 320:
+
+| Campo | Conteúdo |
+|---|---|
+| Nome | Kit de computador básico (17/22, 600) |
+| Preço | R$ 300 (20/28, 600, em `--destaque`) |
+| Descrição | Um computador simples, com mesa e cadeira, para começar na garagem. (14/20) |
+| Estoque | 5 de 5 |
+| Reposição | Em 35 min de jogo |
+| Inclui | Mesa, monitor, mouse, teclado, gabinete e cadeira |
+| Tamanho | 3 × 2 quadrados do piso |
+
+Em tela baixa, a descrição fica ao lado da prévia, sob o preço. Os rótulos usam `--apoio`.
+
+**Tempo até a reposição.** Mostre minutos de jogo, arredondados para cima, de "35 min" a "1 min". O jogador ainda não vê semanas, e "7 semanas" não teria com o que ser comparado. "De jogo" avisa que não é o relógio da parede: o tempo para na loja e na construção. Aparece sempre, mesmo com o estoque cheio. Na Etapa 4A, com a semana na HUD, passa a "Na semana 8".
+
+**Lista.** Vertical, com o nome da categoria como título de texto ("Computadores"), não como botão. Categorias sem produto não aparecem.
+
+- Cada item é um botão com pelo menos 64 de altura: miniatura, nome e preço. Sem estoque, "Esgotado" entra no lugar do preço, e o item continua podendo ser escolhido.
+- **Selecionado:** borda de 2 px em `--destaque`, fundo `rgb(255 255 255 / 0.08)` e um selo de certo de 20 × 20 no canto da miniatura. `aria-current="true"`.
+- Ao abrir, o primeiro produto já está selecionado. Escolher outro leva a rolagem ao topo.
+
+## 25. Rodapé: comprar e confirmar
+
+Botões com altura 48. No máximo um motivo por vez.
+
+| Situação | Linha | Botões |
+|---|---|---|
+| Pode comprar | nenhuma | **Comprar por R$ 300** (primário, largura toda) |
+| Esgotado (tem prioridade: ter dinheiro não resolveria) | Alerta: "Esgotado. Mais unidades em 12 min de jogo" | Comprar por R$ 300, bloqueado |
+| Sem saldo | Alerta: "Faltam R$ 200" | Comprar por R$ 300, bloqueado |
+| Confirmando | "Saldo depois da compra: **R$ 700**" | **Cancelar** (fundo `rgb(255 255 255 / 0.08)`) e **Confirmar compra** (primário) |
+
+- Alerta: ícone de triângulo e texto 14/20 em `#ff9d94`, sempre visível, sem esperar o toque.
+- Bloqueado: aparência e `aria-disabled` da seção 3. Acionado, destaca a linha e repete o motivo.
+- Com um kit já comprado antes, nada muda e não há aviso.
+- Se a regra recusar a compra ao confirmar, volte a consultando com o motivo. Nada é descontado.
+
+## 26. Da compra à colocação
+
+1. A loja fecha, a construção liga e o kit já aparece semitransparente em um lugar **válido**, o mais perto possível do personagem, sem cobri-lo e com a frente para baixo (`sugerirLugar`). Se esse lugar estiver fora da tela ou sob a HUD, a câmera desliza o mínimo.
+2. O saldo da HUD muda na hora. O painel do dinheiro ganha uma borda de 2 px em `--destaque` por 1 s. O mesmo ocorre na devolução. O número não corre.
+3. Valem os gestos, teclas, marcas e situações do estado movendo. Não há contorno de lugar anterior.
+
+**Painel de canto ao colocar**
+
+| Parte | Regra |
+|---|---|
+| Situação | Até a primeira mudança de posição ou rotação, se o lugar for válido: ícone de mover e "Arraste para escolher o lugar". Depois, a da seção 27 |
+| Botões, padrão | Primeira linha: Girar e Confirmar, 56 de altura, colunas `1fr 1.2fr`. Segunda linha: **Desistir da compra**, largura toda, 44 de altura |
+| Botões, tela baixa | Girar, Confirmar e Desistir da compra, empilhados, 44 cada um. Desistir vai sem ícone, em duas linhas |
+
+O painel mede 240 × 172, ou 126 × 228 em tela baixa. **O botão Sair some** ao colocar: ficaria sob o painel em 320 px, e a saída visível já é Desistir da compra.
+
+**Para ninguém desistir sem querer.** Esc, botão direito e B são gestos de reflexo. Ao colocar, eles não desfazem a compra: abrem a pergunta no próprio painel. O botão Desistir da compra desfaz direto, porque o nome já diz o que faz e nada se perde.
+
+| Parte da pergunta | Conteúdo |
+|---|---|
+| Título | Desistir da compra? |
+| Texto | Você recebe R$ 300 de volta. |
+| Botões | **Continuar** (primário) e **Desistir** |
+
+Enquanto a pergunta está aberta, o kit não se move nem gira e o arraste em curso termina. A câmera continua livre. É um estado só da interface: as regras não precisam dele.
+
+**Depois.** O jogador volta para onde estava antes da loja.
+
+| Fim | De volta ao modo normal | De volta à construção |
+|---|---|---|
+| Colocado | Aviso "Móvel posicionado." | Painel de canto, como na seção 9 |
+| Desistiu | Aviso "Compra desfeita. R$ 300 devolvidos." | O mesmo texto no painel de canto |
+
+**Aviso:** aparência e lugar da dica, em até duas linhas, por 4 s. Some antes se o personagem andar, uma HUD contextual abrir ou outro modo começar. No toque com a tela em pé, a largura máxima é 242.
+
+Recomeçar a cena ao colocar desfaz a compra, sem aviso.
+
+## 27. Mais de um móvel
+
+Substitui a tabela da seção 7. A prioridade é a ordem das linhas.
+
+| Caso | Texto |
+|---|---|
+| A compra não cabe em nenhum lugar (`semLugar`), com a posição inválida | Não cabe na garagem |
+| `fora` | Fora da garagem |
+| `ocupado` | Ocupado por outro móvel |
+| Frente do próprio móvel sem acesso | Sem acesso ao computador |
+| Frente de outro móvel sem acesso | Bloqueia outro computador |
+| Piso dividido em partes sem passagem | Bloqueia a passagem |
+| `valido` | Pode ficar aqui |
+
+- Hoje `sem-acesso` reúne os três casos de acesso. `validarPosicao` precisa distingui-los: o texto errado faria o jogador girar o móvel que já está certo.
+- Em "Bloqueia outro computador", a célula da frente do móvel prejudicado também aparece listrada (seção 6).
+- Em "Não cabe na garagem", Desistir da compra continua disponível.
+- Com dois móveis ou mais do mesmo tipo, o nome lido pelo leitor de tela ganha a posição: "Kit de computador básico, coluna 2, linha 1".
+
+## 28. Teclado, foco e acessibilidade
+
+| Tecla | Onde | Ação |
+|---|---|---|
+| L | livre, destino, andando, construção, selecionado | Abre a loja |
+| L | Loja aberta | Fecha a loja, sem comprar |
+| Tab, Shift+Tab | Loja aberta | Percorre só a loja: X, itens, área que rola, botões do rodapé |
+| Enter ou Espaço | Loja aberta | Aciona o botão com foco |
+| Esc | Loja aberta | Volta um nível |
+| Setas, WASD, R, Enter | colocando | Como em movendo (seção 8) |
+| Esc, B | colocando, perguntando | Abre ou fecha a pergunta |
+
+Ignore a repetição de tecla em L e em Enter.
+
+| Momento | Foco (com `preventScroll`) |
+|---|---|
+| Abrir a loja | Item selecionado da lista. Tab leva a Comprar |
+| Escolher um produto | O próprio item |
+| Comprar | Confirmar compra |
+| Cancelar a confirmação | Comprar |
+| Fechar sem comprar | Botão da loja |
+| Compra confirmada | Painel de canto, para Enter confirmar o lugar |
+| Abrir a pergunta | Continuar |
+| Continuar | Painel de canto |
+| Colocado | Botão do móvel |
+| Desistiu | Botão da loja |
+
+- A loja é `role="dialog"`, com `aria-modal="true"` e o título "Loja" como nome. O resto da HUD fica `inert`, menos a região `aria-live`, que deve ficar fora dele.
+- O botão Comprar tem `aria-label="Comprar Kit de computador básico por R$ 300"` e `aria-describedby` na linha do motivo. Confirmar compra tem `aria-describedby` na linha do saldo.
+- **Ordem do Tab na HUD:** Controles, Loja, Construir, câmera, móveis, HUD contextual, painel de canto ou Parar. Em colocando: Girar, Confirmar, Desistir da compra.
+- **Menos animação:** sem a preferência, painel e fundo surgem em 120 ms, só com opacidade. Com ela, sem transição. A borda do saldo não pisca em nenhum caso.
+
+## 29. Textos finais
+
+| Lugar | Teclado | Toque |
+|---|---|---|
+| Segunda dica | Compre um computador na loja | Compre um PC na loja (o outro não cabe em 320 px) |
+| Botão da loja em destaque | Loja | igual |
+| Loja | Os das seções 23 a 25 | igual |
+| Situação inicial ao colocar | Arraste ou use as setas | Arraste para escolher o lugar |
+| Botões ao colocar | Girar, Confirmar, Desistir da compra | igual |
+| Pergunta | Desistir da compra? / Você recebe R$ 300 de volta. / Continuar, Desistir | igual |
+| `title` | Fechar (Esc), Girar (R), Confirmar (Enter) | sem uso |
+
+Valores vêm sempre dos dados, com `formatarDinheiro`. O devolvido é o que foi pago.
+
+**Só para leitor de tela**
+
+| Momento | Texto |
+|---|---|
+| Botão X | Fechar a loja |
+| Compra bloqueada | O motivo, com ponto final |
+| Compra confirmada | Compra feita. Saldo: R$ 700. Escolha o lugar do Kit de computador básico. |
+| Colocado | Móvel posicionado. |
+| Desistiu | Compra desfeita. Saldo: R$ 1.000. |
+
+Abrir a loja, confirmar e perguntar não têm anúncio extra: o foco já lê o conteúdo. No modo normal, não acrescente "Construção desligada", porque não foi o jogador que a ligou.
+
+**Painel Controles.** Na primeira seção, antes de "Abrir esta lista" no teclado e no fim da lista no toque:
+
+| | Teclado | Toque |
+|---|---|---|
+| Abrir a loja | L | Botão da sacola |
+
+## 30. Conferir depois de implementar
+
+Nas telas da seção 10 e em 768 × 1024:
+
+1. Nada é cortado nem se sobrepõe em consultando, confirmando, sem saldo, esgotado, colocando e perguntando. Repetir com saldo de R$ 12.345.678,90.
+2. Em 568 × 320, estoque e reposição aparecem sem rolar. Em todas, o rodapé está sempre visível.
+3. A partida começa sem móvel, com a loja em destaque. A segunda dica vem depois da primeira e some com o primeiro kit colocado.
+4. Só Confirmar compra desconta, e uma vez: testar com dois toques rápidos em cada botão da sequência, em dois dedos ao mesmo tempo e com Enter segurado. Nenhum toque extra confirma o lugar nem desiste.
+5. Tocar duas vezes no botão da loja a deixa aberta. Tocar duas vezes em X a deixa fechada.
+6. Sem saldo e esgotado mostram o motivo certo e não descontam. Com os dois ao mesmo tempo, vale esgotado.
+7. Com a loja aberta, andar, B, R, C, H, + e −, roda, arraste e pinça não afetam a garagem, e o tempo até a reposição não muda.
+8. Uma tecla de andar segurada ao abrir ou fechar só vale depois de solta.
+9. Abrir a loja andando, com a HUD de destino, com um móvel selecionado e com Controles aberto: tudo isso fecha e nada volta ao fechar.
+10. O kit aparece em lugar válido e visível, com a câmera em qualquer posição e zoom.
+11. Ao colocar, Esc, botão direito e B só abrem a pergunta. Continuar mantém posição e rotação.
+12. Desistir, pelos dois caminhos, devolve o valor e a unidade exatos. O primeiro kit desfeito traz de volta a loja em destaque.
+13. Confirmar ou desistir volta ao modo normal ou à construção, conforme de onde a loja foi aberta.
+14. Com vários kits, cada motivo da seção 27 aparece no caso certo.
+15. A compra inteira funciona só com o teclado, com foco sempre visível e preso na loja enquanto ela está aberta.

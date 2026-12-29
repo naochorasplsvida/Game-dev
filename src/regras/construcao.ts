@@ -53,7 +53,12 @@ export interface Objeto {
   rotacao: Rotacao;
 }
 
-export type Validade = 'valido' | 'fora' | 'ocupado' | 'sem-acesso';
+export type Validade =
+  | 'valido' | 'fora' | 'ocupado'
+  /** O corpo do personagem não alcança a frente do próprio objeto, ou a de outro. */
+  | 'sem-acesso' | 'bloqueia-outro'
+  /** O piso fica dividido em partes sem passagem entre elas. */
+  | 'bloqueia-passagem';
 
 const SENTIDO: Record<Rotacao, Vetor> = {
   sul: { x: 0, y: 1 },
@@ -157,10 +162,8 @@ export type Piso = ReturnType<typeof analisarPiso>;
  * Diz se o objeto pode ficar onde está. Ao reposicionar, `objetos` pode incluir
  * a versão antiga dele, reconhecida pelo id e ignorada.
  *
- * É 'sem-acesso' quando o corpo do personagem não alcança a frente de algum
- * computador, ou quando o piso fica dividido em partes sem passagem entre elas.
- * Só conta como parte o lugar onde o corpo cabe, fora da área dos objetos: o
- * canto ao lado de uma cadeira pode ficar fechado.
+ * Na divisão do piso, só conta como parte o lugar onde o corpo cabe, fora da
+ * área dos objetos: o canto ao lado de uma cadeira pode ficar fechado.
  */
 export function validarPosicao(objeto: Objeto, objetos: readonly Objeto[], g: Garagem): Validade {
   const piso = areaPiso(g);
@@ -174,13 +177,42 @@ export function validarPosicao(objeto: Objeto, objetos: readonly Objeto[], g: Ga
 
   const todos = [...outros, objeto];
   const { malha, doNo, principal, alcancavel } = analisarPiso(g, todos);
-  if (!todos.every((o) => alcancavel(pontoDeUso(o)))) return 'sem-acesso';
+  if (!alcancavel(pontoDeUso(objeto))) return 'sem-acesso';
+  if (!outros.every((o) => alcancavel(pontoDeUso(o)))) return 'bloqueia-outro';
   const areas = todos.map(retanguloDe);
   const dividido = doNo.some(
     (regiao, no) =>
       regiao !== -1 && regiao !== principal && !areas.some((a) => contem(a, posicaoDoNo(malha, no))),
   );
-  return dividido ? 'sem-acesso' : 'valido';
+  return dividido ? 'bloqueia-passagem' : 'valido';
+}
+
+/**
+ * Lugar para um objeto novo: o válido mais perto do personagem, de preferência
+ * sem cobri-lo e de frente para o sul, onde se vê melhor. Se não houver nenhum
+ * em toda a garagem, `temLugar` é falso e o objeto fica só perto dele.
+ */
+export function sugerirLugar(
+  novo: Pick<Objeto, 'id' | 'tipo'>,
+  personagem: Vetor,
+  objetos: readonly Objeto[],
+  g: Garagem,
+): { objeto: Objeto; temLugar: boolean } {
+  const lugares = ROTACOES.flatMap((rotacao) => {
+    const { colunas, linhas } = tamanhoDe({ tipo: novo.tipo, rotacao });
+    const distancia = (o: Objeto): number => {
+      const r = retanguloDe(o);
+      const d = Math.hypot(r.x + r.largura / 2 - personagem.x, r.y + r.altura / 2 - personagem.y);
+      return encontrarColisao(personagem, [r]) ? d + 1e6 : d;
+    };
+    return Array.from({ length: (g.colunas - colunas + 1) * (g.linhas - linhas + 1) }, (_, i) => {
+      const coluna = i % (g.colunas - colunas + 1);
+      const objeto = { ...novo, rotacao, coluna, linha: Math.floor(i / (g.colunas - colunas + 1)) };
+      return { objeto, distancia: distancia(objeto) };
+    }).sort((a, b) => a.distancia - b.distancia);
+  });
+  const valido = lugares.find(({ objeto }) => validarPosicao(objeto, objetos, g) === 'valido');
+  return { objeto: (valido ?? lugares[0]!).objeto, temLugar: valido !== undefined };
 }
 
 /**

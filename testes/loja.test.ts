@@ -1,0 +1,247 @@
+import { describe, expect, it } from 'vitest';
+import { CATALOGO } from '../src/regras/construcao';
+import {
+  ESTOQUE_MAXIMO, PRODUTOS, comprar, concluirCompra, desistirDaCompra, recusaDe,
+} from '../src/regras/loja';
+import { ModoConstrucao } from '../src/regras/modo-construcao';
+import { criarPartida, restante, type Partida } from '../src/regras/partida';
+import { CICLO_REPOSICAO, QUADRO_MAXIMO, Relogio, SEMANA, passarTempo } from '../src/regras/relogio';
+
+const KIT = 'kit-basico';
+const PRECO = 300_00;
+
+function iniciar(mudancas: Partial<Partida> = {}): Partida {
+  return { ...criarPartida(), objetos: [], ...mudancas };
+}
+const lugar = { id: 1, tipo: KIT, coluna: 5, linha: 3, rotacao: 'sul' } as const;
+
+describe('catálogo da loja', () => {
+  it('tem o kit completo por R$ 300, com preços em centavos inteiros', () => {
+    expect(PRODUTOS[KIT].preco).toBe(PRECO);
+    expect(PRODUTOS[KIT].componentes).toEqual(['Mesa', 'Monitor', 'Mouse', 'Teclado', 'Gabinete', 'Cadeira']);
+    expect(CATALOGO[KIT]).toMatchObject({ colunas: 3, linhas: 2 });
+    for (const { preco } of Object.values(PRODUTOS)) expect(Number.isSafeInteger(preco) && preco > 0).toBe(true);
+  });
+
+  it('todo móvel do jogo está à venda', () => {
+    expect(Object.keys(PRODUTOS)).toEqual(Object.keys(CATALOGO));
+  });
+});
+
+describe('comprar', () => {
+  it('desconta uma só vez, mesmo com toque duplo, e deixa o kit à espera do lugar', () => {
+    const partida = iniciar();
+    expect(comprar(partida, KIT)).toBeNull();
+    expect(comprar(partida, KIT)).toBe('compra-pendente');
+    expect(partida).toMatchObject({
+      dinheiro: 700_00, estoque: { [KIT]: 4 }, compraPendente: { tipo: KIT, preco: PRECO }, objetos: [],
+    });
+  });
+
+  it('recusa com o motivo e não muda nada', () => {
+    const casos = [
+      [{ dinheiro: PRECO - 1 }, 'sem-saldo'],
+      [{ estoque: { [KIT]: 0 } }, 'sem-estoque'],
+      [{ estoque: { [KIT]: 0 }, dinheiro: 0 }, 'sem-estoque'],
+      [{ compraPendente: { tipo: KIT, preco: PRECO } }, 'compra-pendente'],
+    ] as const;
+    for (const [mudancas, motivo] of casos) {
+      const partida = iniciar(structuredClone(mudancas) as Partial<Partida>);
+      const antes = structuredClone(partida);
+      expect(recusaDe(partida, KIT)).toBe(motivo);
+      expect(comprar(partida, KIT)).toBe(motivo);
+      expect(partida).toEqual(antes);
+    }
+  });
+
+  it('aceita o dinheiro exato e a última unidade', () => {
+    const partida = iniciar({ dinheiro: PRECO, estoque: { [KIT]: 1 } });
+    expect(comprar(partida, KIT)).toBeNull();
+    expect(partida).toMatchObject({ dinheiro: 0, estoque: { [KIT]: 0 } });
+  });
+});
+
+describe('desistir e concluir', () => {
+  it('desistir devolve dinheiro e unidade, uma só vez, e nada mais', () => {
+    const partida = iniciar();
+    const antes = structuredClone(partida);
+    expect(desistirDaCompra(partida)).toBe(false);
+    comprar(partida, KIT);
+    expect(desistirDaCompra(partida)).toBe(true);
+    expect(desistirDaCompra(partida)).toBe(false);
+    expect(partida).toEqual(antes);
+  });
+
+  it('devolve o que foi pago, mesmo que o preço tenha mudado', () => {
+    const partida = iniciar({ dinheiro: 0, compraPendente: { tipo: KIT, preco: 250_00 } });
+    desistirDaCompra(partida);
+    expect(partida.dinheiro).toBe(250_00);
+  });
+
+  it('com reposição no meio, a devolução não passa do máximo', () => {
+    const partida = iniciar();
+    comprar(partida, KIT);
+    passarTempo(partida, CICLO_REPOSICAO);
+    expect(partida.estoque[KIT]).toBe(ESTOQUE_MAXIMO);
+    desistirDaCompra(partida);
+    expect(partida).toMatchObject({ dinheiro: 1000_00, estoque: { [KIT]: ESTOQUE_MAXIMO } });
+  });
+
+  it('concluir acrescenta o móvel uma vez e só se houver compra', () => {
+    const partida = iniciar();
+    expect(concluirCompra(partida, lugar)).toBe(false);
+    comprar(partida, KIT);
+    expect(concluirCompra(partida, lugar)).toBe(true);
+    expect(concluirCompra(partida, lugar)).toBe(false);
+    expect(partida).toMatchObject({ dinheiro: 700_00, compraPendente: null, objetos: [lugar] });
+  });
+});
+
+describe('dívida', () => {
+  it('começa em R$ 1.000, separada do dinheiro, e comprar não mexe nela', () => {
+    const partida = iniciar();
+    comprar(partida, KIT);
+    expect(partida.divida).toEqual({ total: 1000_00, pago: 0 });
+    expect(restante(partida.divida)).toBe(1000_00);
+    expect(restante({ total: 1000_00, pago: 250_00 })).toBe(750_00);
+  });
+});
+
+describe('reposição', () => {
+  it('vem a cada 7 semanas de 5 minutos, nem antes nem depois', () => {
+    expect(CICLO_REPOSICAO).toBe(7 * 5 * 60 * 1000);
+    const partida = iniciar({ estoque: { [KIT]: 0 } });
+    passarTempo(partida, CICLO_REPOSICAO - 1);
+    expect(partida).toMatchObject({ estoque: { [KIT]: 0 }, proximaReposicao: 1 });
+    passarTempo(partida, 1);
+    expect(partida).toMatchObject({ estoque: { [KIT]: 5 }, proximaReposicao: CICLO_REPOSICAO });
+  });
+
+  it('vários ciclos de uma vez repõem uma só vez e guardam a sobra', () => {
+    const partida = iniciar({ estoque: { [KIT]: 1 } });
+    passarTempo(partida, CICLO_REPOSICAO * 3 + SEMANA);
+    expect(partida).toMatchObject({ estoque: { [KIT]: 5 }, proximaReposicao: 6 * SEMANA });
+  });
+
+  it('ignora tempo nulo, negativo ou inválido', () => {
+    const partida = iniciar();
+    for (const ms of [0, -5, NaN]) passarTempo(partida, ms);
+    expect(partida.proximaReposicao).toBe(CICLO_REPOSICAO);
+  });
+});
+
+describe('Relogio', () => {
+  it('só anda sem nenhum motivo de pausa e continua do ponto exato', () => {
+    const partida = iniciar();
+    const relogio = new Relogio(partida);
+    const falta = () => partida.proximaReposicao;
+    relogio.avancar(1000);
+    relogio.pausar('loja', true);
+    relogio.pausar('loja', true); // repetir não empilha
+    relogio.pausar('construcao', true);
+    relogio.avancar(1000);
+    relogio.pausar('loja', false);
+    relogio.avancar(1000);
+    expect(relogio.pausado).toBe(true);
+    expect(falta()).toBe(CICLO_REPOSICAO - 1000);
+    relogio.pausar('construcao', false);
+    expect(relogio.pausado).toBe(false);
+    relogio.avancar(250);
+    expect(falta()).toBe(CICLO_REPOSICAO - 1250);
+  });
+
+  it('um computador suspenso não vale por horas de jogo', () => {
+    const partida = iniciar();
+    new Relogio(partida).avancar(3 * 60 * 60 * 1000);
+    expect(partida.proximaReposicao).toBe(CICLO_REPOSICAO - QUADRO_MAXIMO);
+  });
+});
+
+/** Sorteio repetível entre 0 e 1. */
+function sorteio(semente: number): () => number {
+  return () => {
+    semente = (semente * 1103515245 + 12345) % 2147483648;
+    return semente / 2147483648;
+  };
+}
+
+it('em sequências longas, dinheiro, móveis e estoque sempre fecham', () => {
+  const vezes: Record<string, number> = {};
+  const contar = (nome: string) => (vezes[nome] = (vezes[nome] ?? 0) + 1);
+  for (let semente = 1; semente <= 40; semente++) {
+    const ate = sorteio(semente);
+    const partida = iniciar();
+    const relogio = new Relogio(partida);
+    const modo = new ModoConstrucao(partida);
+    // Contas feitas por fora, sem usar o que está sendo testado.
+    let recebido = 1000_00;
+    let correu = 0;
+    let vendidosNoCiclo = 0;
+    const pausas = { loja: false, construcao: false };
+
+    for (let passo = 0; passo < 250; passo++) {
+      const acao = Math.floor(ate() * 8);
+      const ciclo = Math.floor(correu / CICLO_REPOSICAO);
+      const pendente = partida.compraPendente !== null;
+      if (acao === 0) {
+        const esperado = pendente ? 'compra-pendente'
+          : vendidosNoCiclo === 5 ? 'sem-estoque' : partida.dinheiro < PRECO ? 'sem-saldo' : null;
+        expect(comprar(partida, KIT)).toBe(esperado);
+        comprar(partida, KIT); // toque duplo
+        if (!esperado) vendidosNoCiclo++;
+        contar(esperado ?? 'comprou');
+      } else if (acao === 1) {
+        expect(desistirDaCompra(partida)).toBe(pendente);
+        desistirDaCompra(partida);
+        if (pendente) vendidosNoCiclo = Math.max(0, vendidosNoCiclo - 1);
+        if (pendente) contar('desistiu');
+      } else if (acao === 2 || acao === 3) {
+        // Pelo modo de construção, que valida o lugar, gira, confirma ou desiste.
+        const antes = partida.objetos.length;
+        modo.colocarCompra();
+        modo.levarPara(Math.floor(ate() * 16), Math.floor(ate() * 10));
+        if (ate() < 0.5) modo.girar();
+        const confirmou = modo.confirmar();
+        modo.confirmar();
+        expect(partida.objetos.length).toBe(antes + (confirmou ? 1 : 0));
+        if (confirmou) contar('colocou');
+        else if (pendente) {
+          if (ate() < 0.5) modo.voltar();
+          else modo.alternar();
+          vendidosNoCiclo = Math.max(0, vendidosNoCiclo - 1);
+          contar('desistiu');
+        }
+        expect(modo.estado.tipo).toBe('normal');
+        expect(partida.compraPendente).toBeNull();
+      } else if (acao === 4) {
+        const motivo = ate() < 0.5 ? 'loja' : 'construcao';
+        pausas[motivo] = !pausas[motivo];
+        relogio.pausar(motivo, pausas[motivo]);
+      } else if (acao === 5) {
+        partida.dinheiro += 70_00;
+        recebido += 70_00;
+      } else {
+        const ms = Math.floor(ate() * CICLO_REPOSICAO * 0.4);
+        // Quadros de até 5 s, como no jogo.
+        for (let falta = ms; falta > 0; falta -= QUADRO_MAXIMO) relogio.avancar(Math.min(falta, QUADRO_MAXIMO));
+        if (!pausas.loja && !pausas.construcao) correu += ms;
+      }
+      if (Math.floor(correu / CICLO_REPOSICAO) > ciclo) {
+        vendidosNoCiclo = 0;
+        contar('repôs');
+      }
+
+      const kits = partida.objetos.length + (partida.compraPendente ? 1 : 0);
+      expect(partida.dinheiro + kits * PRECO).toBe(recebido);
+      expect(Number.isSafeInteger(partida.dinheiro) && partida.dinheiro >= 0).toBe(true);
+      expect(partida.estoque[KIT]).toBe(5 - vendidosNoCiclo);
+      expect(partida.proximaReposicao).toBe(CICLO_REPOSICAO - (correu % CICLO_REPOSICAO));
+      expect(new Set(partida.objetos.map((o) => o.id)).size).toBe(partida.objetos.length);
+      expect(partida.divida).toEqual({ total: 1000_00, pago: 0 });
+    }
+  }
+  // O sorteio passou por tudo, várias vezes.
+  for (const nome of ['comprou', 'colocou', 'desistiu', 'repôs', 'sem-saldo', 'sem-estoque', 'compra-pendente']) {
+    expect(vezes[nome], nome).toBeGreaterThan(20);
+  }
+});

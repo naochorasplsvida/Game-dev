@@ -17,6 +17,15 @@ export const test = base.extend<{ jogo: Page }>({
     });
     await page.goto('/');
     await page.waitForFunction(() => window.__jogo?.cena?.camera !== undefined);
+    // A maioria dos testes usa um kit já colocado, mesmo quando a partida começar sem ele.
+    await page.evaluate(async () => {
+      const { cena } = window.__jogo;
+      const { camera, partida } = cena;
+      if (partida.objetos.length > 0) return;
+      const objetos = [{ id: 1, tipo: 'kit-basico', coluna: 1, linha: 0, rotacao: 'sul' } as const];
+      cena.scene.restart({ partida: { ...partida, objetos } });
+      while (cena.camera === camera) await new Promise(requestAnimationFrame);
+    });
     await use(page);
     expect(erros).toEqual([]);
   },

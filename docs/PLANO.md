@@ -92,6 +92,13 @@ Pronto quando: a semana muda a cada 5 minutos sem travar os controles; pagamento
 
 Pronto quando: a lista muda sozinha com o tempo; o trabalho pausa ao levantar e continua ao voltar; atraso e dificuldade mudam o pagamento; as habilidades sobem; dá para comprar o kit e quitar a dívida no prazo jogando bem, e falir jogando mal.
 
+Notas do balanceamento (conferência da Etapa 3, a confirmar com o dono):
+- O jogador começa com o dinheiro que deve, então só precisa ganhar o que gastar: R$ 300 com um kit, ou R$ 25 por semana desde o início.
+- Ponto de partida sugerido: R$ 100 a R$ 120 por semana inteira trabalhada, no nível inicial. Vem de uma simulação com perfis supostos, não de jogadores reais.
+- Trabalhos, vendas e prazos usam o mesmo relógio que pausa; senão, a loja aberta renderia dinheiro sem gastar prazo.
+- Fim das semanas 12 e 15: conferir a quitação antes da multa e da falência. Multa arredondada para cima, em centavos.
+- Se um dia der para vender o computador ou comprar decoração, a reserva de R$ 300 precisa valer também para esses gastos.
+
 **Etapa 4C. Criar jogo, versão simples**
 1. Gêneros, temas e combinações (`game-designer`), valores (`balanceamento`), telas (`ui-ux`) e código (`programador`)
 

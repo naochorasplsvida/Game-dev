@@ -20,7 +20,9 @@ import type { Margens } from '../regras/camera';
 import { obstaculosDe } from '../regras/construcao';
 import { areaPiso, areaTotal } from '../regras/garagem';
 import type { Retangulo, Vetor } from '../regras/geometria';
+import { desistirDaCompra } from '../regras/loja';
 import { criarPartida, type Partida } from '../regras/partida';
+import { Relogio } from '../regras/relogio';
 import { Andar } from './andar';
 import { CAMADA } from './camadas';
 import { Construcao } from './construcao';
@@ -46,6 +48,7 @@ export class CenaGaragem extends Phaser.Scene {
   construcao!: Construcao;
   andar!: Andar;
   moveis!: Moveis;
+  private relogio!: Relogio;
   private naTela!: NaTela;
   private obstaculos: Retangulo[] = [];
 
@@ -56,6 +59,9 @@ export class CenaGaragem extends Phaser.Scene {
   /** `scene.restart({ partida })` troca de partida; sem dados, a cena continua com a atual. */
   init(dados: { partida?: Partida }): void {
     this.partida = dados.partida ?? this.partida ?? criarPartida();
+    // Uma compra que ficou sem lugar prenderia o dinheiro e bloquearia a loja.
+    desistirDaCompra(this.partida);
+    this.relogio = new Relogio(this.partida);
   }
 
   preload(): void {
@@ -146,6 +152,8 @@ export class CenaGaragem extends Phaser.Scene {
   }
 
   override update(_tempo: number, delta: number): void {
+    this.relogio.pausar('construcao', this.construcao.modo.ativo);
+    this.relogio.avancar(delta); // o tempo real, sem o limite do movimento
     const dt = Math.min(delta / 1000, DT_MAXIMO);
     const comando = this.comando();
     const sozinho = this.andar.atualizar(dt, this.obstaculos);

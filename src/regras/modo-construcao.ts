@@ -1,19 +1,33 @@
 import {
-  girar, posicaoLivre, tamanhoDe, validarPosicao, type Objeto, type Validade,
+  girar, posicaoLivre, sugerirLugar, tamanhoDe, validarPosicao, type Objeto, type Validade,
 } from './construcao';
 import { limitar } from './geometria';
+import { concluirCompra, desistirDaCompra } from './loja';
 import type { Partida } from './partida';
 
 export type EstadoConstrucao =
   | { tipo: 'normal' }
   | { tipo: 'construcao' }
   | { tipo: 'selecionado'; objeto: Objeto }
-  /** `objeto` é o original, que só muda ao confirmar. */
-  | { tipo: 'movendo'; objeto: Objeto; previa: Objeto; validade: Validade };
+  | {
+      tipo: 'movendo';
+      /** O original, que só muda ao confirmar. Nulo se for uma compra, que ainda não está na partida. */
+      objeto: Objeto | null;
+      previa: Objeto;
+      validade: Validade;
+      /** A compra não cabe em nenhum lugar da garagem, em nenhuma rotação. */
+      semLugar: boolean;
+    };
 
-/** Estados do modo de construção. Só `confirmar` altera a partida. */
+/**
+ * Estados do modo de construção. Só `confirmar` altera a partida, e também
+ * `voltar` e `alternar` quando desistem de uma compra.
+ */
 export class ModoConstrucao {
   estado: EstadoConstrucao = { tipo: 'normal' };
+
+  /** Para onde ir depois de pôr no lugar uma compra ou desistir dela: onde o jogador estava. */
+  private depoisDaCompra: EstadoConstrucao = { tipo: 'normal' };
 
   constructor(private readonly partida: Partida) {}
 
@@ -21,8 +35,9 @@ export class ModoConstrucao {
     return this.estado.tipo !== 'normal';
   }
 
-  /** Sair no meio de um movimento o desfaz. */
+  /** Sair no meio de um movimento o desfaz. Se for uma compra, desiste dela. */
   alternar(): void {
+    if (this.estado.tipo === 'movendo' && !this.estado.objeto) desistirDaCompra(this.partida);
     this.estado = this.ativo ? { tipo: 'normal' } : { tipo: 'construcao' };
   }
 
@@ -32,18 +47,36 @@ export class ModoConstrucao {
     if (objeto) this.estado = { tipo: 'selecionado', objeto };
   }
 
-  /** Volta um nível: do movimento para a seleção, dela para o modo, dele para o jogo. */
+  /**
+   * Volta um nível: do movimento para a seleção, dela para o modo, dele para o
+   * jogo. Com uma compra, desiste dela.
+   */
   voltar(): void {
     const { estado } = this;
-    if (estado.tipo === 'movendo') this.estado = { tipo: 'selecionado', objeto: estado.objeto };
-    else if (estado.tipo === 'selecionado') this.estado = { tipo: 'construcao' };
+    if (estado.tipo === 'movendo') {
+      if (estado.objeto) this.estado = { tipo: 'selecionado', objeto: estado.objeto };
+      else {
+        desistirDaCompra(this.partida);
+        this.estado = this.depoisDaCompra;
+      }
+    } else if (estado.tipo === 'selecionado') this.estado = { tipo: 'construcao' };
     else this.estado = { tipo: 'normal' };
   }
 
   comecarAMover(): void {
     if (this.estado.tipo !== 'selecionado') return;
     const { objeto } = this.estado;
-    this.estado = { tipo: 'movendo', objeto, previa: objeto, validade: this.validar(objeto) };
+    this.estado = { tipo: 'movendo', objeto, previa: objeto, validade: this.validar(objeto), semLugar: false };
+  }
+
+  /** Começa a escolher o lugar do produto que acabou de ser comprado. */
+  colocarCompra(): void {
+    const { compraPendente, objetos, personagem, garagem } = this.partida;
+    if (!compraPendente || this.estado.tipo === 'movendo') return;
+    const id = Math.max(0, ...objetos.map((o) => o.id)) + 1;
+    const { objeto: previa, temLugar } = sugerirLugar({ id, tipo: compraPendente.tipo }, personagem, objetos, garagem);
+    this.depoisDaCompra = { tipo: this.ativo ? 'construcao' : 'normal' };
+    this.estado = { tipo: 'movendo', objeto: null, previa, validade: this.validar(previa), semLugar: !temLugar };
   }
 
   /** Diz se o objeto mudou de célula. */
@@ -62,9 +95,14 @@ export class ModoConstrucao {
     if (this.estado.tipo !== 'movendo' || this.estado.validade !== 'valido') return false;
     const { objeto, previa } = this.estado;
     const { partida } = this;
-    this.estado = { tipo: 'construcao' };
-    if (mesmoLugar(objeto, previa)) return true;
-    partida.objetos = partida.objetos.map((o) => (o.id === previa.id ? previa : o));
+    if (objeto) {
+      this.estado = { tipo: 'construcao' };
+      if (mesmoLugar(objeto, previa)) return true;
+      partida.objetos = partida.objetos.map((o) => (o.id === previa.id ? previa : o));
+    } else {
+      if (!concluirCompra(partida, previa)) return false;
+      this.estado = this.depoisDaCompra;
+    }
     Object.assign(
       partida.personagem,
       posicaoLivre(partida.personagem, previa, partida.objetos, partida.garagem),

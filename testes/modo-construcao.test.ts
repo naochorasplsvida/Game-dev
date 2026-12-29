@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { ROTACOES, retanguloDe, validarPosicao } from '../src/regras/construcao';
+import { comprar } from '../src/regras/loja';
 import { ModoConstrucao } from '../src/regras/modo-construcao';
-import { criarPartida } from '../src/regras/partida';
+import { encontrarColisao } from '../src/regras/movimento';
+import { criarPartida, type Partida } from '../src/regras/partida';
 
 function iniciar() {
   const partida = criarPartida();
@@ -127,5 +130,94 @@ describe('ModoConstrucao', () => {
     modo.levarPara(9, 5);
     modo.confirmar();
     expect(partida.personagem).toMatchObject(aoLado);
+  });
+});
+
+describe('colocar um móvel comprado', () => {
+  const comprado = (objetos: Partida['objetos'] = []) => {
+    const partida = criarPartida();
+    partida.objetos = objetos;
+    comprar(partida, 'kit-basico');
+    return { partida, modo: new ModoConstrucao(partida) };
+  };
+  const previa = (modo: ModoConstrucao) => {
+    if (modo.estado.tipo !== 'movendo') throw new Error('não está movendo');
+    return modo.estado;
+  };
+
+  it('só começa se houver compra', () => {
+    const modo = new ModoConstrucao(criarPartida());
+    modo.colocarCompra();
+    expect(modo.estado.tipo).toBe('normal');
+  });
+
+  it('sugere um lugar válido perto do personagem, sem cobri-lo e sem tocar na partida', () => {
+    for (const personagem of [{ x: 256, y: 160 }, { x: 12, y: 8 }, { x: 500, y: 312 }]) {
+      const { partida, modo } = comprado([{ id: 7, tipo: 'kit-basico', coluna: 6, linha: 2, rotacao: 'sul' }]);
+      Object.assign(partida.personagem, personagem);
+      modo.colocarCompra();
+      const { objeto, validade, previa: p, semLugar } = previa(modo);
+      expect([objeto, validade, semLugar, p.id]).toEqual([null, 'valido', false, 8]);
+      const r = retanguloDe(p);
+      expect(encontrarColisao(personagem, [r])).toBeUndefined();
+      expect(Math.hypot(r.x + r.largura / 2 - personagem.x, r.y + r.altura / 2 - personagem.y)).toBeLessThan(150);
+      expect(partida.objetos).toHaveLength(1);
+    }
+  });
+
+  it('confirmar acrescenta o kit, uma vez, e volta para onde o jogador estava', () => {
+    for (const dentro of [false, true]) {
+      const { partida, modo } = comprado();
+      if (dentro) modo.alternar();
+      modo.colocarCompra();
+      modo.levarPara(-1, 0);
+      expect(modo.confirmar()).toBe(false);
+      expect(partida.compraPendente).not.toBeNull();
+      modo.levarPara(7, 4); // em cima do personagem
+      expect(modo.confirmar()).toBe(true);
+      expect(modo.confirmar()).toBe(false);
+      expect(partida.objetos).toEqual([{ id: 1, tipo: 'kit-basico', coluna: 7, linha: 4, rotacao: 'sul' }]);
+      expect(partida).toMatchObject({ dinheiro: 700_00, compraPendente: null, personagem: { x: 256, y: 196 } });
+      expect(modo.estado.tipo).toBe(dentro ? 'construcao' : 'normal');
+    }
+  });
+
+  it('voltar ou sair desiste da compra e devolve tudo', () => {
+    for (const desistir of ['voltar', 'alternar'] as const) {
+      const { partida, modo } = comprado();
+      modo.colocarCompra();
+      modo.girar();
+      modo[desistir]();
+      expect(modo.estado.tipo).toBe('normal');
+      expect(partida).toEqual({ ...criarPartida(), objetos: [] });
+    }
+  });
+
+  it('com a garagem cheia, avisa que não há lugar e deixa desistir', () => {
+    // Encosta kits até não caber mais nenhum.
+    const { partida } = comprado();
+    partida.dinheiro = 100_000_00;
+    let modo = new ModoConstrucao(partida);
+    for (;;) {
+      partida.estoque['kit-basico'] = 5;
+      comprar(partida, 'kit-basico');
+      modo = new ModoConstrucao(partida);
+      modo.colocarCompra();
+      if (previa(modo).semLugar) break;
+      expect(modo.confirmar()).toBe(true);
+    }
+    expect(partida.objetos.length).toBeGreaterThan(5);
+    expect(previa(modo).validade).not.toBe('valido');
+    // Confere por fora: nenhum lugar, em nenhuma rotação, serve.
+    for (const rotacao of ROTACOES) {
+      for (let i = 0; i < 160; i++) {
+        const o = { ...previa(modo).previa, rotacao, coluna: i % 16, linha: Math.floor(i / 16) };
+        expect(validarPosicao(o, partida.objetos, partida.garagem)).not.toBe('valido');
+      }
+    }
+    const { dinheiro } = partida;
+    modo.voltar();
+    expect(partida).toMatchObject({ dinheiro: dinheiro + 300_00, compraPendente: null });
+    expect(modo.estado.tipo).toBe('normal');
   });
 });

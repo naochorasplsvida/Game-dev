@@ -35,6 +35,8 @@ const SITUACAO: Record<Validade, string> = {
   fora: 'Fora da garagem',
   ocupado: 'Ocupado por outro móvel',
   'sem-acesso': 'Sem acesso ao computador',
+  'bloqueia-outro': 'Bloqueia outro computador',
+  'bloqueia-passagem': 'Bloqueia a passagem',
 };
 
 const FRENTE: Record<Rotacao, string> = {
@@ -138,19 +140,22 @@ export class HudConstrucao {
   /** Foco e avisos de cada mudança de estado. */
   private reagir(antes: EstadoConstrucao, objetos: readonly Objeto[]): void {
     const { estado } = this;
+    const compra = antes.tipo === 'movendo' && !antes.objeto ? antes.previa : null;
+    const colocou = compra !== null && objetos.some((o) => o.id === compra.id);
     if (estado.tipo === 'normal') {
       if (antes.tipo === 'normal') return;
       focar(this.botao);
-      const desfez = antes.tipo === 'movendo' ? 'Movimento cancelado. ' : '';
-      this.anuncio.dizer(`${desfez}Construção desligada.`);
+      if (compra) this.anuncio.dizer(colocou ? 'Móvel posicionado.' : 'Compra desfeita.');
+      else this.anuncio.dizer(`${antes.tipo === 'movendo' ? 'Movimento cancelado. ' : ''}Construção desligada.`);
     } else if (estado.tipo === 'construcao') {
       if (antes.tipo === 'normal') {
         focar(this.botao);
         const n = objetos.length;
         this.anuncio.dizer(`Construção ligada. ${n} ${n === 1 ? 'móvel' : 'móveis'} na garagem.`);
       } else if (antes.tipo !== 'construcao') {
-        focar(this.moveis.botao(antes.objeto.id));
-        if (antes.tipo === 'movendo') this.avisarConfirmacao(objetos);
+        focar(this.moveis.botao(antes.tipo === 'movendo' ? antes.previa.id : antes.objeto.id));
+        if (compra && !colocou) this.anuncio.dizer('Compra desfeita.');
+        else if (antes.tipo === 'movendo') this.avisarConfirmacao(objetos);
       }
     } else if (estado.tipo === 'selecionado') {
       this.contextual.focar();
@@ -159,7 +164,7 @@ export class HudConstrucao {
         : `${nomeDe(estado.objeto)} selecionado.`);
     } else if (antes.tipo !== 'movendo') {
       focar(this.canto);
-      this.anuncio.dizer(`Movendo ${nomeDe(estado.objeto)}.`);
+      this.anuncio.dizer(`Movendo ${nomeDe(estado.previa)}.`);
     } else {
       const { coluna, linha, rotacao } = estado.previa;
       const mudanca = rotacao === antes.previa.rotacao

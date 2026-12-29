@@ -178,14 +178,14 @@ describe('validarPosicao', () => {
 
   it('recusa bloquear a frente de um computador que já existe', () => {
     const existente = kit(5, 0, 'sul');
-    expect(validarPosicao(kit(5, 2, 'sul'), [existente], G)).toBe('sem-acesso');
+    expect(validarPosicao(kit(5, 2, 'sul'), [existente], G)).toBe('bloqueia-outro');
     expect(validarPosicao(kit(5, 3, 'sul'), [existente], G)).toBe('valido');
     expect(validarPosicao(kit(8, 2, 'sul'), [existente], G)).toBe('valido');
   });
 
   it('recusa fechar um canto da garagem, mas aceita se sobrar passagem', () => {
     const lateral = kit(0, 2);
-    expect(validarPosicao(kit(3, 0, 'leste'), [lateral], G)).toBe('sem-acesso');
+    expect(validarPosicao(kit(3, 0, 'leste'), [lateral], G)).toBe('bloqueia-passagem');
     expect(validarPosicao(kit(4, 0, 'leste'), [lateral], G)).toBe('valido');
     // Aqui as áreas se tocam pela quina, mas dá para passar ao lado da cadeira.
     expect(validarPosicao(kit(3, 0, 'sul'), [lateral], G)).toBe('valido');
@@ -202,7 +202,7 @@ describe('validarPosicao', () => {
   it('recusa dividir a garagem em duas', () => {
     const estreita = { colunas: 9, linhas: 5 };
     const parede = kit(3, 0, 'leste');
-    expect(validarPosicao(kit(3, 3, 'norte'), [parede], estreita)).toBe('sem-acesso');
+    expect(validarPosicao(kit(3, 3, 'norte'), [parede], estreita)).toBe('bloqueia-passagem');
     expect(validarPosicao(kit(6, 3, 'norte'), [parede], estreita)).toBe('valido');
   });
 });

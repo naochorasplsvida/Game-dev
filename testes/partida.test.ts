@@ -13,10 +13,13 @@ it('a partida nova sobrevive a JSON e não divide dados com outra', () => {
   const partida = criarPartida();
   expect(JSON.parse(JSON.stringify(partida))).toEqual(partida);
   expect(partida.versao).toBe(VERSAO_PARTIDA);
-  partida.objetos.pop();
+  const original = structuredClone(partida);
+  partida.objetos.push({ id: 9, tipo: 'kit-basico', coluna: 0, linha: 0, rotacao: 'sul' });
+  for (const o of partida.objetos) o.coluna = 99;
   partida.garagem.colunas = 99;
-  expect(criarPartida().objetos).toHaveLength(1);
-  expect(criarPartida().garagem.colunas).toBe(16);
+  partida.divida.pago = 1;
+  partida.estoque['kit-basico'] = 0;
+  expect(criarPartida()).toEqual(original);
 });
 
 it('o kit provisório começa em um lugar permitido', () => {

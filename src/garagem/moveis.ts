@@ -29,9 +29,19 @@ export class Moveis {
     );
   }
 
-  /** Põe cada objeto no lugar. `solto` é o que está sendo movido, meio transparente. */
+  /**
+   * Põe cada objeto no lugar e tira os que saíram da lista. `solto` é o que está
+   * sendo movido, meio transparente; se for uma compra, ainda não está na lista.
+   */
   mostrar(objetos: readonly Objeto[], solto: Objeto | null): void {
-    for (const o of objetos) {
+    const todos = solto && !objetos.some((o) => o.id === solto.id) ? [...objetos, solto] : objetos;
+    for (const [id, sprite] of this.sprites) {
+      if (todos.some((o) => o.id === id)) continue;
+      this.cena.tweens.killTweensOf(sprite);
+      sprite.destroy();
+      this.sprites.delete(id);
+    }
+    for (const o of todos) {
       const desenhado = solto?.id === o.id ? solto : o;
       const sprite = this.sprites.get(o.id) ?? this.criar(o.id);
       this.cena.tweens.killTweensOf(sprite);
