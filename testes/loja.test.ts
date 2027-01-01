@@ -14,6 +14,8 @@ const PRECO = 300_00;
 function iniciar(mudancas: Partial<Partida> = {}): Partida {
   return { ...criarPartida(), objetos: [], ...mudancas };
 }
+/** Para o tempo correr sem multa nem falência, que têm os próprios testes. */
+const QUITADA = { total: 1000_00, multa: 0, pago: 1000_00 };
 const lugar = { id: 1, tipo: KIT, coluna: 5, linha: 3, rotacao: 'sul' } as const;
 
 describe('catálogo da loja', () => {
@@ -148,9 +150,9 @@ describe('dívida', () => {
   it('começa em R$ 1.000, separada do dinheiro, e comprar não mexe nela', () => {
     const partida = iniciar();
     comprar(partida, KIT);
-    expect(partida.divida).toEqual({ total: 1000_00, pago: 0 });
+    expect(partida.divida).toEqual({ total: 1000_00, multa: 0, pago: 0 });
     expect(restante(partida.divida)).toBe(1000_00);
-    expect(restante({ total: 1000_00, pago: 250_00 })).toBe(750_00);
+    expect(restante({ total: 1050_00, multa: 50_00, pago: 250_00 })).toBe(800_00);
   });
 });
 
@@ -159,26 +161,28 @@ describe('reposição', () => {
     expect(CICLO_REPOSICAO).toBe(7 * 5 * 60 * 1000);
     const partida = iniciar({ estoque: { [KIT]: 0 } });
     passarTempo(partida, CICLO_REPOSICAO - 1);
-    expect(partida).toMatchObject({ estoque: { [KIT]: 0 }, proximaReposicao: 1 });
+    expect(partida).toMatchObject({ estoque: { [KIT]: 0 }, tempo: CICLO_REPOSICAO - 1 });
     passarTempo(partida, 1);
-    expect(partida).toMatchObject({ estoque: { [KIT]: 5 }, proximaReposicao: CICLO_REPOSICAO });
+    expect(partida).toMatchObject({ estoque: { [KIT]: 5 }, tempo: CICLO_REPOSICAO });
+    expect(minutosParaRepor(partida)).toBe(35);
   });
 
   it('vários ciclos de uma vez repõem uma só vez e guardam a sobra', () => {
-    const partida = iniciar({ estoque: { [KIT]: 1 } });
+    const partida = iniciar({ estoque: { [KIT]: 1 }, divida: { ...QUITADA } });
     passarTempo(partida, CICLO_REPOSICAO * 3 + SEMANA);
-    expect(partida).toMatchObject({ estoque: { [KIT]: 5 }, proximaReposicao: 6 * SEMANA });
+    expect(partida.estoque[KIT]).toBe(5);
+    expect(minutosParaRepor(partida)).toBe(30);
   });
 
   it('mostra os minutos arredondados para cima, de 35 a 1', () => {
-    const minutos = (proximaReposicao: number) => minutosParaRepor(iniciar({ proximaReposicao }));
+    const minutos = (falta: number) => minutosParaRepor(iniciar({ tempo: CICLO_REPOSICAO - falta }));
     expect([CICLO_REPOSICAO, CICLO_REPOSICAO - 1, 60_001, 60_000, 1].map(minutos)).toEqual([35, 35, 2, 1, 1]);
   });
 
   it('ignora tempo nulo, negativo ou inválido', () => {
     const partida = iniciar();
-    for (const ms of [0, -5, NaN]) passarTempo(partida, ms);
-    expect(partida.proximaReposicao).toBe(CICLO_REPOSICAO);
+    for (const ms of [0, -5, NaN, Infinity]) expect(passarTempo(partida, ms)).toEqual([]);
+    expect(partida).toEqual(iniciar());
   });
 });
 
@@ -186,26 +190,28 @@ describe('Relogio', () => {
   it('só anda sem nenhum motivo de pausa e continua do ponto exato', () => {
     const partida = iniciar();
     const relogio = new Relogio(partida);
-    const falta = () => partida.proximaReposicao;
     relogio.avancar(1000);
-    relogio.pausar('loja', true);
-    relogio.pausar('loja', true); // repetir não empilha
+    relogio.pausar('janela', true);
+    relogio.pausar('janela', true); // repetir não empilha
     relogio.pausar('construcao', true);
     relogio.avancar(1000);
-    relogio.pausar('loja', false);
+    relogio.pausar('janela', false);
     relogio.avancar(1000);
     expect(relogio.pausado).toBe(true);
-    expect(falta()).toBe(CICLO_REPOSICAO - 1000);
+    expect(partida.tempo).toBe(1000);
     relogio.pausar('construcao', false);
     expect(relogio.pausado).toBe(false);
     relogio.avancar(250);
-    expect(falta()).toBe(CICLO_REPOSICAO - 1250);
+    expect(partida.tempo).toBe(1250);
+    relogio.pausar('segundo-plano', true);
+    relogio.avancar(250);
+    expect(partida.tempo).toBe(1250);
   });
 
   it('um computador suspenso não vale por horas de jogo', () => {
     const partida = iniciar();
     new Relogio(partida).avancar(3 * 60 * 60 * 1000);
-    expect(partida.proximaReposicao).toBe(CICLO_REPOSICAO - QUADRO_MAXIMO);
+    expect(partida.tempo).toBe(QUADRO_MAXIMO);
   });
 });
 
@@ -222,14 +228,14 @@ it('em sequências longas, dinheiro, móveis e estoque sempre fecham', () => {
   const contar = (nome: string) => (vezes[nome] = (vezes[nome] ?? 0) + 1);
   for (let semente = 1; semente <= 40; semente++) {
     const ate = sorteio(semente);
-    const partida = iniciar();
+    const partida = iniciar({ divida: { ...QUITADA } });
     const relogio = new Relogio(partida);
     const modo = new ModoConstrucao(partida);
     // Contas feitas por fora, sem usar o que está sendo testado.
     let recebido = 1000_00;
     let correu = 0;
     let vendidosNoCiclo = 0;
-    const pausas = { loja: false, construcao: false };
+    const pausas = { janela: false, construcao: false };
 
     for (let passo = 0; passo < 250; passo++) {
       const acao = Math.floor(ate() * 8);
@@ -266,7 +272,7 @@ it('em sequências longas, dinheiro, móveis e estoque sempre fecham', () => {
         expect(modo.estado.tipo).toBe('normal');
         expect(partida.compraPendente).toBeNull();
       } else if (acao === 4) {
-        const motivo = ate() < 0.5 ? 'loja' : 'construcao';
+        const motivo = ate() < 0.5 ? 'janela' : 'construcao';
         pausas[motivo] = !pausas[motivo];
         relogio.pausar(motivo, pausas[motivo]);
       } else if (acao === 5) {
@@ -276,7 +282,7 @@ it('em sequências longas, dinheiro, móveis e estoque sempre fecham', () => {
         const ms = Math.floor(ate() * CICLO_REPOSICAO * 0.4);
         // Quadros de até 5 s, como no jogo.
         for (let falta = ms; falta > 0; falta -= QUADRO_MAXIMO) relogio.avancar(Math.min(falta, QUADRO_MAXIMO));
-        if (!pausas.loja && !pausas.construcao) correu += ms;
+        if (!pausas.janela && !pausas.construcao) correu += ms;
       }
       if (Math.floor(correu / CICLO_REPOSICAO) > ciclo) {
         vendidosNoCiclo = 0;
@@ -287,9 +293,9 @@ it('em sequências longas, dinheiro, móveis e estoque sempre fecham', () => {
       expect(partida.dinheiro + kits * PRECO).toBe(recebido);
       expect(Number.isSafeInteger(partida.dinheiro) && partida.dinheiro >= 0).toBe(true);
       expect(partida.estoque[KIT]).toBe(5 - vendidosNoCiclo);
-      expect(partida.proximaReposicao).toBe(CICLO_REPOSICAO - (correu % CICLO_REPOSICAO));
+      expect(partida.tempo).toBe(correu);
       expect(new Set(partida.objetos.map((o) => o.id)).size).toBe(partida.objetos.length);
-      expect(partida.divida).toEqual({ total: 1000_00, pago: 0 });
+      expect(partida.divida).toEqual(QUITADA);
     }
   }
   // O sorteio passou por tudo, várias vezes.

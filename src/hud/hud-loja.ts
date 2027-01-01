@@ -188,8 +188,9 @@ export class HudLoja {
     escrever('.tamanho', `${colunas} × ${linhas} quadrados do piso`);
     this.achar('.previa i').style.backgroundImage = `url(${ARTE[tipo]})`;
 
-    escrever('.motivo span', recusaDe(partida, tipo) === 'sem-estoque'
-      ? `Esgotado. Mais unidades em ${minutos(partida)}`
+    const recusa = recusaDe(partida, tipo);
+    escrever('.motivo span', recusa === 'falida' ? 'Partida encerrada'
+      : recusa === 'sem-estoque' ? `Esgotado. Mais unidades em ${minutos(partida)}`
       : `Faltam ${formatarDinheiro(preco - partida.dinheiro)}`);
     escrever('.depois strong', formatarDinheiro(partida.dinheiro - preco));
     const comprar = this.achar('[data-acao=comprar]');

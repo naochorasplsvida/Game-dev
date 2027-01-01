@@ -1,13 +1,28 @@
-import { ESTOQUE_INICIAL } from './loja';
+import { SEMANA_FALENCIA, vencerSemana } from './divida';
+import { ESTOQUE_INICIAL, desistirDaCompra } from './loja';
 import type { Partida } from './partida';
 
 /** Durações em ms de jogo. */
 export const SEMANA = 5 * 60 * 1000;
-export const CICLO_REPOSICAO = 7 * SEMANA;
+const SEMANAS_REPOSICAO = 7;
+export const CICLO_REPOSICAO = SEMANAS_REPOSICAO * SEMANA;
 /** Maior quadro que conta. Acima disso o aparelho esteve suspenso, e não com o jogo em execução. */
 export const QUADRO_MAXIMO = 5000;
 
-export type MotivoPausa = 'loja' | 'construcao';
+/** O que as regras contam à interface, na ordem em que aconteceu. Valores em centavos, daquele momento. */
+export type Acontecimento =
+  | { tipo: 'nova-semana'; semana: number }
+  /** Falta uma semana para a multa. `multa` é quanto ela seria hoje. */
+  | { tipo: 'aviso-multa'; multa: number; restante: number }
+  /** `restante` já inclui a multa. */
+  | { tipo: 'multa'; multa: number; restante: number }
+  /** Falta uma semana para a falência. */
+  | { tipo: 'aviso-falencia'; restante: number }
+  | { tipo: 'falencia'; restante: number }
+  | { tipo: 'quitacao' };
+
+/** `janela` é qualquer janela grande, como a loja. `segundo-plano` é outra aba ou aplicativo à frente. */
+export type MotivoPausa = 'janela' | 'construcao' | 'segundo-plano';
 
 /** Relógio do jogo. Só anda quando não há nenhum motivo de pausa. */
 export class Relogio {
@@ -26,23 +41,46 @@ export class Relogio {
   }
 
   /** Chamar a cada quadro, com o tempo real que passou. */
-  avancar(ms: number): void {
-    if (!this.pausado) passarTempo(this.partida, Math.min(ms, QUADRO_MAXIMO));
+  avancar(ms: number): Acontecimento[] {
+    return this.pausado ? [] : passarTempo(this.partida, Math.min(ms, QUADRO_MAXIMO));
   }
 }
 
-/** Minutos de jogo até a reposição do estoque, arredondados para cima. */
-export const minutosParaRepor = ({ proximaReposicao }: Partida): number =>
-  Math.ceil(proximaReposicao / 60_000);
+/** A semana em curso, a partir da 1. Na falência, a última que o jogador viveu. */
+export const semanaAtual = ({ tempo, falida }: Partida): number =>
+  falida ? SEMANA_FALENCIA : Math.floor(tempo / SEMANA) + 1;
 
-/** Tudo o que muda com o tempo. Aceita vários ciclos vencidos de uma vez. */
-export function passarTempo(partida: Partida, ms: number): void {
-  if (!(ms > 0)) return;
-  const falta = partida.proximaReposicao - ms;
-  if (falta > 0) {
-    partida.proximaReposicao = falta;
-    return;
+/** Quanto da semana já passou, de 0 a 1. */
+export const progressoDaSemana = ({ tempo, falida }: Partida): number =>
+  falida ? 1 : (tempo % SEMANA) / SEMANA;
+
+/** Minutos de jogo até a reposição do estoque, arredondados para cima. */
+export const minutosParaRepor = ({ tempo }: Partida): number =>
+  Math.ceil((CICLO_REPOSICAO - (tempo % CICLO_REPOSICAO)) / 60_000);
+
+/**
+ * Tudo o que muda com o tempo. Para em cada virada de semana do intervalo, para
+ * várias vencidas de uma vez darem o mesmo que uma por uma.
+ */
+export function passarTempo(partida: Partida, ms: number): Acontecimento[] {
+  const acontecimentos: Acontecimento[] = [];
+  if (!(ms > 0 && Number.isFinite(ms))) return acontecimentos;
+  const fim = partida.tempo + ms;
+  while (partida.tempo < fim && !partida.falida) {
+    const terminada = semanaAtual(partida);
+    const virada = terminada * SEMANA;
+    partida.tempo = Math.min(fim, virada);
+    if (partida.tempo === virada) acontecimentos.push(...virarSemana(partida, terminada));
   }
-  partida.estoque = { ...ESTOQUE_INICIAL };
-  partida.proximaReposicao = CICLO_REPOSICAO - (-falta % CICLO_REPOSICAO);
+  return acontecimentos;
+}
+
+function virarSemana(partida: Partida, terminada: number): Acontecimento[] {
+  if (terminada % SEMANAS_REPOSICAO === 0) partida.estoque = { ...ESTOQUE_INICIAL };
+  const daDivida = vencerSemana(partida, terminada);
+  if (partida.falida) {
+    desistirDaCompra(partida); // o dinheiro do resumo final não fica preso em uma compra sem lugar
+    return daDivida; // a semana seguinte não começa
+  }
+  return [{ tipo: 'nova-semana', semana: terminada + 1 }, ...daDivida];
 }

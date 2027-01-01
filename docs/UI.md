@@ -40,14 +40,14 @@ Medidas em px CSS. "Toque" e "teclado" são os modos que a HUD já alterna com `
 
 ## 2. Posições na tela
 
-A HUD fixa usa duas colunas embaixo. Nada da construção ocupa o topo, reservado para dinheiro, semana e loja.
+A HUD fixa usa duas colunas embaixo. Nada da construção ocupa o topo, reservado para dinheiro, semana e menu geral.
 
 | Elemento | Regra única |
 |---|---|
 | Botão Construir / Sair | `right: 12`, `bottom: 164`, 8 px acima dos controles de câmera, em todas as telas. Construir tem 46 × 46; Sair tem 84 × 46 e cresce para a esquerda |
 | Painel de canto | `left: 12`, `bottom: 12`, no lugar do direcional. Largura fixa de 240 |
 | Painel de canto em tela baixa | Com `(orientation: landscape) and (max-height: 500px)`: largura de 126 e botões empilhados |
-| Controles de câmera, dinheiro e ajuda | Não mudam |
+| Controles de câmera, dinheiro, semana e menu | Não mudam. O menu some em movendo (seção 31) |
 | Direcional e dica inicial | Escondidos na construção. A dica volta ao sair, se ainda não tiver sido dispensada. No toque com a tela em pé, ela fica em `left: 12`, `bottom: 164`, ao lado do botão Construir |
 
 As margens de enquadramento (`Hud.margens`) não mudam entre os estados. No toque com a tela em pé, a de baixo é de 218, para a garagem ficar acima do botão Construir. O painel de canto pode cobrir um pedaço do piso em janelas de computador mais quadradas; o jogador arrasta a câmera.
@@ -56,7 +56,7 @@ As margens de enquadramento (`Hud.margens`) não mudam entre os estados. No toqu
 
 ```
 +--------------------------------+   +--------------------------------+
-| [R$ 1.000]                 [?] |   | [R$ 1.000]                 [?] |
+| [R$ 1.000]                 (=) |   | [R$ 1.000]                     |
 |                                |   |                                |
 |     [ + Mover | x Fechar ]     |   |                                |
 | +------------[####]----------+ |   | +----------------------------+ |
@@ -78,7 +78,7 @@ No painel real os três botões ficam em uma única linha.
 
 ```
 +------------------------------------------------------+
-| [R$ 1.000]                                       [?] |
+| [R$ 1.000]                                           |
 | ! Sem acesso   +-------------------------+           |
 |   ao           |                         |  [x Sair] |
 |   computador   |      [::::]             |           |
@@ -92,7 +92,7 @@ No painel real os três botões ficam em uma única linha.
 
 ```
 +------------------------------------------------------------------+
-| [R$ 1.000]   +----------------------------------+            [?] |
+| [R$ 1.000]   +----------------------------------+                |
 |              |                                  |                |
 |              |            [::::]                |                |
 |              |            [::::]                |                |
@@ -134,7 +134,7 @@ Calcule a cada quadro, depois da câmera, com o retângulo visível do móvel na
 1. Tente os lados nesta ordem: acima, abaixo, direita, esquerda. Distância de 10 do móvel, centralizada nele.
 2. Se faltar espaço, deslize ao longo desse lado o mínimo necessário. O lado serve quando a HUD:
    - fica a 12 ou mais das bordas da tela;
-   - fica a 8 ou mais de dinheiro, ajuda, Sair, câmera e painel de canto;
+   - fica a 8 ou mais de dinheiro, semana, menu, Sair, câmera e painel de canto;
    - ainda alcança a linha central do móvel.
 3. Mantenha o lado atual enquanto ele servir, para a HUD não pular durante o arraste da câmera.
    Entre os lugares que servem, prefira um que não cubra o personagem, deslizando ou mudando de lado. Se todos o cobrirem, vale o primeiro.
@@ -238,7 +238,7 @@ Girar é sempre permitido, até em posição inválida.
 | Confirmar | Botão do móvel |
 | Entrar e sair do modo | Botão Construir / Sair |
 
-Ordem do Tab: Controles, Construir / Sair, câmera, móveis, HUD contextual, painel de canto.
+Ordem do Tab: a da seção 38.
 
 **Leitor de tela.** Uma região oculta com `aria-live="polite"` anuncia os textos da seção 9. Ao mover, espere 300 ms sem mudança antes de anunciar.
 
@@ -406,7 +406,7 @@ Mesma aparência da seção 3: botões com altura 46, espaço interno de 4, vão
 
 ```
 +--------------------------------+   +--------------------------------+
-| [R$ 1.000]                 [?] |   | [R$ 1.000]                 [?] |
+| [R$ 1.000]                 (=) |   | [R$ 1.000]                 (=) |
 | +----------------------------+ |   | +----------------------------+ |
 | | [kit]                      | |   | | [kit]                      | |
 | |  [ Andar até | x Cancelar ]| |   | |                            | |
@@ -424,7 +424,7 @@ Mesma aparência da seção 3: botões com altura 46, espaço interno de 4, vão
 
 ```
 +------------------------------------------------------+
-| [R$ 1.000]     +-------------------------+       [?] |
+| [R$ 1.000]     +-------------------------+       (=) |
 |                | [kit]                   |           |
 |                |                         | [martelo] |
 |   .---.        |      P ->  ( O )        |     [ + ] |
@@ -497,7 +497,7 @@ O destino não faz parte da `Partida`: ao recomeçar, o personagem está parado 
 | WASD, setas ou direcional | Nenhum elemento |
 | Jogador levou o foco para outro botão durante a caminhada | Não mexa ao chegar |
 
-Ordem do Tab: Controles, Construir, câmera, móveis, HUD contextual, Parar.
+Ordem do Tab: a da seção 38.
 
 **Anel de foco.** O jogo leva o foco aos botões também depois de um clique ou toque, mas o anel só aparece para quem usa o teclado: some ao usar mouse ou toque e volta com Tab ou Enter. Vale para toda a HUD, inclusive na construção.
 
@@ -564,23 +564,10 @@ Nas mesmas telas da seção 10:
 
 ## 21. Botão da loja e topo da HUD
 
-| Elemento | Regra |
-|---|---|
-| Botão da loja | `top: 12`, `right: 12`, 46 × 46, ícone de sacola. `aria-label="Loja"`, `title="Loja (L)"` |
-| Botão da loja em destaque | Com a garagem **sem nenhum móvel**: 84 × 46, fundo `--destaque`, texto `#241b2e`, ícone e a palavra "Loja". Cresce para a esquerda |
-| Botão "?" | À esquerda da loja, com vão de 8: `right: 66`, ou `right: 104` com a loja em destaque. O painel Controles continua em `top: 68`, `right: 12` |
+Desde a Etapa 4A, a loja é um item do menu geral. O topo da HUD, o destaque com a garagem vazia e o texto da segunda dica estão na seção 31. Continua valendo daqui:
 
-- Um saldo com mais de 10 caracteres usa letra 14 e menos espaço interno. Até 340 px de largura, perde também o ícone, para R$ 12.345.678,90 não encostar no "?".
-- Em 320 px sobram 16 px entre o dinheiro e o "?". A semana (Etapa 4A) não caberá nessa linha: no celular em pé, ela vai para uma segunda linha.
-- O botão da loja conta como HUD fixa na posição da HUD contextual (seção 4).
-- Some no estado movendo, para não ser tocado no meio de uma colocação. O "?" não sai do lugar.
-
-**Garagem vazia: como descobrir a loja.** Dois sinais, sem janela nem tutorial:
-
-1. o botão da loja em destaque, com a palavra "Loja";
-2. depois que a dica de andar some, uma segunda dica no mesmo lugar: "Compre um computador na loja".
-
-A segunda dica aparece só no estado livre e com a garagem vazia. Esconde-se enquanto Parar, a HUD contextual, um aviso (seção 26), a construção ou a loja estiverem na tela, e volta depois. Os dois sinais acabam quando o primeiro móvel é colocado. O aviso do empréstimo é da Etapa 4A.
+- Um saldo com mais de 10 caracteres usa letra 14 e menos espaço interno. Até 340 px de largura, perde também o ícone.
+- A segunda dica vem depois que a dica de andar some, só no estado livre e com a garagem vazia. Esconde-se enquanto Parar, a HUD contextual, um recado (seção 26), a construção ou uma janela grande estiverem na tela, e volta depois. Acaba, com o destaque, quando o primeiro móvel é colocado.
 
 ## 22. Estados e transições
 
@@ -593,7 +580,7 @@ A segunda dica aparece só no estado livre e com a garagem vazia. Esconde-se enq
 
 | De | Ação | Para |
 |---|---|---|
-| livre, destino, andando, construção, selecionado | Botão da loja ou L | consultando |
+| livre, destino, andando, construção, selecionado | Loja no menu geral, ou L | consultando |
 | consultando | X, L, Esc, botão direito ou toque fora do painel | Onde estava: modo normal (livre) ou construção (sem seleção) |
 | consultando | Comprar, permitido | confirmando |
 | consultando | Comprar, bloqueado | consultando, com o motivo em destaque |
@@ -642,7 +629,7 @@ Fundo `#211b2d`, opaco: a 97%, o dinheiro e os botões de trás apareciam sob o 
 | +--------+  R$ 300             |   | +--------+  R$ 300             |
 | Um computador simples, com ... |   | Um computador simples, com ... |
 | Estoque    5 de 5              |   | Estoque    5 de 5              |
-| Reposição  Em 35 min de jogo   |   | Reposição  Em 35 min de jogo   |
+| Reposição  Na semana 8         |   | Reposição  Na semana 8         |
 | Inclui     Mesa, monitor, ...  |   | Inclui     Mesa, monitor, ...  |
 | Tamanho    3 × 2 quadrados ... |   | Tamanho    3 × 2 quadrados ... |
 | Computadores                   |   | Computadores                   |
@@ -664,7 +651,7 @@ Fundo `#211b2d`, opaco: a 97%, o dinheiro e os botões de trás apareciam sob o 
 | |        | R$ 300                 |        computador|
 | +--------+ Um computador ...      |        básico    |
 | Estoque    4 de 5                 |        R$ 300    |
-| Reposição  Em 12 min de jogo      |                  |
+| Reposição  Na semana 8            |                  |
 |-----------------------------------+------------------|
 | ! Faltam R$ 200              [ Comprar por R$ 300 ]  |
 +------------------------------------------------------+
@@ -708,13 +695,13 @@ Fundo `#211b2d`, opaco: a 97%, o dinheiro e os botões de trás apareciam sob o 
 | Preço | R$ 300 (20/28, 600, em `--destaque`) |
 | Descrição | Um computador simples, com mesa e cadeira, para começar na garagem. (14/20) |
 | Estoque | 5 de 5 |
-| Reposição | Em 35 min de jogo |
+| Reposição | Na semana 8 |
 | Inclui | Mesa, monitor, mouse, teclado, gabinete e cadeira |
 | Tamanho | 3 × 2 quadrados do piso |
 
 Em tela baixa, a descrição fica ao lado da prévia, sob o preço, com nome 16/20, preço 18/24 e descrição 14/18. É o que faz Estoque e Reposição caberem em 568 × 320. Os rótulos usam `--apoio`.
 
-**Tempo até a reposição.** Mostre minutos de jogo, arredondados para cima, de "35 min" a "1 min". O jogador ainda não vê semanas, e "7 semanas" não teria com o que ser comparado. "De jogo" avisa que não é o relógio da parede: o tempo para na loja e na construção. Aparece sempre, mesmo com o estoque cheio. Na Etapa 4A, com a semana na HUD, passa a "Na semana 8".
+**Reposição.** Mostra a semana em que as unidades voltam (seção 32). Aparece sempre, mesmo com o estoque cheio.
 
 **Lista.** Vertical, com o nome da categoria como título de texto ("Computadores"), não como botão. Categorias sem produto não aparecem.
 
@@ -729,7 +716,7 @@ Botões com altura 48. Lado a lado, Cancelar e Confirmar compra dividem a largur
 | Situação | Linha | Botões |
 |---|---|---|
 | Pode comprar | nenhuma | **Comprar por R$ 300** (primário, largura toda) |
-| Esgotado (tem prioridade: ter dinheiro não resolveria) | Alerta: "Esgotado. Mais unidades em 12 min de jogo" | Comprar por R$ 300, bloqueado |
+| Esgotado (tem prioridade: ter dinheiro não resolveria) | Alerta: "Esgotado. Mais unidades na semana 8" | Comprar por R$ 300, bloqueado |
 | Sem saldo | Alerta: "Faltam R$ 200" | Comprar por R$ 300, bloqueado |
 | Confirmando | "Saldo depois da compra: **R$ 700**" | **Cancelar** (fundo `rgb(255 255 255 / 0.08)`) e **Confirmar compra** (primário) |
 
@@ -814,24 +801,23 @@ Ignore a repetição de tecla em L e em Enter.
 | Escolher um produto | O próprio item |
 | Comprar | Confirmar compra |
 | Cancelar a confirmação | Comprar |
-| Fechar sem comprar | Botão da loja |
+| Fechar sem comprar | Botão Menu |
 | Compra confirmada | Painel de canto, para Enter confirmar o lugar |
 | Abrir a pergunta | Continuar |
 | Continuar | Painel de canto |
 | Colocado | Botão do móvel |
-| Desistiu | Botão da loja |
+| Desistiu | Botão Menu |
 
 - A loja é `role="dialog"`, com `aria-modal="true"` e o título "Loja" como nome. O resto da HUD fica `inert`, menos a região `aria-live`, que deve ficar fora dele.
 - O botão Comprar tem `aria-label="Comprar Kit de computador básico por R$ 300"` e `aria-describedby` na linha do motivo. Confirmar compra tem `aria-describedby` na linha do saldo.
-- **Ordem do Tab na HUD:** Controles, Loja, Construir, câmera, móveis, HUD contextual, painel de canto ou Parar. Em colocando: Girar, Confirmar, Desistir da compra.
+- **Ordem do Tab na HUD:** a da seção 38. Em colocando: Girar, Confirmar, Desistir da compra.
 - **Menos animação:** sem a preferência, painel e fundo surgem em 120 ms, só com opacidade. Com ela, sem transição. A borda do saldo não pisca em nenhum caso.
 
 ## 29. Textos finais
 
 | Lugar | Teclado | Toque |
 |---|---|---|
-| Segunda dica | Compre um computador na loja | Compre um PC na loja (o outro não cabe em 320 px) |
-| Botão da loja em destaque | Loja | igual |
+| Segunda dica | Abra o menu e compre um computador na loja | igual |
 | Loja | Os das seções 23 a 25 | igual |
 | Situação inicial ao colocar | Arraste ou use as setas | Arraste para escolher o lugar |
 | Botões ao colocar | Girar, Confirmar, Desistir da compra | igual |
@@ -852,11 +838,7 @@ Valores vêm sempre dos dados, com `formatarDinheiro`. O devolvido é o que foi 
 
 Abrir a loja, confirmar e perguntar não têm anúncio extra: o foco já lê o conteúdo. No modo normal, não acrescente "Construção desligada", porque não foi o jogador que a ligou.
 
-**Painel Controles.** Na primeira seção, antes de "Abrir esta lista" no teclado e no fim da lista no toque:
-
-| | Teclado | Toque |
-|---|---|---|
-| Abrir a loja | L | Botão da sacola |
+**Painel Controles.** A linha da loja está na seção 38.
 
 ## 30. Conferir depois de implementar
 
@@ -864,16 +846,367 @@ Nas telas da seção 10 e em 768 × 1024:
 
 1. Nada é cortado nem se sobrepõe em consultando, confirmando, sem saldo, esgotado, colocando e perguntando. Repetir com saldo de R$ 12.345.678,90.
 2. Em 568 × 320, estoque e reposição aparecem sem rolar. Em todas, o rodapé está sempre visível.
-3. A partida começa sem móvel, com a loja em destaque. A segunda dica vem depois da primeira e some com o primeiro kit colocado.
+3. A partida começa sem móvel, com o menu em destaque. A segunda dica vem depois da primeira e some com o primeiro kit colocado.
 4. Apertar Enter ou tocar sem parar avança um passo só. Só Confirmar compra desconta, e uma vez: testar com dois toques rápidos em cada botão da sequência, em dois dedos ao mesmo tempo e com Enter segurado. Nenhum toque extra confirma o lugar nem desiste.
-5. Tocar duas vezes no botão da loja a deixa aberta. Tocar duas vezes em X a deixa fechada.
+5. Tocar duas vezes em Loja, no menu, a deixa aberta. Tocar duas vezes em X a deixa fechada.
 6. Sem saldo e esgotado mostram o motivo certo e não descontam. Com os dois ao mesmo tempo, vale esgotado.
 7. Com a loja aberta, andar, B, R, C, H, + e −, roda, arraste e pinça não afetam a garagem, e o tempo até a reposição não muda.
 8. Uma tecla de andar segurada ao abrir ou fechar só vale depois de solta.
 9. Abrir a loja andando, com a HUD de destino, com um móvel selecionado e com Controles aberto: tudo isso fecha e nada volta ao fechar.
 10. O kit aparece em lugar válido e visível, com a câmera em qualquer posição e zoom.
 11. Ao colocar, Esc, botão direito e B só abrem a pergunta. Continuar mantém posição e rotação.
-12. Desistir, pelos dois caminhos, devolve o valor e a unidade exatos. O primeiro kit desfeito traz de volta a loja em destaque.
+12. Desistir, pelos dois caminhos, devolve o valor e a unidade exatos. O primeiro kit desfeito traz de volta o destaque do menu.
 13. Confirmar ou desistir volta ao modo normal ou à construção, conforme de onde a loja foi aberta.
 14. Com vários kits, cada motivo da seção 27 aparece no caso certo.
 15. A compra inteira funciona só com o teclado, com foco sempre visível e preso na loja enquanto ela está aberta.
+
+# Menu, calendário e dívida (Etapa 4A)
+
+Nomes em `código` são das regras: `Acontecimento`, `recusaDoPagamento`, `maximoParaPagar`, `lerDinheiro`, `semanaAtual`, `progressoDaSemana`.
+
+## 31. Topo da HUD e menu geral
+
+```
+Fechado                            Aberto
++--------------------------------+ +--------------------------------+
+| [R$ 1.000] [Semana 1]      (=) | | [R$ 1.000] [Semana 1]      (<) |
+|            [===-----]          | |     +--------------------------+
+|                                | |     | Loja                     |
+|                                | |     |--------------------------|
+|                                | |     | Empréstimos e dívidas    |
+|                                | |     | Vence na semana 12       |
+|                                | |     |--------------------------|
+|                                | |     | Controles                |
++--------------------------------+ +-----+--------------------------+
+```
+
+| Elemento | Regra |
+|---|---|
+| Botão | Círculo de 46 × 46 em `top: 12`, `right: 12`. Fechado: três linhas. Aberto: seta curva de voltar para a esquerda e fundo `--destaque`. `aria-label="Menu"` nos dois casos, com `aria-expanded`. `title="Menu (M)"` ou `"Fechar o menu (M)"` |
+| Lista | `top: 64`, `right: 12`, 260 de largura, colada sob o botão. Fundo `#211b2d` opaco, cantos de `.painel`, linha divisória entre os itens. Fica acima do resto da HUD. Se não couber na altura, rola |
+| Item | Botão na largura toda, 52 de altura ou mais: ícone, nome e, no teclado, a tecla à direita em `--apoio` |
+
+Ícone da seta: `M9 5 4 10l5 5` e `M4 10h10a5.5 5.5 0 0 1 0 11h-2`.
+
+**Itens, nesta ordem:**
+
+| Item | Segunda linha (13/17, `--apoio`) | Tecla |
+|---|---|---|
+| Loja | nenhuma | L |
+| Empréstimos e dívidas | A da tabela abaixo | E |
+| Controles | nenhuma | H |
+
+| Situação da dívida | Segunda linha |
+|---|---|
+| Semanas 1 a 11 | Vence na semana 12 |
+| Semana 12 | Alerta: Vence nesta semana |
+| Semanas 13 e 14 | Vence na semana 15 |
+| Semana 15 | Alerta: Última semana para pagar |
+| Quitada | Quitado |
+
+"Alerta" é o triângulo da loja com texto em `#ff9d94`.
+
+**Controles foi para o menu,** e o botão "?" deixa de existir. É uma seção que já funciona, pouco usada, e a saída dela abre espaço para a semana em 320 px. O painel continua igual, em `top: 68`, `right: 12`, e H continua abrindo direto.
+
+**Comportamento**
+
+- É pequeno: **não para o tempo** nem a caminhada, e não muda o que está selecionado.
+- Fecha com o próprio botão, M, Esc, a escolha de um item, qualquer outro botão da HUD ou o direcional. Os dois últimos também fazem a sua ação.
+- Um toque na garagem só fecha o menu. O gesto inteiro é consumido, para o personagem não sair andando.
+- Andar com WASD ou setas não o fecha.
+- Esc fecha uma coisa por vez: menu, depois Controles, depois o que já valia.
+- Menu e Controles nunca ficam abertos juntos. Abrir um fecha o outro.
+- Na construção, funciona igual. Loja e dívida desfazem a seleção, como na seção 22.
+- No estado movendo, inclusive ao colocar uma compra, o botão some e L, E e M não fazem nada. H continua valendo.
+- Ao abrir uma janela grande, o menu fecha e não volta.
+
+**Garagem vazia.** O botão fechado e o item Loja ficam com fundo `--destaque` e texto `#241b2e`. A segunda dica passa a "Abra o menu e compre um computador na loja", em até duas linhas no toque: largura máxima de 242 em pé e da tela menos 320 deitado. As condições são as da seção 21.
+
+**Bolinha de aviso.** Círculo de 14 em `#ff9d94`, com borda de 2 em `#211b2d`, no canto superior direito do botão. Aparece com `aviso-multa`, `multa` e `aviso-falencia`, e some quando a janela da dívida é aberta. Enquanto existir, o nome do botão é "Menu, aviso sobre a dívida".
+
+## 32. Semana e pausa
+
+Painel de 72 × 46, em `top: 12`, 8 à direita do dinheiro. Não é botão.
+
+| Parte | Regra |
+|---|---|
+| Rótulo | "Semana", 12/14, `--apoio` |
+| Número | `semanaAtual`, 17/17, peso 600 |
+| Progresso | Barra de 3 de altura, a 10 das laterais e 5 da base. Trilho `rgb(255 255 255 / 0.14)`, cheio em `--apoio`. Segue `progressoDaSemana`, sem animação |
+| Em pausa | O rótulo vira "Em pausa" e o número ganha o ícone de pausa antes dele. A barra para |
+| Última semana do prazo (12 ou 15, com dívida) | Triângulo de alerta antes do número. Em pausa, vale o ícone de pausa |
+
+- O painel não muda de tamanho entre os estados. Cabe até três algarismos com ícone.
+- "Em pausa" vale para todo motivo de pausa. É visto na construção; nas janelas grandes, fica atrás do fundo escuro. Ao voltar de outra aba, o tempo segue na hora.
+- O nome lido é "Semana 12" ou "Semana 12, em pausa". O progresso não é anunciado.
+- O dinheiro mantém as regras da seção 21. Em 320 px, com R$ 12.345.678,90, sobram 34 px até o menu.
+- Dinheiro, semana e menu contam como HUD fixa na posição da HUD contextual (seção 4).
+
+**Reposição da loja.** O campo passa a "Na semana 8" e o motivo, a "Esgotado. Mais unidades na semana 8". A reposição acontece no fim das semanas 7, 14, 21...; mostre a semana seguinte a esse fim.
+
+## 33. Avisos
+
+| `Acontecimento` | Tipo | Título | Texto |
+|---|---|---|---|
+| Começo da partida | Cartão | nenhum | Você conseguiu o único empréstimo que lhe foi oferecido: R$ 1.000. Agora você tem 3 meses para pagar essa dívida. |
+| `nova-semana` | Central | nenhum | Semana 2 |
+| `aviso-multa` | Cartão | Última semana do prazo | Se a dívida não for paga até o fim da semana 12, entra uma multa de 5%, hoje de R$ 47,50. |
+| `multa` | Cartão | Multa de R$ 47,50 | O prazo venceu. Agora faltam R$ 997,50, e você tem até o fim da semana 15 para pagar. |
+| `aviso-falencia` | Cartão | Última semana para pagar | Faltam R$ 630. Se a dívida não for paga até o fim da semana 15, a empresa vai à falência e a partida termina. |
+| `quitacao` | Na janela da dívida | Seção 36 | |
+| `falencia` | Janela | Seção 37 | |
+
+**Central.** Painel com texto 26/34, peso 600, no centro da largura e a 30% da altura, nunca acima de `top: 66`. Dura 2,5 s e não recebe toques.
+
+**Cartão**
+
+| Parte | Regra |
+|---|---|
+| Lugar | `top: 66`, centralizado, 420 de largura ou a da tela menos 24 |
+| Celular deitado com até 700 de largura | De `left: 158` a `right: 66`, para não cobrir o direcional nem a câmera |
+| Conteúdo | Ícone, título 15/20 (peso 600), texto 14/19 e X de 46 × 46. Fundo a 95% |
+| Ver a dívida | Nos três avisos da dívida, 44 de altura. Abre a janela e encerra o cartão |
+| Duração | 12 s visível |
+| Toques | Só os botões recebem. O resto do cartão deixa o toque passar para a garagem |
+
+- O tempo do cartão para com o ponteiro sobre ele ou com o foco em um de seus botões.
+- Quando ele some, nada se perde: ficam o triângulo na semana, a bolinha no menu e a segunda linha do item.
+- O cartão conta como HUD fixa para a HUD contextual. Se não houver outro lugar, ela fica por cima.
+- Nenhum aviso pausa o jogo, rouba o foco ou interrompe a caminhada. Esc não fecha o cartão.
+
+**Fila.** Um aviso por vez, na ordem em que as regras os entregam: primeiro "Semana 12", depois o cartão.
+
+- Com o menu, Controles, a construção ou uma janela grande na tela, os avisos esperam. Um que já estava visível se esconde e volta com o tempo que restava.
+- Se esperarem duas semanas novas, mostre só a última. Um cartão da dívida substitui outro mais antigo.
+- Abrir a janela da dívida descarta os cartões da dívida que esperam.
+- O recado curto (seção 26) fica embaixo e não entra na fila.
+- Falência e nova partida esvaziam a fila.
+
+## 34. Janela "Empréstimos e dívidas"
+
+Abre pelo menu, por E ou por "Ver a dívida". É uma janela grande e segue a loja em tudo: o que termina ao abrir, garagem bloqueada, tempo parado, fundo escuro, `inert`, foco preso e proteção de 400 ms a cada troca de tela (seções 22 e 28).
+
+| Formato (como na seção 23) | Painel |
+|---|---|
+| Largo | 480 de largura, centralizado |
+| Tela baixa | A 8 das bordas, até 720 de largura, centralizado na altura. Conteúdo em duas colunas |
+| Estreito | A 8 das bordas, encostado embaixo, até 480 de largura |
+
+A altura é a do conteúdo. Cabeçalho e rodapé ficam fixos e o meio rola.
+
+| De | Ação | Para |
+|---|---|---|
+| **resumo** | Pagar parte | **valor** |
+| resumo | Quitar tudo | **confirmando**, com o restante inteiro |
+| valor | Continuar ou Enter, valor aceito | confirmando |
+| valor | Continuar ou Enter, valor recusado | valor, com o motivo em destaque |
+| valor | Voltar, Esc, botão direito ou toque fora | resumo |
+| confirmando | Cancelar, Esc, botão direito ou toque fora | De onde veio, com o valor mantido |
+| confirmando | Confirmar | resumo, ou **quitado**. É só aqui que o dinheiro sai |
+| resumo, quitado | Esc, botão direito ou toque fora | Fechada |
+| qualquer | X ou E | Fechada, sem pagar |
+
+No estado valor, E não fecha: o foco está em um campo de texto.
+
+**Resumo (320 × 568) e confirmação**
+
+```
++--------------------------------+   +--------------------------------+
+| Empréstimos e dívidas      [x] |   | Pagar R$ 300?              [x] |
+|--------------------------------|   |--------------------------------|
+| Falta pagar                    |   | Seu saldo    R$ 1.000 > R$ 700 |
+| R$ 1.000                       |   | Falta pagar  R$ 1.000 > R$ 700 |
+| [----------------------------] |   |--------------------------------|
+| Pago: R$ 0                     |   | [Cancelar]  [    Confirmar   ] |
+| Total      R$ 1.000            |   +--------------------------------+
+| Prazo      Fim da semana 12    |
+|            (faltam 12 semanas) |
+| Se vencer  Multa de 5% (R$ 50  |
+|            hoje) e mais 3 ...  |
+| Seu saldo  R$ 1.000            |
+|--------------------------------|
+| i Sem computador, você pode    |
+|   pagar até R$ 700             |
+| [Pagar parte]  [ Quitar tudo ] |
++--------------------------------+
+```
+
+| Campo | Conteúdo |
+|---|---|
+| Falta pagar | 28/36, peso 600 |
+| Barra | 8 de altura, cheia em `#7ddba3` na proporção de pago sobre total. Decorativa: o texto "Pago: R$ 300" vem logo abaixo |
+| Total | R$ 1.000. Depois da multa: "R$ 1.047,50, com multa de R$ 47,50" |
+| Prazo | "Fim da semana 12 (faltam 12 semanas)". A conta inclui a semana atual. Na última: "(é nesta semana)" |
+| Se vencer | Antes da multa: "Multa de 5% (R$ 50 hoje) e mais 3 semanas de prazo". Depois: "Falência: a partida termina" |
+| Seu saldo | R$ 1.000 |
+
+Em tela baixa, a primeira coluna tem Falta pagar, barra e Pago; a segunda, o resto.
+
+**Linha acima dos botões.** Uma só, a primeira que valer. Informação: ícone "i" e `--apoio`. Alerta: triângulo e `#ff9d94`.
+
+| Situação | Linha | Pagar parte | Quitar tudo |
+|---|---|---|---|
+| Acabou de pagar | Certo, em `#7ddba3`: "Pagamento de R$ 300 feito" | conforme o saldo | conforme o saldo |
+| Pode quitar | nenhuma | fundo claro | primário |
+| Sem saldo | Alerta: "Você não tem saldo para pagar" | bloqueado | bloqueado |
+| Sem computador, e a reserva não deixa pagar nada | Alerta: "Guarde R$ 300 para comprar o computador" | bloqueado | bloqueado |
+| Sem computador, e a reserva só deixa pagar uma parte | Informação: "Sem computador, você pode pagar até R$ 700" | primário | bloqueado |
+| Saldo menor que a dívida | Informação: "Para quitar, faltam R$ 370" | primário | bloqueado |
+
+Bloqueado segue a seção 3: acionado, destaca e anuncia a linha. Se ela estiver com "Pagamento feito", passa antes ao motivo.
+
+Na confirmação de Quitar tudo, ou de uma parte igual ao restante, o título é "Quitar a dívida?" e a primeira linha é "Pagamento: R$ 630". A seta entre os valores é lida como "passa a".
+
+## 35. Escolher o valor
+
+```
+Celular em pé                        Celular deitado
++--------------------------------+   +------------------------------------------+
+| Pagar uma parte            [x] |   | Pagar uma parte                      [x] |
+|--------------------------------|   |------------------------------------------|
+| Quanto pagar?                  |   | [ R$ 300               ] | [1] [2] [3]   |
+| [ R$ 300                     ] |   | i Você pode pagar até    | [4] [5] [6]   |
+| i Você pode pagar até R$ 700   |   |   R$ 700                 | [7] [8] [9]   |
+| [+ R$ 50] [+ R$ 100] [Máximo]  |   | [+ R$ 50][+ R$ 100][Máx.]| [,] [0] [<]   |
+| [   1   ] [   2   ] [   3    ] |   | [Voltar] [  Continuar  ] |               |
+| [   4   ] [   5   ] [   6    ] |   +------------------------------------------+
+| [   7   ] [   8   ] [   9    ] |
+| [   ,   ] [   0   ] [   <    ] |   No computador, sem as teclas de número.
+|--------------------------------|   O botão é sempre "Máximo", por extenso.
+| [ Voltar ]  [    Continuar   ] |
++--------------------------------+
+```
+
+**No toque, o jogo tem as próprias teclas.** O teclado do aparelho cobriria o motivo e o botão Continuar, e em 568 × 320 não sobraria nada. O campo usa `inputmode="none"`: não chama o teclado do aparelho, mas aceita um teclado físico. Toque ou teclado é decidido ao entrar nesta tela e não muda até sair dela.
+
+| Parte | Regra |
+|---|---|
+| Campo | `input` de texto, 52 de altura (46 em tela baixa), 24 de letra, borda de 2 em `--apoio`, "R$" fixo à esquerda. Começa vazio. Com foco, borda em `--destaque` |
+| Teclas | 46 de altura ou mais (48 em tela baixa), vão de 4. Uma vírgula, dois centavos e nove algarismos antes dela; o que passar disso é ignorado |
+| Pontos de milhar | As teclas do jogo os colocam sozinhas. Texto digitado em teclado físico não é alterado |
+| + R$ 50, + R$ 100 | Somam ao valor do campo, sem passar de `maximoParaPagar`. Campo vazio ou ilegível conta como zero |
+| Máximo | Preenche com `maximoParaPagar` |
+| Linha de baixo | Duas linhas de altura, sempre reservadas, para os botões não mudarem de lugar |
+
+- A leitura é a de `lerDinheiro`. Antes dela, retire uma vírgula no fim: é quem ainda está digitando os centavos.
+- **Toques rápidos nas teclas contam todos.** A proteção contra toque repetido vale para trocas de tela, e não entre teclas, somas ou Máximo. A distância de 30 px da seção 22 também não vale entre eles.
+- Apagar tira um algarismo por toque.
+
+| Caso | Linha | Continuar |
+|---|---|---|
+| Campo vazio | Informação: "Você pode pagar até R$ 700" | bloqueado |
+| Valor aceito | A mesma | primário |
+| `valor-invalido` | Alerta: "Digite um valor maior que zero" | bloqueado |
+| `ambiguo` | Alerta: "Use vírgula para os centavos, como 300,50" | bloqueado |
+| `invalido` | Alerta: "Digite só números, como 300 ou 300,50" | bloqueado |
+| `acima-do-saldo` | Alerta: "Você só tem R$ 1.000" | bloqueado |
+| `acima-do-restante` | Alerta: "Para quitar, bastam R$ 630" | bloqueado |
+| `reserva-do-computador` | Alerta: "Guarde R$ 300 para o computador. Pague até R$ 700" | bloqueado |
+
+O valor nunca é corrigido sozinho. Se a regra recusar ao confirmar, volte a valor, ou ao resumo se veio de Quitar tudo, com o motivo. Nada é descontado.
+
+## 36. Dívida quitada
+
+| Momento | Conteúdo |
+|---|---|
+| Ao quitar | Troféu de 48 em `--destaque`. "Dívida quitada!" (22/28, peso 600). "Você pagou R$ 1.047,50 e terminou na semana 9. Agora tudo o que ganhar é seu." Botão **Continuar jogando**, que fecha |
+| Ao abrir de novo | O mesmo troféu. "Nenhuma dívida" e "Você pagou R$ 1.047,50 ao todo." Botão **Fechar** |
+
+O item continua no menu, com "Quitado". Triângulo, bolinha e avisos da dívida não aparecem mais. Um cartão que esperava na fila é descartado.
+
+## 37. Falência
+
+Quando a semana 15 termina com dívida, tudo o que estiver aberto fecha e esta janela aparece na hora. Não há aviso de "Semana 16".
+
+```
++--------------------------------+
+| Falência                       |
+|--------------------------------|
+| O prazo extra acabou com a     |
+| dívida em aberto. Sua empresa  |
+| fechou as portas.              |
+| Semanas jogadas  15            |
+| Dívida paga      R$ 400 de ... |
+| Faltou pagar     R$ 630        |
+| Saldo final      R$ 12,50      |
+| Computadores     1             |
+|--------------------------------|
+| [         Nova partida       ] |
++--------------------------------+
+```
+
+- Não tem X. Esc, toque fora, M, L, E e H não fazem nada.
+- Em tela baixa, o texto fica à esquerda e os números, à direita.
+- **Nova partida** recomeça na hora, sem recarregar e sem confirmação: não há mais nada a perder. Voltam garagem vazia, R$ 1.000, semana 1, câmera e dicas iniciais, e o cartão do empréstimo.
+- O foco vai para o título, e não para o botão, para um Enter de reflexo não pular o resumo.
+
+## 38. Teclado, foco e leitor de tela
+
+| Tecla | Onde | Ação |
+|---|---|---|
+| M | Garagem e construção, menos movendo | Abre ou fecha o menu |
+| E | Garagem e construção, menos movendo | Abre a dívida |
+| E | Janela da dívida, menos em valor | Fecha |
+| Enter | valor | Continuar |
+| Esc | Menu, janela da dívida | Fecha o menu; volta um nível na janela |
+
+Ignore a repetição das três. Com a loja aberta, E não faz nada. Com a dívida aberta, L não faz nada.
+
+| Momento | Foco (com `preventScroll`) |
+|---|---|
+| Abrir o menu pelo botão ou M | Continua no botão, ou vai para ele. Tab entra na lista |
+| Fechar o menu sem escolher | Botão Menu, se o foco estava no menu |
+| Abrir a dívida, ou voltar ao resumo | Título da janela |
+| Entrar em valor | Campo |
+| Ir para a confirmação | Confirmar |
+| Cancelar a confirmação | Campo, ou Quitar tudo |
+| Quitar | Continuar jogando |
+| Fechar loja, dívida ou Controles | Botão Menu. Ao fechar a loja no estado movendo, vale a seção 28 |
+| Fechar o cartão | Nenhum elemento |
+
+- **Ordem do Tab:** Menu, itens do menu, botões do cartão, Construir, câmera, móveis, HUD contextual, painel de canto ou Parar.
+- O menu é uma lista de botões comuns, sem `role="menu"`: setas continuam a andar com o personagem.
+- As janelas são `role="dialog"`, com `aria-modal="true"` e o título como nome.
+- O campo tem o rótulo "Quanto pagar, em reais", também em tela baixa, onde o texto some. `aria-describedby` aponta para a linha de baixo e `aria-invalid` acompanha os alertas. Teclas: "Vírgula" e "Apagar".
+- **Menos animação:** sem a preferência, menu, avisos e janelas surgem em 120 ms, só com opacidade. Com ela, sem transição.
+
+**Só para leitor de tela,** na região `aria-live`
+
+| Momento | Texto |
+|---|---|
+| Avisos | O título e o texto do aviso, quando ele aparece |
+| Alerta em valor | O motivo, 600 ms depois da última tecla |
+| Somar ou Máximo | R$ 350. |
+| Ação bloqueada | O motivo, com ponto final |
+| Pagamento | Pagamento de R$ 300 feito. Faltam R$ 700. |
+| Quitação | Dívida quitada! |
+| X | Fechar empréstimos e dívidas; no cartão, Fechar aviso |
+
+**Painel Controles.** Na primeira seção:
+
+| | Teclado | Toque |
+|---|---|---|
+| Abrir o menu | M | Botão com três linhas |
+| Abrir a loja | L | No menu |
+| Ver a dívida | E | No menu |
+
+"Abrir esta lista" continua em H e só aparece no teclado.
+
+## 39. Conferir depois de implementar
+
+Nas telas da seção 10 e em 768 × 1024:
+
+1. Nada é cortado nem se sobrepõe no topo, no menu, nos avisos e em cada estado da janela. Repetir com R$ 12.345.678,90 e com a semana 104 em pausa.
+2. Em 320 × 568 e 568 × 320, campo, motivo, teclas e Continuar aparecem juntos, sem rolar, e o teclado do aparelho não abre.
+3. O menu abre a loja, a dívida e Controles, e nada mais. Um toque na garagem só o fecha.
+4. Com o menu aberto o tempo anda. Na construção, nas janelas e com a aba escondida ele para, e a HUD mostra "Em pausa".
+5. A semana vira sem soltar teclas, direcional, arraste de câmera nem caminhada.
+6. Semana e cartão aparecem em sequência. Um aviso adiado pelo menu ou por uma janela volta depois.
+7. O cartão não recebe toques fora dos botões e não cobre direcional nem câmera.
+8. Cada recusa da seção 35 mostra o texto certo e não desconta. Testar 0, "300.50", "1,234", "abc", vazio e "300,".
+9. Tocar rápido em "1", "0", "0" resulta em 100. Tocar duas vezes em Continuar não confirma; duas vezes em Confirmar paga uma vez só. Repetir com Enter.
+10. Sem computador, o máximo deixa exatamente R$ 300. Com computador, a reserva some.
+11. Pagar tudo por uma parte igual ao restante leva à tela de dívida quitada.
+12. A multa muda total, prazo, "Se vencer", segunda linha do menu e aviso, uma vez só.
+13. Quitar na semana 15 evita a falência. Sem quitar, a falência fecha tudo e Nova partida volta ao começo, inclusive aviso e dicas.
+14. Tudo funciona só com o teclado, com foco visível e preso nas janelas.

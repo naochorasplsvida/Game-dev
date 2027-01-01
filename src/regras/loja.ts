@@ -29,10 +29,11 @@ export interface CompraPendente {
   preco: number;
 }
 
-export type Recusa = 'compra-pendente' | 'sem-estoque' | 'sem-saldo';
+export type Recusa = 'falida' | 'compra-pendente' | 'sem-estoque' | 'sem-saldo';
 
 /** Por que a compra não pode ser feita agora, ou nulo se pode. */
 export function recusaDe(partida: Partida, tipo: TipoObjeto): Recusa | null {
+  if (partida.falida) return 'falida';
   if (partida.compraPendente) return 'compra-pendente';
   if (partida.estoque[tipo] < 1) return 'sem-estoque';
   if (partida.dinheiro < PRODUTOS[tipo].preco) return 'sem-saldo';

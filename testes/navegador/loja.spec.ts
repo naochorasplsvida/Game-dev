@@ -201,11 +201,11 @@ test('sem saldo e esgotado dizem o motivo, não cobram, e o estoque volta com o 
   await jogo.evaluate(() => {
     const { partida } = window.__jogo.cena;
     partida.estoque['kit-basico'] = 0;
-    partida.proximaReposicao = 12 * 60_000 - 100;
+    partida.tempo = 23 * 60_000 + 100; // de 35 min, faltam quase 12
   });
   await tentar(/^\s*Esgotado\. Mais unidades em 12 min de jogo\.?$/);
 
-  await jogo.evaluate(() => (window.__jogo.cena.partida.proximaReposicao = 1));
+  await jogo.evaluate(() => (window.__jogo.cena.partida.tempo = 35 * 60_000 - 1));
   await expect.poll(async () => (await situacao(jogo)).estoque).toBe(5);
   await acionar(jogo, 'Loja');
   await expect(jogo.locator('.vitrine .estoque')).toHaveText('5 de 5');
@@ -214,9 +214,9 @@ test('sem saldo e esgotado dizem o motivo, não cobram, e o estoque volta com o 
 
 test('com a loja aberta, o tempo para e nenhum comando chega à garagem', async ({ jogo, hasTouch }) => {
   await preparar(jogo, TRES);
-  const falta = () => jogo.evaluate(() => window.__jogo.cena.partida.proximaReposicao);
-  const inicio = await falta();
-  await expect.poll(falta).toBeLessThan(inicio - 100);
+  const tempo = () => jogo.evaluate(() => window.__jogo.cena.partida.tempo);
+  const inicio = await tempo();
+  await expect.poll(tempo).toBeGreaterThan(inicio + 100);
 
   // Andando, com Controles aberto e uma tecla segurada: tudo acaba ao abrir.
   await botao(jogo, 'Controles').click();
@@ -225,7 +225,7 @@ test('com a loja aberta, o tempo para e nenhum comando chega à garagem', async 
   await acionar(jogo, 'Loja');
   await expect(jogo.locator('#controles')).toBeHidden();
   await tempoDeJogo(jogo, 50);
-  const antes = [await estado(jogo), await falta()];
+  const antes = [await estado(jogo), await tempo()];
 
   for (const tecla of ['a', 'b', 'r', 'c', 'h', '+', '-', 'ArrowUp']) await jogo.keyboard.press(tecla);
   const { width, height } = jogo.viewportSize()!;
@@ -243,7 +243,7 @@ test('com a loja aberta, o tempo para e nenhum comando chega à garagem', async 
     await jogo.mouse.up();
   }
   await tempoDeJogo(jogo, 300);
-  expect([await estado(jogo), await falta()]).toEqual(antes);
+  expect([await estado(jogo), await tempo()]).toEqual(antes);
   expect(await situacao(jogo)).toMatchObject({ loja: 'consultando', modo: 'normal' });
   await expect(jogo.locator('#controles')).toBeHidden();
 
@@ -252,24 +252,24 @@ test('com a loja aberta, o tempo para e nenhum comando chega à garagem', async 
   expect((await situacao(jogo)).loja).toBe('fechada');
   await tempoDeJogo(jogo, 200);
   expect((await estado(jogo)).x).toBe((antes[0] as { x: number }).x);
-  const depois = await falta();
-  expect(depois).toBeLessThan(antes[1] as number);
-  expect(depois).toBeGreaterThan((antes[1] as number) - 5000);
+  const depois = await tempo();
+  expect(depois).toBeGreaterThan(antes[1] as number);
+  expect(depois).toBeLessThan((antes[1] as number) + 5000);
 
   await acionar(jogo, 'Construir');
   await tempoDeJogo(jogo, 50);
-  const parado = await falta();
+  const parado = await tempo();
   await tempoDeJogo(jogo, 300);
-  expect(await falta()).toBe(parado);
+  expect(await tempo()).toBe(parado);
 });
 
 test('o tempo volta a correr depois da construção, de desistir e de colocar, pela conta do quadro', async ({ jogo }) => {
-  /** Quanto a reposição avança em um quadro de 1 s: o tempo real, sem o limite de 100 ms do movimento. */
+  /** Quanto o tempo de jogo avança em um quadro de 1 s: o tempo real, sem o limite de 100 ms do movimento. */
   const quadro = () => jogo.evaluate(() => {
     const { cena } = window.__jogo;
-    const antes = cena.partida.proximaReposicao;
+    const antes = cena.partida.tempo;
     cena.update(0, 1000);
-    return antes - cena.partida.proximaReposicao;
+    return Math.round(cena.partida.tempo - antes);
   });
   expect(await quadro()).toBe(1000);
   await acionar(jogo, 'Construir');
@@ -528,7 +528,7 @@ for (const [width, height, projeto] of TAMANHOS) test(`em ${width} x ${height}, 
   await expect.poll(() => jogo.evaluate(() => window.__jogo.cena.scale.displaySize.width)).toBeCloseTo(width, 0);
   for (const dinheiro of [1000_00, 12_345_678_90]) {
     const nome = `R$ ${dinheiro / 100}`;
-    await preparar(jogo, [], { dinheiro, estoque: { 'kit-basico': 5 }, proximaReposicao: 12 * 60_000 });
+    await preparar(jogo, [], { dinheiro, estoque: { 'kit-basico': 5 }, tempo: 23 * 60_000 });
     await conferir(`${nome}, vazia`);
     await acionar(jogo, 'Loja');
     await conferir(`${nome}, consultando`);

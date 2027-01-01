@@ -2,20 +2,21 @@ import type { Objeto, TipoObjeto } from './construcao';
 import type { Direcao } from './direcao';
 import { GARAGEM_INICIAL, centro, type Garagem } from './garagem';
 import { ESTOQUE_INICIAL, type CompraPendente } from './loja';
-import { CICLO_REPOSICAO } from './relogio';
 
 /** Aumentar sempre que o formato de `Partida` mudar. */
-export const VERSAO_PARTIDA = 2;
+export const VERSAO_PARTIDA = 3;
 
 /** Estado da partida, só com dados que cabem em JSON. Dinheiro é sempre em centavos inteiros. */
 export interface Partida {
   versao: number;
+  /** Tempo de jogo desde o começo, em ms. A semana e a reposição do estoque saem daqui. */
+  tempo: number;
+  /** Fim da partida: nada mais avança. */
+  falida: boolean;
   dinheiro: number;
   divida: Divida;
   /** Unidades à venda de cada produto. */
   estoque: Record<TipoObjeto, number>;
-  /** Quanto falta para a reposição do estoque, em ms de jogo. */
-  proximaReposicao: number;
   /** Produto já pago que ainda não tem lugar na garagem. */
   compraPendente: CompraPendente | null;
   personagem: { x: number; y: number; direcao: Direcao };
@@ -24,7 +25,10 @@ export interface Partida {
 }
 
 export interface Divida {
+  /** O empréstimo mais a multa. */
   total: number;
+  /** Zero até a multa entrar, uma vez só. */
+  multa: number;
   pago: number;
 }
 
@@ -34,14 +38,14 @@ export const restante = ({ total, pago }: Divida): number => total - pago;
 /** O dinheiro do começo é o do empréstimo. */
 export const EMPRESTIMO = 1000_00;
 
-
 export function criarPartida(): Partida {
   return {
     versao: VERSAO_PARTIDA,
+    tempo: 0,
+    falida: false,
     dinheiro: EMPRESTIMO,
-    divida: { total: EMPRESTIMO, pago: 0 },
+    divida: { total: EMPRESTIMO, multa: 0, pago: 0 },
     estoque: { ...ESTOQUE_INICIAL },
-    proximaReposicao: CICLO_REPOSICAO,
     compraPendente: null,
     personagem: { ...centro(GARAGEM_INICIAL), direcao: 'sul' },
     garagem: { ...GARAGEM_INICIAL },
@@ -57,4 +61,23 @@ export function formatarDinheiro(centavos: number): string {
     minimumFractionDigits: centavos % 100 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(centavos / 100);
+}
+
+export type Leitura =
+  | { centavos: number }
+  /** `ambiguo`: só números e separadores, mas fora do formato brasileiro, como "1,234" e "300.50". */
+  | { erro: 'vazio' | 'ambiguo' | 'invalido' };
+
+/**
+ * Lê um valor digitado: "300", "1.234,56" e "R$ 50". O ponto só separa milhares
+ * e a vírgula só separa centavos; na dúvida, recusa em vez de adivinhar.
+ */
+export function lerDinheiro(texto: string): Leitura {
+  const valor = texto.trim().replace(/^R\$\s*/i, '');
+  if (valor === '') return { erro: 'vazio' };
+  const partes = /^(\d+|\d{1,3}(?:\.\d{3})+)(?:,(\d{1,2}))?$/.exec(valor);
+  if (!partes) return { erro: /^[\d.,]*\d[\d.,]*$/.test(valor) ? 'ambiguo' : 'invalido' };
+  const reais = Number(partes[1]!.replaceAll('.', ''));
+  const centavos = reais * 100 + Number((partes[2] ?? '').padEnd(2, '0'));
+  return Number.isSafeInteger(centavos) ? { centavos } : { erro: 'invalido' };
 }

@@ -66,6 +66,11 @@ export class CenaGaragem extends Phaser.Scene {
     this.relogio = new Relogio(this.partida);
   }
 
+  /** Recomeça do zero, sem recarregar a página. */
+  novaPartida(): void {
+    this.scene.restart({ partida: criarPartida() });
+  }
+
   preload(): void {
     const imagens = {
       exterior, ferramentas, janela, mancha, parede, piso, portao, sombra, topo,
@@ -169,7 +174,8 @@ export class CenaGaragem extends Phaser.Scene {
   }
 
   override update(_tempo: number, delta: number): void {
-    this.relogio.pausar('loja', this.loja.modo.aberta);
+    this.relogio.pausar('segundo-plano', document.hidden);
+    this.relogio.pausar('janela', this.loja.modo.aberta);
     this.relogio.pausar('construcao', this.construcao.modo.ativo);
     this.relogio.avancar(delta); // o tempo real, sem o limite do movimento
     const dt = Math.min(delta / 1000, DT_MAXIMO);
