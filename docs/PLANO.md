@@ -43,14 +43,12 @@ Detalhes no `docs/GDD.md`, nos trechos com **[decidido]** e na seção 18.
 | Etapa | Situação | Regra proposta |
 |---|---|---|
 | 3 | Fechar o jogo antes de colocar um kit comprado | Desfaz a compra |
-| 4 | Onde pagar a dívida | Tocar no dinheiro abre "Finanças". Dívida e prazo ficam visíveis |
-| 4 | Pausa nas outras janelas | Toda janela que cobre a garagem pausa; avisos não. Pausa também em segundo plano |
-| 4 | Momento do vencimento | Multa ao terminar a semana 12 e falência ao terminar a 15, com aviso antes |
-| 4 | Lista de trabalhos vazia | Sempre há pelo menos um trabalho fácil |
 | 5 | Onde salvar e sair | Um botão de menu. Manual e automático gravam no mesmo espaço |
 | 5 | Conteúdo de Configurações | Só opções com efeito real, como tamanho da interface e menos animações |
 
 Confirmadas para a Etapa 3 (detalhes no `docs/GDD.md`, seção 11): "Desistir da compra" devolve dinheiro e estoque; a reposição para nas pausas da semana; mais de um kit é permitido, sem aviso, porque no futuro haverá contratação de pessoas.
+
+Confirmadas para a Etapa 4 (detalhes no `docs/GDD.md`, seções 9, 10, 14 e 18): menu geral no lugar do botão da loja; pausa em toda janela grande e em segundo plano; multa ao fim da semana 12 e falência ao fim da 15, com aviso uma semana antes; trabalhos fáceis garantidos só nas 8 primeiras semanas; aviso "Difícil para você" sem impedir; pagamento proporcional ao que ficou pronto no prazo; reputação; quitação entre as semanas 8 e 10.
 
 Podem esperar: contratar pessoas, vender ou remover objetos, som e música, acelerar o tempo enquanto se trabalha.
 
@@ -82,15 +80,15 @@ Cuidado apontado na revisão da 2B: `Teclado`, `Andar`, `Construcao` e `Hud` esc
 Pronto quando: a partida começa sem kit, com R$ 1.000 e dívida de R$ 1.000; só a confirmação desconta R$ 300, uma vez, mesmo com toque duplo; compra sem saldo ou estoque é bloqueada com o motivo; o tempo para na loja e na construção e continua do mesmo ponto; o estoque volta a 5 após 7 semanas.
 
 **Etapa 4A. Calendário e dívida**
-1. Semana na HUD, avisos (incluindo o do empréstimo) e tela de finanças (`ui-ux`)
-2. Corrigir as teclas WASD em campos de texto; calendário, pagamentos, multa, prazo extra, falência e nova partida (`programador`)
+1. Menu geral no lugar do botão da loja, semana na HUD, avisos (incluindo o do empréstimo) e tela "Empréstimos e dívidas" (`ui-ux`)
+2. Calendário, pagamentos, multa, prazo extra, falência e nova partida (`programador`)
 
-Pronto quando: a semana muda a cada 5 minutos sem travar os controles; pagamentos atualizam os valores e recusam excesso; a multa de 5% entra uma só vez; a falência nunca ocorre com a dívida quitada; "Nova partida" recomeça sem recarregar.
+Pronto quando: o menu geral abre a loja e a dívida, e só mostra seções que funcionam; a semana muda a cada 5 minutos sem travar os controles; pagamentos atualizam os valores e recusam excesso; a multa de 5% entra uma só vez; a falência nunca ocorre com a dívida quitada; "Nova partida" recomeça sem recarregar.
 
 **Etapa 4B. Trabalhos rápidos e habilidades**
-1. Valores simulados (`balanceamento`), telas (`ui-ux`), animações do personagem (sentar, digitar, mouse, coçar a cabeça, pensar, levantar) e do monitor, nas quatro rotações (`designer-2d`) e código (`programador`)
+1. Regras da reputação (`game-designer`), valores simulados (`balanceamento`), telas (`ui-ux`), animações do personagem (sentar, digitar, mouse, coçar a cabeça, pensar, levantar) e do monitor, nas quatro rotações (`designer-2d`) e código (`programador`)
 
-Pronto quando: a lista muda sozinha com o tempo; o trabalho pausa ao levantar e continua ao voltar; atraso e dificuldade mudam o pagamento; as habilidades sobem; dá para comprar o kit e quitar a dívida no prazo jogando bem, e falir jogando mal.
+Pronto quando: a lista muda sozinha com o tempo; o trabalho pausa ao levantar e continua ao voltar; prazo, parte pronta e dificuldade mudam o pagamento; a reputação muda os trabalhos oferecidos; as habilidades sobem; dá para comprar o kit e quitar a dívida no prazo jogando bem, e falir jogando mal.
 
 Notas da revisão da Etapa 3 sobre o relógio:
 - `passarTempo` termina cedo quando ainda falta tempo para repor o estoque. Separar a reposição em função própria antes de acrescentar semana, prazos e trabalhos.

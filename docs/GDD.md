@@ -262,7 +262,7 @@ Ao fechar a loja ou desativar a construção, o cronômetro deverá continuar de
 
 Utilizar um sistema centralizado de pausa para evitar inconsistências.
 
-As regras de pausa das futuras interfaces serão definidas posteriormente.
+**[decidido]** O tempo também para em toda janela grande, como a da dívida e a lista de trabalhos, e quando o jogador troca de aba ou de aplicativo. Avisos rápidos não param o tempo.
 
 ## 10. EMPRÉSTIMO E PAGAMENTO
 
@@ -294,6 +294,10 @@ Caso a dívida não seja quitada após 12 semanas:
 1. Aplicar multa única de 5% sobre o saldo devedor restante.
 2. Conceder mais 3 semanas para quitar a dívida.
 3. Se o prazo adicional terminar sem a quitação, declarar falência e encerrar a partida.
+
+**[decidido]** A multa entra quando a semana 12 termina e a falência, quando a semana 15 termina. O jogo avisa uma semana antes de cada uma.
+
+**[decidido]** Ritmo: quem faz tudo certo, ou joga com calma e sem grandes gastos, quita a dívida entre as semanas 8 e 10.
 
 O sistema deverá verificar se a dívida foi quitada antes de declarar a falência.
 
@@ -503,7 +507,10 @@ Elementos
 Organização sugerida
 
 - Dinheiro no canto superior esquerdo.
-- Loja no canto superior direito.
+- Loja no canto superior direito. **[decidido]** Substituída pelo menu geral.
+
+**[decidido]** Menu geral: no canto superior direito, um botão redondo com três linhas abre, logo abaixo, a lista das seções disponíveis (Loja, Empréstimos e dívidas, e as que vierem). Aberto, o botão vira uma seta de voltar, que fecha a lista. Só aparecem seções que já funcionam.
+
 - Construção em posição de fácil acesso.
 - Controles de câmera integrados e discretos.
 
@@ -614,11 +621,12 @@ O personagem tem três habilidades, cada uma com seu nível: **Programação**, 
 
 Uma interface lista os trabalhos disponíveis no momento, com tipo, tempo, dificuldade, habilidade usada, prazo e pagamento. Exemplos de tipo: mecânica de velocidade, ataque simples, IA do goblin.
 
-- **Disponibilidade:** cada trabalho fica na lista por um tempo próprio e some quando ele acaba. Depois de um intervalo aleatório pode surgir outro. *(sugestão)* Sempre há pelo menos um trabalho fácil, para o jogador nunca ficar sem opção.
+- **Disponibilidade:** cada trabalho fica na lista por um tempo próprio e some quando ele acaba. Depois de um intervalo aleatório pode surgir outro. **[decidido]** Nas primeiras 8 semanas sempre há alguns trabalhos fáceis; depois disso a lista pode ficar vazia às vezes.
 - **Limite:** um trabalho aceito por vez. Para pegar outro, é preciso entregar ou desistir do atual.
-- **Dificuldade:** comparada com o nível da habilidade usada. Um trabalho difícil demais demora mais e sai com qualidade menor, pagando menos.
+- **Dificuldade:** comparada com o nível da habilidade usada. Um trabalho difícil demais demora mais e sai com qualidade menor, pagando menos. **[decidido]** A lista avisa "Difícil para você", mas deixa aceitar.
 - **Execução:** o personagem senta ao computador e uma barra mostra o progresso. Ele pode levantar quando quiser; o trabalho para e continua de onde parou.
-- **Prazo:** em semanas. Entregar atrasado paga menos; atrasar demais cancela o trabalho sem pagamento.
+- **Prazo:** em semanas. **[decidido]** Se o prazo acabar antes de o trabalho ficar pronto, o pagamento segue a parte feita, com um desconto a mais. Exemplo do dono: 80% pronto em um trabalho de R$ 1.000 paga cerca de R$ 750. Substitui a regra anterior de cancelar sem pagamento.
+- **Reputação:** **[decidido]** não concluir a tempo também reduz a reputação. Com reputação menor, aparecem menos trabalhos difíceis e de recompensa maior.
 
 ### Criar jogo
 
