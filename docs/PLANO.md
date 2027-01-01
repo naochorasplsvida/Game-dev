@@ -48,7 +48,7 @@ Detalhes no `docs/GDD.md`, nos trechos com **[decidido]** e na seção 18.
 
 Confirmadas para a Etapa 3 (detalhes no `docs/GDD.md`, seção 11): "Desistir da compra" devolve dinheiro e estoque; a reposição para nas pausas da semana; mais de um kit é permitido, sem aviso, porque no futuro haverá contratação de pessoas.
 
-Confirmadas para a Etapa 4 (detalhes no `docs/GDD.md`, seções 9, 10, 14 e 18): menu geral no lugar do botão da loja; pausa em toda janela grande e em segundo plano; multa ao fim da semana 12 e falência ao fim da 15, com aviso uma semana antes; trabalhos fáceis garantidos só nas 8 primeiras semanas; aviso "Difícil para você" sem impedir; pagamento proporcional ao que ficou pronto no prazo; reputação em nota, com uma estrela a cada 20 pontos e início em 40; multa e perda de nota ao desistir; escolha de pagamento no aviso de vencimento da dívida; quitação entre as semanas 8 e 10.
+Confirmadas para a Etapa 4 (detalhes no `docs/GDD.md`, seções 9, 10, 14 e 18): menu geral no lugar do botão da loja; pausa em toda janela grande e em segundo plano; multa ao fim da semana 12 e falência ao fim da 15, com aviso uma semana antes; trabalhos fáceis garantidos só nas 8 primeiras semanas; aviso "Difícil para você" sem impedir; pagamento proporcional ao que ficou pronto no prazo; reputação em nota, com uma estrela a cada 20 pontos e início em 53; multa e perda de nota ao desistir; escolha de pagamento no aviso de vencimento da dívida; quitação entre as semanas 8 e 10.
 
 Podem esperar: contratar pessoas, vender ou remover objetos, som e música, acelerar o tempo enquanto se trabalha.
 

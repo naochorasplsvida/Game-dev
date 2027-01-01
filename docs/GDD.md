@@ -629,7 +629,7 @@ Uma interface lista os trabalhos disponíveis no momento, com tipo, tempo, dific
 - **Execução:** o personagem senta ao computador e uma barra mostra o progresso. Ele pode levantar quando quiser; o trabalho para e continua de onde parou.
 - **Prazo:** em semanas. **[decidido]** Se o prazo acabar antes de o trabalho ficar pronto, o pagamento segue a parte feita, com um desconto a mais. Exemplo do dono: 80% pronto em um trabalho de R$ 1.000 paga cerca de R$ 750. Substitui a regra anterior de cancelar sem pagamento.
 - **Valores:** **[decidido]** variam conforme o trabalho. Exemplos do dono: script básico de corrida, R$ 100; mecânica simples de luta, R$ 60. Os trabalhos de R$ 1.000 ficam para mais à frente.
-- **Reputação:** **[decidido]** é uma nota, e cada 20 pontos valem uma estrela. O jogador começa com 40 pontos, ou seja, 2 estrelas. Entregar no prazo aumenta a nota; não concluir a tempo reduz. Com reputação menor, aparecem menos trabalhos difíceis e de recompensa maior.
+- **Reputação:** **[decidido]** é uma nota, e cada 20 pontos valem uma estrela. O jogador começa com 53 pontos, ou seja, 2 estrelas com uma folga. Entregar no prazo aumenta a nota; não concluir a tempo reduz. Com reputação menor, aparecem menos trabalhos difíceis e de recompensa maior.
 - **Desistir:** **[decidido]** o jogador não recebe nada e sempre paga uma multa. No meio ou perto do fim do trabalho, perde de 6 a 8 pontos de nota; logo depois de aceitar ou no início, perde menos.
 
 ### Criar jogo
