@@ -3,7 +3,10 @@ import type { Acontecimento } from './relogio';
 /** O que aparece para o jogador sem parar o jogo. */
 export type Recado =
   | { tipo: 'emprestimo' }
-  | Extract<Acontecimento, { tipo: 'nova-semana' | 'aviso-multa' | 'multa' | 'aviso-falencia' }>;
+  /** `ultima-semana` não tem texto: na vez dela, abre a janela do vencimento ou dá lugar ao próximo. */
+  | Extract<Acontecimento, { tipo: 'nova-semana' | 'ultima-semana' | 'multa' }>
+  /** Última semana, e o jogo vai quitar sozinho no fim dela. */
+  | { tipo: 'automatico-ligado'; semana: number; centavos: number };
 
 /** Por quanto tempo cada um fica visível, em ms. */
 const DURACAO = { central: 2500, cartao: 12_000 };

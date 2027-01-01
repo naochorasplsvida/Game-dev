@@ -922,7 +922,7 @@ Fechado                            Aberto
 
 **Garagem vazia.** O botão fechado e o item Loja ficam com fundo `--destaque` e texto `#241b2e`. A segunda dica passa a "Abra o menu e compre um computador na loja", em até duas linhas no toque: largura máxima de 242 em pé e da tela menos 320 deitado. As condições são as da seção 21.
 
-**Bolinha de aviso.** Círculo de 14 em `#ff9d94`, com borda de 2 em `#211b2d`, no canto superior direito do botão. Aparece com `aviso-multa`, `multa` e `aviso-falencia`, e some quando a janela da dívida é aberta. Enquanto existir, o nome do botão é "Menu, aviso sobre a dívida".
+**Bolinha de aviso.** Círculo de 14 em `#ff9d94`, com borda de 2 em `#211b2d`, no canto superior direito do botão. Aparece com a multa e ao fechar o aviso do vencimento sem resolver (seção 40), e some quando a janela da dívida é aberta. Enquanto existir, o nome do botão é "Menu, aviso sobre a dívida".
 
 ## 32. Semana e pausa
 
@@ -950,9 +950,8 @@ Painel de 72 × 46, em `top: 12`, 8 à direita do dinheiro. Não é botão.
 |---|---|---|---|
 | Começo da partida | Cartão | nenhum | Você conseguiu o único empréstimo que lhe foi oferecido: R$ 1.000. Agora você tem 3 meses para pagar essa dívida. |
 | `nova-semana` | Central | nenhum | Semana 2 |
-| `aviso-multa` | Cartão | Última semana do prazo | Se a dívida não for paga até o fim da semana 12, entra uma multa de 5%, hoje de R$ 47,50. |
+| `ultima-semana` | Janela, ou cartão do automático | Seção 40 | |
 | `multa` | Cartão | Multa de R$ 47,50 | O prazo venceu. Agora faltam R$ 997,50, e você tem até o fim da semana 15 para pagar. |
-| `aviso-falencia` | Cartão | Última semana para pagar | Faltam R$ 630. Se a dívida não for paga até o fim da semana 15, a empresa vai à falência e a partida termina. |
 | `quitacao` | Na janela da dívida | Seção 36 | |
 | `falencia` | Janela | Seção 37 | |
 
@@ -965,7 +964,7 @@ Painel de 72 × 46, em `top: 12`, 8 à direita do dinheiro. Não é botão.
 | Lugar | `top: 66`, centralizado, 420 de largura ou a da tela menos 24 |
 | Celular deitado com até 700 de largura | De `left: 158` a `right: 66`, para não cobrir o direcional nem a câmera |
 | Conteúdo | Ícone, título 15/20 (peso 600), texto 14/19 e X de 46 × 46. Fundo a 95% |
-| Ver a dívida | Nos três avisos da dívida, 44 de altura. Abre a janela e encerra o cartão |
+| Ver a dívida | Nos avisos da dívida, 44 de altura. Abre a janela e encerra o cartão |
 | Duração | 12 s visível |
 | Toques | Só os botões recebem. O resto do cartão deixa o toque passar para a garagem |
 
@@ -974,7 +973,7 @@ Painel de 72 × 46, em `top: 12`, 8 à direita do dinheiro. Não é botão.
 - O cartão conta como HUD fixa para a HUD contextual. Se não houver outro lugar, ela fica por cima.
 - Nenhum aviso pausa o jogo, rouba o foco ou interrompe a caminhada. Esc não fecha o cartão.
 
-**Fila.** Um aviso por vez, na ordem em que as regras os entregam: primeiro "Semana 12", depois o cartão.
+**Fila.** Um aviso por vez, na ordem em que as regras os entregam: primeiro "Semana 13", depois o cartão.
 
 - Com o menu, Controles, a construção ou uma janela grande na tela, os avisos esperam. Um que já estava visível se esconde e volta com o tempo que restava.
 - Se esperarem duas semanas novas, mostre só a última. Um cartão da dívida substitui outro mais antigo.
@@ -1275,7 +1274,7 @@ pergunta                             consequência
 | última chance | Como no desenho | **Não pagar**, **Pagar agora** (primário). Sem X |
 | encerrando | Como no desenho | **Voltar** (primário, à esquerda), **Encerrar partida**. Sem X |
 
-Em encerrando, Voltar fica onde estava Não pagar: quem toca duas vezes sem querer volta, e não perde a partida.
+Em encerrando, Encerrar partida nunca fica onde estava Não pagar: quem toca duas vezes sem querer não perde a partida. No formato estreito, Voltar fica exatamente nesse lugar. No largo e em tela baixa a janela é centralizada e mais baixa, então Voltar fica na mesma coluna, até 32 px acima, e o segundo toque cai nele ou em um ponto vazio. Em tela baixa, os quatro botões têm 150 de largura, para as colunas coincidirem.
 
 **Botões da consequência.** Largura toda, 60 de altura ou mais, nome em 15/20 e explicação em 13/17, alinhados à esquerda. Em tela baixa, lado a lado, em duas colunas iguais.
 
@@ -1320,7 +1319,7 @@ O automático é oferecido mesmo sem saldo: ainda dá para ganhar o dinheiro dur
 - **Toque fora e botão direito não fazem nada** nas quatro telas novas: a janela surgiu sem o jogador pedir, e um toque que já vinha não pode responder por ele. L, E, M e H também não.
 - **Fechar o X da pergunta leva à consequência,** para ninguém dispensar o aviso sem saber o que acontece. Dali, um segundo X fecha de vez.
 - **Ir pagar e sair sem pagar** só fecha a janela da dívida e volta ao jogo. Nada é cobrado, o automático fica como estava e a pergunta não se repete na mesma semana. Restam o triângulo na semana, o item do menu e a chave do automático.
-- **Fechar a consequência sem escolher** deixa também a bolinha no menu (seção 31). Ligar ou manter o automático não a mostra.
+- **Fechar a consequência, ou o X da confirmação que veio da pergunta,** deixa também a bolinha no menu (seção 31). Ligar ou manter o automático, Ir pagar e quitar não a mostram.
 
 ### Chave na janela da dívida
 
@@ -1342,11 +1341,15 @@ Os cartões `aviso-multa` e `aviso-falencia` deixam de existir. Entram ou mudam:
 | Lugar | Título | Texto |
 |---|---|---|
 | Cartão, automático ligado e com saldo | Pagamento automático ligado | No fim da semana 12, o jogo vai pagar R$ 950 e quitar a dívida. |
-| Cartão da multa, faltou saldo ao automático | Multa de R$ 47,50 | Faltou saldo para o pagamento automático. Pague R$ 997,50 até o fim da semana 15. |
+| Cartão da multa, faltou saldo ao automático | Multa de R$ 47,50 | Faltaram R$ 370 para o pagamento automático. Pague R$ 997,50 até o fim da semana 15. |
 | Cartão da multa, automático barrado pela reserva | Multa de R$ 50 | O automático não pagou, para guardar R$ 300 do computador. Pague R$ 1.050 até o fim da semana 15. |
 | quitado, pelo automático | Dívida quitada! | O pagamento automático descontou R$ 950 no fim da semana 12. Agora tudo o que ganhar é seu. |
 | Falência, faltou saldo ao automático | Falência | Faltou saldo para o pagamento automático. O prazo acabou e sua empresa fechou as portas. |
 | Falência, depois de Encerrar partida | Falência | A dívida não foi paga. Sua empresa fechou as portas. |
+
+Se for a reserva que barrar o automático no fim da semana 15, a falência usa o texto normal da seção 37. Quem quita na última chance lê "terminou na semana 15".
+
+Medido nas telas da seção 39: o cartão mais alto, o da reserva, tem 195 de altura em 320 × 568 e 176 em 568 × 320. O texto do automático em "Dívida quitada!" deixa a janela com 320 e 286, e o mais longo da falência, com 370 e 287. Nada é cortado nem rola.
 
 A bolinha do menu aparece também com o cartão da multa, mas não com o do automático ligado.
 

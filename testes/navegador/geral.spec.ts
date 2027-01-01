@@ -4,7 +4,7 @@ test('começa no centro, com a garagem inteira visível e o dinheiro na tela', a
   const s = await estado(jogo);
   expect([s.x, s.y]).toEqual([256, 160]);
   expect(s.animacao).toBe('parado-0');
-  expect(await garagemInteiraVisivel(jogo)).toBe(true);
+  await expect.poll(() => garagemInteiraVisivel(jogo)).toBe(true);
   await expect(jogo.locator('.dinheiro strong')).toHaveText(/R\$\s1\.000/);
 });
 
@@ -14,7 +14,7 @@ test('botões da câmera aproximam, afastam, respeitam o limite e recentralizam'
   const menos = jogo.getByRole('button', { name: 'Afastar' });
   await mais.click();
   await expect.poll(async () => (await estado(jogo)).vista.zoom).toBeCloseTo(inicial.zoom * 1.3, 2);
-  for (let i = 0; i < 12 && (await mais.isEnabled()); i++) await mais.click();
+  for (let i = 0; i < 12 && (await mais.isEnabled()); i++) await mais.click({ force: true }); // pode acabar de chegar ao limite
   await expect(mais).toBeDisabled();
   await expect(menos).toBeEnabled();
   await jogo.getByRole('button', { name: 'Ver a garagem toda' }).click();

@@ -1,6 +1,8 @@
-import { maximoParaPagar, pagar, recusaDoPagamento, type RecusaPagamento } from './divida';
+import {
+  ligarAutomatico, maximoParaPagar, pagar, recusaDeQuitar, recusaDoPagamento, type RecusaPagamento,
+} from './divida';
 import { lerDinheiro, restante, type Partida } from './partida';
-import type { Acontecimento } from './relogio';
+import { encerrarPartida, pagarNaUltimaChance, semanaAtual, type Acontecimento } from './relogio';
 
 export type EstadoDivida =
   | { tipo: 'fechada' }
@@ -8,10 +10,24 @@ export type EstadoDivida =
   | { tipo: 'resumo'; pagou: number | null }
   /** `texto` é o que está no campo, como o jogador escreveu. */
   | { tipo: 'valor'; texto: string }
-  /** `texto` é o do campo, se veio dele, ou nulo se veio de Quitar tudo. */
-  | { tipo: 'confirmando'; centavos: number; texto: string | null }
-  /** `agora` é logo depois do último pagamento. */
-  | { tipo: 'quitado'; agora: boolean };
+  /** `volta` é a tela de onde veio. */
+  | { tipo: 'confirmando'; centavos: number; volta: EstadoDivida }
+  /** `fim` é nulo ao abrir de novo, depois da quitação. */
+  | { tipo: 'quitado'; fim: Quitacao | null }
+  // As do vencimento, que o jogo abre sozinho.
+  | { tipo: 'pergunta' }
+  /** `perguntou`: o jogador acabou de responder que não vai pagar agora. */
+  | { tipo: 'consequencia'; perguntou: boolean }
+  /** O último prazo venceu, e a partida espera a resposta. */
+  | { tipo: 'ultima-chance' }
+  | { tipo: 'encerrando' };
+
+export interface Quitacao {
+  /** A semana em que a dívida acabou. */
+  semana: number;
+  /** Quanto o pagamento automático descontou, ou nulo se foi o jogador que pagou. */
+  automatico: number | null;
+}
 
 export type MotivoValor = RecusaPagamento | 'vazio' | 'ambiguo' | 'invalido';
 
@@ -24,7 +40,21 @@ export function motivoDoValor(partida: Partida, texto: string): MotivoValor | nu
   return 'erro' in leitura ? leitura.erro : recusaDoPagamento(partida, leitura.centavos);
 }
 
-/** Estados da janela da dívida. Só `confirmar` altera a partida. */
+/**
+ * O que mostrar no começo da última semana de um prazo. Consultar só na hora de
+ * mostrar: o saldo pode mudar enquanto o aviso espera. Nulo se não há mais dívida.
+ */
+export function avisoDoVencimento(partida: Partida): 'pergunta' | 'consequencia' | 'automatico' | null {
+  if (restante(partida.divida) === 0) return null;
+  if (recusaDeQuitar(partida) !== null) return 'consequencia';
+  return partida.divida.automatico ? 'automatico' : 'pergunta';
+}
+
+/** As quatro telas que o jogo abre sem o jogador pedir. */
+export const doVencimento = ({ tipo }: EstadoDivida): boolean =>
+  tipo === 'pergunta' || tipo === 'consequencia' || tipo === 'ultima-chance' || tipo === 'encerrando';
+
+/** Estados da janela da dívida. O dinheiro só sai em `confirmar`. */
 export class ModoDivida {
   estado: EstadoDivida = { tipo: 'fechada' };
 
@@ -37,21 +67,88 @@ export class ModoDivida {
   abrir(): void {
     if (this.aberta) return;
     this.estado = restante(this.partida.divida) === 0
-      ? { tipo: 'quitado', agora: false }
+      ? { tipo: 'quitado', fim: null }
       : { tipo: 'resumo', pagou: null };
+  }
+
+  /** Abre a janela na tela que o vencimento pede. Falso se não há o que responder. */
+  vencer(): boolean {
+    const aviso = avisoDoVencimento(this.partida);
+    if (this.partida.falida) return false;
+    if (this.partida.ultimaChance) this.estado = { tipo: 'ultima-chance' };
+    else if (aviso === 'pergunta') this.estado = { tipo: 'pergunta' };
+    else if (aviso === 'consequencia') this.estado = { tipo: 'consequencia', perguntou: false };
+    else return false;
+    return true;
+  }
+
+  /** O pagamento automático acabou de quitar a dívida no fim de `semana`. */
+  mostrarAutomatico(centavos: number, semana: number): void {
+    this.estado = { tipo: 'quitado', fim: { semana, automatico: centavos } };
   }
 
   fechar(): void {
     this.estado = { tipo: 'fechada' };
   }
 
+  /** O X: fecha de vez. A pergunta ainda diz o que acontece, e a última chance exige resposta. */
+  dispensar(): void {
+    if (this.estado.tipo === 'pergunta') this.recusarPagar();
+    else if (!this.partida.ultimaChance) this.fechar();
+  }
+
   /** Volta um nível. O valor escrito se mantém ao sair da confirmação. */
   voltar(): void {
     const { estado } = this;
-    if (estado.tipo === 'valor') this.estado = { tipo: 'resumo', pagou: null };
-    else if (estado.tipo !== 'confirmando') this.fechar();
-    else if (estado.texto === null) this.estado = { tipo: 'resumo', pagou: null };
-    else this.estado = { tipo: 'valor', texto: estado.texto };
+    switch (estado.tipo) {
+      case 'valor': this.estado = { tipo: 'resumo', pagou: null }; break;
+      case 'confirmando': this.estado = estado.volta; break;
+      case 'pergunta': this.recusarPagar(); break;
+      case 'encerrando': this.estado = { tipo: 'ultima-chance' }; break;
+      case 'ultima-chance': break;
+      default: this.fechar();
+    }
+  }
+
+  /** Agora não, na pergunta; Não pagar, na última chance. */
+  recusarPagar(): void {
+    if (this.estado.tipo === 'pergunta') this.estado = { tipo: 'consequencia', perguntou: true };
+    else if (this.estado.tipo === 'ultima-chance') this.estado = { tipo: 'encerrando' };
+  }
+
+  /** Pagar agora, na pergunta ou na última chance. */
+  pagarAgora(): void {
+    const { estado } = this;
+    if (estado.tipo !== 'pergunta' && estado.tipo !== 'ultima-chance') return;
+    this.estado = { tipo: 'confirmando', centavos: restante(this.partida.divida), volta: estado };
+  }
+
+  /** Na consequência: o jogo paga no vencimento. */
+  aceitarAutomatico(): void {
+    if (this.estado.tipo !== 'consequencia') return;
+    ligarAutomatico(this.partida, true);
+    this.fechar();
+  }
+
+  /** Na consequência: o próprio jogador paga. Falso se nada puder ser pago. */
+  irPagar(): boolean {
+    if (this.estado.tipo !== 'consequencia' || maximoParaPagar(this.partida) === 0) return false;
+    this.estado = { tipo: 'resumo', pagou: null };
+    return true;
+  }
+
+  /** A chave do resumo. */
+  alternarAutomatico(): void {
+    if (this.estado.tipo !== 'resumo') return;
+    ligarAutomatico(this.partida, !this.partida.divida.automatico);
+    this.estado = { ...this.estado };
+  }
+
+  /** O jogador confirmou que não paga. Vazio se a partida não esperava essa resposta. */
+  encerrar(): Acontecimento[] {
+    if (this.estado.tipo !== 'encerrando') return [];
+    this.fechar();
+    return encerrarPartida(this.partida);
   }
 
   /** Falso se não houver nada que possa ser pago. */
@@ -65,9 +162,9 @@ export class ModoDivida {
   /** Falso se não der para pagar tudo. */
   quitarTudo(): boolean {
     if (this.estado.tipo !== 'resumo') return false;
-    const centavos = restante(this.partida.divida);
-    const pode = recusaDoPagamento(this.partida, centavos) === null;
-    this.estado = pode ? { tipo: 'confirmando', centavos, texto: null } : { tipo: 'resumo', pagou: null };
+    const resumo: EstadoDivida = { tipo: 'resumo', pagou: null };
+    const pode = recusaDeQuitar(this.partida) === null;
+    this.estado = pode ? { tipo: 'confirmando', centavos: restante(this.partida.divida), volta: resumo } : resumo;
     return pode;
   }
 
@@ -78,10 +175,10 @@ export class ModoDivida {
   /** Pede a confirmação do valor escrito. Falso se ele não for aceito. */
   continuar(): boolean {
     if (this.estado.tipo !== 'valor') return false;
-    const { texto } = this.estado;
-    const leitura = ler(texto);
+    const { estado } = this;
+    const leitura = ler(estado.texto);
     if ('erro' in leitura || recusaDoPagamento(this.partida, leitura.centavos)) return false;
-    this.estado = { tipo: 'confirmando', centavos: leitura.centavos, texto };
+    this.estado = { tipo: 'confirmando', centavos: leitura.centavos, volta: estado };
     return true;
   }
 
@@ -89,13 +186,16 @@ export class ModoDivida {
   confirmar(): Acontecimento[] | null {
     if (this.estado.tipo !== 'confirmando') return null;
     const { centavos } = this.estado;
-    const { recusa, acontecimentos } = pagar(this.partida, centavos);
+    const semana = semanaAtual(this.partida); // antes de pagar: na última chance, a seguinte começa em seguida
+    const { recusa, acontecimentos } = this.partida.ultimaChance
+      ? pagarNaUltimaChance(this.partida)
+      : pagar(this.partida, centavos);
     if (recusa) {
       this.voltar();
       return null;
     }
     this.estado = restante(this.partida.divida) === 0
-      ? { tipo: 'quitado', agora: true }
+      ? { tipo: 'quitado', fim: { semana, automatico: null } }
       : { tipo: 'resumo', pagou: centavos };
     return acontecimentos;
   }

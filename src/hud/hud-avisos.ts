@@ -1,8 +1,9 @@
-import { SEMANA_FALENCIA, SEMANA_MULTA } from '../regras/divida';
+import { SEMANA_FALENCIA, type FalhaDoAutomatico } from '../regras/divida';
 import { FilaAvisos, daDivida, type Recado } from '../regras/fila-avisos';
+import { PRODUTOS } from '../regras/loja';
 import { EMPRESTIMO, formatarDinheiro } from '../regras/partida';
 import type { Anuncio } from './anuncio';
-import { ALERTA, FECHAR, aoAcionar, icone } from './pecas';
+import { ALERTA, FECHAR, INFORMACAO, aoAcionar, icone } from './pecas';
 import './hud-avisos.css';
 
 const DINHEIRO = icone('<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>');
@@ -19,31 +20,34 @@ const MODELO = `
     <button class="botao" type="button" data-acao="fechar-aviso" aria-label="Fechar aviso" title="Fechar aviso">${FECHAR}</button>
   </section>`;
 
+type Cartao = Exclude<Recado, { tipo: 'nova-semana' | 'ultima-semana' }>;
+
+/** Por que o pagamento automático não evitou a multa. */
+const motivoDaFalha = (falha: NonNullable<FalhaDoAutomatico>): string => (falha.motivo === 'saldo'
+  ? `Faltaram ${formatarDinheiro(falha.faltou)} para o pagamento automático.`
+  : `O automático não pagou, para guardar ${formatarDinheiro(PRODUTOS['kit-basico'].preco)} do computador.`);
+
 /** O que cada cartão diz. O título é opcional. */
-function textos(recado: Exclude<Recado, { tipo: 'nova-semana' }>): { titulo?: string; texto: string } {
+function textos(recado: Cartao): { titulo?: string; texto: string } {
   switch (recado.tipo) {
     case 'emprestimo':
       return {
         texto: `Você conseguiu o único empréstimo que lhe foi oferecido: ${formatarDinheiro(EMPRESTIMO)}. `
           + 'Agora você tem 3 meses para pagar essa dívida.',
       };
-    case 'aviso-multa':
+    case 'automatico-ligado':
       return {
-        titulo: 'Última semana do prazo',
-        texto: `Se a dívida não for paga até o fim da semana ${SEMANA_MULTA}, entra uma multa de 5%, `
-          + `hoje de ${formatarDinheiro(recado.multa)}.`,
+        titulo: 'Pagamento automático ligado',
+        texto: `No fim da semana ${recado.semana}, o jogo vai pagar ${formatarDinheiro(recado.centavos)} `
+          + 'e quitar a dívida.',
       };
     case 'multa':
       return {
         titulo: `Multa de ${formatarDinheiro(recado.multa)}`,
-        texto: `O prazo venceu. Agora faltam ${formatarDinheiro(recado.restante)}, `
-          + `e você tem até o fim da semana ${SEMANA_FALENCIA} para pagar.`,
-      };
-    case 'aviso-falencia':
-      return {
-        titulo: 'Última semana para pagar',
-        texto: `Faltam ${formatarDinheiro(recado.restante)}. Se a dívida não for paga até o fim da semana `
-          + `${SEMANA_FALENCIA}, a empresa vai à falência e a partida termina.`,
+        texto: recado.falha
+          ? `${motivoDaFalha(recado.falha)} Pague ${formatarDinheiro(recado.restante)} até o fim da semana ${SEMANA_FALENCIA}.`
+          : `O prazo venceu. Agora faltam ${formatarDinheiro(recado.restante)}, `
+            + `e você tem até o fim da semana ${SEMANA_FALENCIA} para pagar.`,
       };
   }
 }
@@ -56,7 +60,13 @@ export class HudAvisos {
   private escrito: Recado | null = null;
   private ponteiro: { x: number; y: number } | null = null;
 
-  constructor(raiz: HTMLElement, private readonly anuncio: Anuncio, verDivida: () => void) {
+  constructor(
+    raiz: HTMLElement,
+    private readonly anuncio: Anuncio,
+    verDivida: () => void,
+    /** Chegou a vez da última semana do prazo, e a garagem está livre para a janela. */
+    private readonly vencer: () => void,
+  ) {
     raiz.insertAdjacentHTML('beforeend', MODELO);
     this.central = raiz.querySelector('.central')!;
     this.cartao = raiz.querySelector('.cartao')!;
@@ -90,7 +100,10 @@ export class HudAvisos {
   /** Chamar a cada quadro. Se `livre` for falso, o da vez se esconde e guarda o tempo que resta. */
   atualizar(ms: number, livre: boolean): void {
     if (livre) this.fila.avancar(ms, this.segurado());
-    this.mostrar(livre);
+    if (this.fila.atual?.tipo === 'ultima-semana') {
+      this.encerrar();
+      this.vencer();
+    } else this.mostrar(livre);
   }
 
   private encerrar(): void {
@@ -109,13 +122,16 @@ export class HudAvisos {
   }
 
   private escrever(recado: Recado): void {
+    if (recado.tipo === 'ultima-semana') return;
     if (recado.tipo === 'nova-semana') {
       this.central.textContent = `Semana ${recado.semana}`;
       this.anuncio.dizer(`Semana ${recado.semana}.`);
       return;
     }
     const { titulo, texto } = textos(recado);
-    this.achar('.simbolo').innerHTML = titulo ? ALERTA : DINHEIRO;
+    const simbolos = { emprestimo: DINHEIRO, 'automatico-ligado': INFORMACAO, multa: ALERTA };
+    this.achar('.simbolo').innerHTML = simbolos[recado.tipo];
+    this.cartao.classList.toggle('alerta', recado.tipo === 'multa');
     this.achar('h2').hidden = !titulo;
     this.achar('h2').textContent = titulo ?? '';
     this.achar('p').textContent = texto;

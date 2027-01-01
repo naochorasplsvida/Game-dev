@@ -21,8 +21,9 @@ import { obstaculosDe } from '../regras/construcao';
 import { areaPiso, areaTotal } from '../regras/garagem';
 import type { Retangulo, Vetor } from '../regras/geometria';
 import { desistirDaCompra } from '../regras/loja';
+import { avisoDoVencimento } from '../regras/modo-divida';
 import { criarPartida, type Partida } from '../regras/partida';
-import { Relogio } from '../regras/relogio';
+import { Relogio, type Acontecimento } from '../regras/relogio';
 import { Andar } from './andar';
 import { CAMADA } from './camadas';
 import { Construcao } from './construcao';
@@ -150,7 +151,14 @@ export class CenaGaragem extends Phaser.Scene {
       hud: hud.loja,
       aoComprar: () => this.construcao.colocarCompra(),
     });
-    this.divida = new Divida(this.partida, hud.divida, () => hud.dividaVista());
+    this.divida = new Divida({
+      partida: this.partida,
+      hud: hud.divida,
+      aoVer: () => hud.dividaVista(),
+      aoAdiar: () => hud.dividaAdiada(),
+      aoLigarAutomatico: () => hud.recado('Pagamento automático ligado.'),
+      aoAcontecer: (acontecimentos) => this.contar(acontecimentos),
+    });
     this.falencia = this.janelaFalencia();
     this.janelas = new Janelas([this.loja, this.divida, this.falencia], {
       podeAbrir: () => this.construcao.modo.estado.tipo !== 'movendo',
@@ -166,6 +174,11 @@ export class CenaGaragem extends Phaser.Scene {
     hud.ligar({
       abrirLoja: () => this.janelas.abrir(this.loja),
       abrirDivida: () => this.janelas.abrir(this.divida),
+      vencer: () => {
+        const aviso = avisoDoVencimento(this.partida);
+        if (aviso === 'automatico') hud.avisarAutomatico(this.partida);
+        else if (aviso) this.janelas.impor(this.divida, () => this.divida.vencer());
+      },
     });
     this.camera.gestos = {
       aoTocar: (ponto, toque) => {
@@ -190,9 +203,8 @@ export class CenaGaragem extends Phaser.Scene {
     this.relogio.pausar('segundo-plano', document.hidden);
     this.relogio.pausar('janela', this.janelas.aberta !== undefined);
     this.relogio.pausar('construcao', this.construcao.modo.ativo);
-    const acontecimentos = this.relogio.avancar(delta); // o tempo real, sem o limite do movimento
-    this.deps.hud.contar(acontecimentos);
-    if (acontecimentos.some((a) => a.tipo === 'falencia')) this.janelas.impor(this.falencia);
+    this.contar(this.relogio.avancar(delta)); // o tempo real, sem o limite do movimento
+    this.exigirResposta();
     const dt = Math.min(delta / 1000, DT_MAXIMO);
     const comando = this.comando();
     const sozinho = this.andar.atualizar(dt, this.obstaculos);
@@ -213,6 +225,26 @@ export class CenaGaragem extends Phaser.Scene {
     });
   }
 
+  /** Mostra o que as regras contaram, no relógio ou em uma resposta do jogador. */
+  private contar(acontecimentos: readonly Acontecimento[]): void {
+    this.deps.hud.contar(acontecimentos);
+    for (const a of acontecimentos) {
+      if (a.tipo === 'falencia') {
+        this.janelas.impor(this.falencia, () => this.deps.hud.falencia.mostrar(this.partida, a.causa));
+      } else if (a.tipo === 'pagamento-automatico') {
+        this.janelas.impor(this.divida, () => this.divida.mostrarAutomatico(a.centavos, a.semana));
+      }
+    }
+  }
+
+  /** Pela partida, e não pelo acontecimento: recomeçar a cena não escapa da última chance nem da falência. */
+  private exigirResposta(): void {
+    if (this.partida.falida && !this.falencia.aberta) this.janelas.impor(this.falencia);
+    else if (this.partida.ultimaChance && !this.divida.aberta) {
+      this.janelas.impor(this.divida, () => this.divida.vencer());
+    }
+  }
+
   /** Só se sai dela com outra partida, então teclas e toques fora do painel não fazem nada. */
   private janelaFalencia(): JanelaGrande {
     const { falencia: hud } = this.deps.hud;
@@ -224,7 +256,7 @@ export class CenaGaragem extends Phaser.Scene {
       janela: hud.janela,
       atalho: null,
       get aberta() { return hud.janela.aberta; },
-      abrir: () => hud.mostrar(this.partida),
+      abrir: () => hud.mostrar(this.partida, 'prazo'),
       fechar: () => {},
       voltar: () => {},
     };

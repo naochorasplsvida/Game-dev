@@ -1,24 +1,52 @@
 import type { HudDivida } from '../hud/hud-divida';
 import { protegerTudo } from '../hud/pecas';
 import { maximoParaPagar } from '../regras/divida';
-import { ModoDivida, digitar, paraCampo, somar } from '../regras/modo-divida';
+import { ModoDivida, digitar, doVencimento, paraCampo, somar } from '../regras/modo-divida';
 import type { Partida } from '../regras/partida';
+import type { Acontecimento } from '../regras/relogio';
 import type { JanelaGrande } from './janelas';
 
-/** Liga a HUD às regras da janela "Empréstimos e dívidas". */
+export interface AmbienteDivida {
+  partida: Partida;
+  hud: HudDivida;
+  /** O jogador viu a situação da dívida, ou decidiu o que fazer com ela. */
+  aoVer: () => void;
+  /** O vencimento apareceu e espera uma resposta. */
+  aoAdiar: () => void;
+  /** O automático acabou de ser ligado pelo aviso do vencimento. */
+  aoLigarAutomatico: () => void;
+  /** O que o pagamento ou a recusa causou nas regras. */
+  aoAcontecer: (acontecimentos: readonly Acontecimento[]) => void;
+}
+
+/** Liga a HUD às regras da janela "Empréstimos e dívidas", também usada no vencimento. */
 export class Divida implements JanelaGrande {
   readonly modo: ModoDivida;
 
-  constructor(
-    private readonly partida: Partida,
-    private readonly hud: HudDivida,
-    /** O jogador abriu a janela e viu a situação. */
-    private readonly aoVer: () => void,
-  ) {
+  private readonly partida: Partida;
+  private readonly hud: HudDivida;
+
+  constructor(private readonly amb: AmbienteDivida) {
+    const { partida, hud } = amb;
+    this.partida = partida;
+    this.hud = hud;
     this.modo = new ModoDivida(partida);
     hud.ligar({
-      fechar: () => this.fechar(),
+      dispensar: () => this.mudar(() => this.modo.dispensar()),
       voltar: () => this.voltar(),
+      // A janela do vencimento surge sozinha: um toque que já vinha não responde por ela.
+      tocarFora: () => {
+        if (!doVencimento(this.modo.estado)) this.voltar();
+      },
+      pagarAgora: () => this.mudar(() => this.modo.pagarAgora()),
+      recusarPagar: () => this.mudar(() => this.modo.recusarPagar()),
+      aceitarAutomatico: () => this.aceitarAutomatico(),
+      irPagar: () => {
+        this.tentar(() => this.modo.irPagar());
+        if (!doVencimento(this.modo.estado)) amb.aoVer();
+      },
+      alternarAutomatico: () => this.mudar(() => this.modo.alternarAutomatico()),
+      encerrar: () => this.encerrar(),
       pagarParte: () => this.tentar(() => this.modo.pagarParte()),
       quitarTudo: () => this.tentar(() => this.modo.quitarTudo()),
       escrever: (texto) => this.mudar(() => this.modo.escrever(texto)),
@@ -45,14 +73,29 @@ export class Divida implements JanelaGrande {
     return this.modo.aberta;
   }
 
-  /** Ao escolher o valor, o teclado é do campo. */
+  /** Ao escolher o valor, o teclado é do campo. No vencimento, uma tecla de atalho não responde. */
   get atalho(): string | null {
-    return this.modo.estado.tipo === 'valor' ? null : 'KeyE';
+    const { estado } = this.modo;
+    if (estado.tipo === 'valor' || doVencimento(estado)) return null;
+    return estado.tipo === 'confirmando' && doVencimento(estado.volta) ? null : 'KeyE';
   }
 
   abrir(): void {
-    this.aoVer();
+    this.amb.aoVer();
     this.mudar(() => this.modo.abrir());
+  }
+
+  /** Mostra a tela que o vencimento pede. */
+  vencer(): void {
+    this.amb.aoAdiar(); // vale até o jogador resolver
+    this.mudar(() => this.modo.vencer());
+  }
+
+  /** O pagamento automático quitou a dívida, com esta janela fechada. */
+  mostrarAutomatico(centavos: number, semana: number): void {
+    this.amb.aoVer();
+    this.mudar(() => this.modo.mostrarAutomatico(centavos, semana));
+    this.hud.dizerPagamento(this.partida, centavos);
   }
 
   fechar(): void {
@@ -70,9 +113,25 @@ export class Divida implements JanelaGrande {
   private confirmar(): void {
     const { estado } = this.modo;
     if (estado.tipo !== 'confirmando') return;
-    let pagou = false;
-    this.tentar(() => (pagou = this.modo.confirmar() !== null));
-    if (pagou) this.hud.dizerPagamento(this.partida, estado.centavos);
+    let acontecimentos: Acontecimento[] | null = null;
+    this.tentar(() => (acontecimentos = this.modo.confirmar()) !== null);
+    if (!acontecimentos) return;
+    this.amb.aoVer();
+    this.hud.dizerPagamento(this.partida, estado.centavos);
+    this.amb.aoAcontecer(acontecimentos);
+  }
+
+  private aceitarAutomatico(): void {
+    const jaLigado = this.partida.divida.automatico;
+    this.mudar(() => this.modo.aceitarAutomatico());
+    this.amb.aoVer();
+    if (!jaLigado) this.amb.aoLigarAutomatico();
+  }
+
+  private encerrar(): void {
+    let acontecimentos: Acontecimento[] = [];
+    this.mudar(() => (acontecimentos = this.modo.encerrar()));
+    this.amb.aoAcontecer(acontecimentos);
   }
 
   private preencher(mudanca: (texto: string) => string): void {

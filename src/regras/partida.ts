@@ -4,7 +4,7 @@ import { GARAGEM_INICIAL, centro, type Garagem } from './garagem';
 import { ESTOQUE_INICIAL, type CompraPendente } from './loja';
 
 /** Aumentar sempre que o formato de `Partida` mudar. */
-export const VERSAO_PARTIDA = 3;
+export const VERSAO_PARTIDA = 4;
 
 /** Estado da partida, só com dados que cabem em JSON. Dinheiro é sempre em centavos inteiros. */
 export interface Partida {
@@ -13,6 +13,12 @@ export interface Partida {
   tempo: number;
   /** Fim da partida: nada mais avança. */
   falida: boolean;
+  /**
+   * O último prazo venceu e o jogador, que tem como quitar, ainda não respondeu.
+   * O tempo para na virada; `sobra`, em ms, é o que ainda faltava passar naquele
+   * momento e só corre se a dívida for paga. Nulo fora disso.
+   */
+  ultimaChance: { sobra: number } | null;
   dinheiro: number;
   divida: Divida;
   /** Unidades à venda de cada produto. */
@@ -30,6 +36,8 @@ export interface Divida {
   /** Zero até a multa entrar, uma vez só. */
   multa: number;
   pago: number;
+  /** O jogo quita sozinho no vencimento. */
+  automatico: boolean;
 }
 
 /** O que ainda falta pagar. É sempre calculado, para nunca discordar do total e do que foi pago. */
@@ -43,8 +51,9 @@ export function criarPartida(): Partida {
     versao: VERSAO_PARTIDA,
     tempo: 0,
     falida: false,
+    ultimaChance: null,
     dinheiro: EMPRESTIMO,
-    divida: { total: EMPRESTIMO, multa: 0, pago: 0 },
+    divida: { total: EMPRESTIMO, multa: 0, pago: 0, automatico: false },
     estoque: { ...ESTOQUE_INICIAL },
     compraPendente: null,
     personagem: { ...centro(GARAGEM_INICIAL), direcao: 'sul' },

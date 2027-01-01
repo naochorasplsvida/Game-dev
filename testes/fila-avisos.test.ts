@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 import { FilaAvisos, daDivida, type Recado } from '../src/regras/fila-avisos';
 
 const semana = (n: number): Recado => ({ tipo: 'nova-semana', semana: n });
-const AVISO: Recado = { tipo: 'aviso-multa', multa: 50_00, restante: 1000_00 };
-const MULTA: Recado = { tipo: 'multa', multa: 50_00, restante: 1050_00 };
+const AVISO: Recado = { tipo: 'automatico-ligado', semana: 12, centavos: 1000_00 };
+const MULTA: Recado = { tipo: 'multa', multa: 50_00, restante: 1050_00, falha: null };
 
 it('mostra um por vez, na ordem, cada um pelo seu tempo', () => {
   const fila = new FilaAvisos();

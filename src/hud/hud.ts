@@ -1,8 +1,8 @@
 import type { ControleCamera } from '../entrada/controle-camera';
 import { emCampoDeTexto } from '../entrada/teclado';
 import type { Margens } from '../regras/camera';
-import { formatarDinheiro, type Partida } from '../regras/partida';
-import type { Acontecimento } from '../regras/relogio';
+import { formatarDinheiro, restante, type Partida } from '../regras/partida';
+import { semanaAtual, type Acontecimento } from '../regras/relogio';
 import { Anuncio } from './anuncio';
 import { Aviso } from './aviso';
 import { BotoesMoveis } from './botoes-moveis';
@@ -98,6 +98,8 @@ const DURACAO_DESTAQUE = 1000;
 export interface AcoesHud {
   abrirLoja(): void;
   abrirDivida(): void;
+  /** Mostra a última semana do prazo, com a garagem já livre. */
+  vencer(): void;
 }
 
 /** O que a cena conta à HUD a cada quadro. */
@@ -143,7 +145,9 @@ export class Hud {
     raiz.insertAdjacentHTML('beforeend', CONTROLES);
     this.anuncio = new Anuncio(raiz);
     const { anuncio } = this;
-    this.avisos = new HudAvisos(raiz, anuncio, () => this.acoes?.abrirDivida());
+    this.avisos = new HudAvisos(
+      raiz, anuncio, () => this.acoes?.abrirDivida(), () => this.acoes?.vencer(),
+    );
     raiz.insertAdjacentHTML('beforeend', CAMERA_E_DICAS);
     this.moveis = new BotoesMoveis(raiz);
     this.contextual = new HudContextual(raiz);
@@ -198,19 +202,37 @@ export class Hud {
     this.avisos.receber({ tipo: 'emprestimo' });
   }
 
-  /** O que as regras contaram neste quadro. A falência e a quitação têm janelas próprias. */
+  /** O que as regras contaram. A falência e a quitação têm janelas próprias. */
   contar(acontecimentos: readonly Acontecimento[]): void {
     for (const a of acontecimentos) {
-      if (a.tipo === 'falencia' || a.tipo === 'quitacao') continue;
-      this.avisos.receber(a);
-      if (a.tipo !== 'nova-semana') this.menu.avisar(true);
+      if (a.tipo === 'nova-semana' || a.tipo === 'ultima-semana' || a.tipo === 'multa') this.avisos.receber(a);
+      if (a.tipo === 'multa') this.menu.avisar(true);
     }
   }
 
-  /** A janela da dívida vai abrir, e os avisos sobre ela já cumpriram o papel. */
+  /** Última semana, com o pagamento automático ligado e saldo para ele. */
+  avisarAutomatico(partida: Partida): void {
+    this.avisos.receber({
+      tipo: 'automatico-ligado', semana: semanaAtual(partida), centavos: restante(partida.divida),
+    });
+  }
+
+  /** O jogador viu a situação da dívida, e os avisos sobre ela já cumpriram o papel. */
   dividaVista(): void {
     this.avisos.descartarDivida();
     this.menu.avisar(false);
+  }
+
+  /** O vencimento abriu a janela e ainda não foi resolvido: a bolinha fica se o jogador a fechar assim. */
+  dividaAdiada(): void {
+    this.avisos.descartarDivida();
+    this.menu.avisar(true);
+  }
+
+  /** Recado curto na garagem. */
+  recado(texto: string): void {
+    this.aviso.mostrar(texto);
+    this.anuncio.dizer(texto);
   }
 
   /** Fecha o que é pequeno e fica sobre a garagem: o menu e o painel Controles. */

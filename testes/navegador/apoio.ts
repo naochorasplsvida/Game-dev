@@ -5,8 +5,27 @@ import type { Partida } from '../../src/regras/partida';
 
 declare global {
   interface Window {
-    __jogo: { cena: CenaGaragem; protegido(): boolean };
+    __jogo: { cena: CenaGaragem; desproteger(): void };
   }
+}
+
+/**
+ * Desenha um quadro a cada quatro. Sem placa de vídeo, desenhar é quase todo o custo
+ * de um quadro, e cada comando do teste espera por ele. A lógica roda em todos.
+ */
+function desenharMenos(): void {
+  const { renderer, scene } = window.__jogo.cena.game;
+  let quadro = 0;
+  const as1de4 = <T extends unknown[]>(desenhar: (...args: T) => void) => (...args: T): void => {
+    if (quadro % 4 === 0) desenhar(...args);
+  };
+  const terminar = as1de4(renderer.postRender.bind(renderer));
+  renderer.preRender = as1de4(renderer.preRender.bind(renderer));
+  scene.render = as1de4(scene.render.bind(scene));
+  renderer.postRender = () => {
+    terminar();
+    quadro++;
+  };
 }
 
 /** Abre o jogo e reprova o teste se aparecer qualquer erro no console. */
@@ -21,6 +40,7 @@ export const test = base.extend<{ jogo: Page; comKit: boolean }>({
     });
     await page.goto('/');
     await page.waitForFunction(() => window.__jogo?.cena?.camera !== undefined);
+    await page.evaluate(desenharMenos);
     if (comKit) await page.evaluate(async () => {
       const { cena } = window.__jogo;
       const { camera, partida } = cena;
@@ -135,12 +155,24 @@ export const preparar = (page: Page, kits: Kit[] = [], mudancas: Partial<Partida
     while (cena.loja === antiga) await new Promise(requestAnimationFrame);
   }, { kits, mudancas });
 
-export const botao = (page: Page, nome: string) => page.getByRole('button', { name: nome, exact: true });
-export const semProtecao = (page: Page) =>
-  page.waitForFunction(() => !window.__jogo.protegido(), null, { polling: 20 });
+/** Faz passar `ms` de jogo na hora, pelo mesmo `update` de cada quadro, para não esperar um aviso sumir. */
+export const passar = (page: Page, ms: number) =>
+  page.evaluate((ms) => {
+    for (; ms > 0; ms -= 100) window.__jogo.cena.update(0, Math.min(ms, 100));
+  }, ms);
 
-/** Espera a proteção contra toque repetido acabar e aciona o botão, como um jogador sem pressa. */
-export async function acionar(page: Page, nome: string) {
+export const botao = (page: Page, nome: string | RegExp) =>
+  page.getByRole('button', { name: nome, exact: typeof nome === 'string' });
+/** Espera de verdade a proteção contra toque repetido acabar, sem tocar em nada. */
+export async function esperarProtecao(page: Page) {
+  const fim = await page.evaluate(() => performance.now() + 400);
+  await page.waitForFunction((t) => performance.now() >= t, fim, { polling: 20 });
+}
+/** Faz de conta que ela já acabou, como para um jogador sem pressa. */
+export const semProtecao = (page: Page) => page.evaluate(() => window.__jogo.desproteger());
+
+/** Aciona o botão, como um jogador sem pressa. */
+export async function acionar(page: Page, nome: string | RegExp) {
   await expect(botao(page, nome)).toBeVisible();
   // Direto no ponto e sem desenhar: `click` e `tap` esperam vários quadros, lentos na máquina de teste.
   await semQuadros(page, async () => {
@@ -150,7 +182,7 @@ export async function acionar(page: Page, nome: string) {
     else await page.mouse.click(p.x, p.y);
   });
 }
-export async function centro(page: Page, nome: string) {
+export async function centro(page: Page, nome: string | RegExp) {
   const b = (await botao(page, nome).boundingBox())!;
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }

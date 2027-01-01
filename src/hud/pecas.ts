@@ -53,6 +53,11 @@ export function vaiSumir(botao: HTMLElement): void {
   protecao = { area: botao.getBoundingClientRect(), folga: 0, instante: performance.now() };
 }
 
+/** Acaba com a proteção. Só para os testes, no lugar de esperar que ela termine. */
+export function desproteger(): void {
+  protecao.instante = -Infinity;
+}
+
 /** Diz se a tela toda está protegida agora. Só consulta. */
 export function protegido(): boolean {
   return protecao.area === null && performance.now() - protecao.instante < PROTECAO;

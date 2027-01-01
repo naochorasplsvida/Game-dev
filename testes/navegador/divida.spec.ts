@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { Partida } from '../../src/regras/partida';
 import {
-  acionar, botao, centro, dedos, estado, expect, preparar, seguidos, semProtecao, semQuadros, teclar, tempoDeJogo,
+  acionar, botao, centro, dedos, estado, expect, passar, preparar, seguidos, semProtecao, semQuadros, teclar, tempoDeJogo,
   test, toqueRapido, type Kit,
 } from './apoio';
 
@@ -11,7 +11,7 @@ const SEMANA = 5 * 60_000;
 const KIT: Kit[] = [[1, 0, 'sul']];
 /** A partida a `falta` ms do fim da semana. */
 const fimDa = (semana: number, falta = 1) => semana * SEMANA - falta;
-const devendo = (total: number, pago = 0, multa = 0) => ({ divida: { total, multa, pago } });
+const devendo = (total: number, pago = 0, multa = 0, automatico = false) => ({ divida: { total, multa, pago, automatico } });
 
 const situacao = (page: Page) => page.evaluate(() => {
   const { divida, partida, loja } = window.__jogo.cena;
@@ -20,10 +20,12 @@ const situacao = (page: Page) => page.evaluate(() => {
     loja: loja.modo.estado.tipo,
     dinheiro: partida.dinheiro,
     pago: partida.divida.pago,
+    automatico: partida.divida.automatico,
   };
 });
 const irPara = (page: Page, tempo: number) => page.evaluate((t) => (window.__jogo.cena.partida.tempo = t), tempo);
 const tempo = (page: Page) => page.evaluate(() => window.__jogo.cena.partida.tempo);
+const AUTOMATICO = /^Pagamento automático O jogo quita no fim da semana 12, se houver saldo/;
 const abrirDivida = (page: Page) => teclar(page, 'e');
 const campo = (page: Page) => page.getByRole('textbox', { name: 'Quanto pagar, em reais' });
 const painel = (page: Page) => page.getByRole('dialog', { name: /./ });
@@ -128,6 +130,7 @@ test('a semana vira sem soltar o comando, e a HUD mostra a semana, o progresso e
   await expect.poll(x).toBeLessThan(virou - 5);
   if (hasTouch) await toque('touchEnd', []);
   else await jogo.keyboard.up('KeyA');
+  await passar(jogo, 2500);
   await expect(jogo.locator('.central')).toBeHidden();
   await expect(jogo.locator('.cartao')).toBeHidden();
 
@@ -175,45 +178,234 @@ test('cada aviso aparece depois da semana, espera quem está ocupado e leva à d
   await acionar(jogo, 'Fechar aviso');
   await expect(cartao).toBeHidden();
 
-  const casos: [semana: number, divida: Partial<Partida>, texto: RegExp][] = [
-    [11, devendo(1000_00, 50_00), /Última semana do prazo.*fim da semana 12, entra uma multa de 5%, hoje de R\$\s47,50/s],
-    [12, devendo(1000_00, 50_00), /Multa de R\$\s47,50.*Agora faltam R\$\s997,50, e você tem até o fim da semana 15/s],
-    [14, devendo(1047_50, 417_50, 47_50), /Última semana para pagar.*Faltam R\$\s630\..*semana 15, a empresa vai à falência/s],
-  ];
-  for (const [semana, divida, texto] of casos) {
-    await preparar(jogo, KIT, { tempo: 1, ...divida });
-    // Com o menu aberto os avisos esperam, e vêm depois na ordem certa.
-    await teclar(jogo, 'm');
-    await irPara(jogo, fimDa(semana));
-    await expect(botao(jogo, 'Menu, aviso sobre a dívida')).toBeVisible();
-    await jogo.evaluate(() => {
-      for (let i = 0; i < 30; i++) window.__jogo.cena.update(0, 100); // mais do que o aviso da semana dura
-    });
-    await expect(central).toBeHidden();
-    await teclar(jogo, 'm');
-    await expect(central).toHaveText(`Semana ${semana + 1}`);
-    await expect(central).toBeVisible();
-    await teclar(jogo, 'm');
-    await expect(central).toBeHidden();
-    await teclar(jogo, 'm');
-    await expect(cartao).toBeVisible();
-    await expect(central).toBeHidden();
-    await expect(cartao).toHaveText(texto);
-    await expect(jogo.locator('.anuncio')).toHaveText(texto);
-    await teclar(jogo, 'b');
-    await expect(cartao).toBeHidden();
-    await teclar(jogo, 'b');
-    await acionar(jogo, 'Ver a dívida');
-    expect((await situacao(jogo)).tela).toBe('resumo');
-    await teclar(jogo, 'Escape');
-    await expect(botao(jogo, 'Menu')).toBeVisible();
-    await tempoDeJogo(jogo, 100);
-    await expect(cartao).toBeHidden();
-  }
-  // A última semana também aparece na HUD e no menu.
-  await expect(jogo.locator('.semana')).toHaveClass(/ultima/);
+  // Com o menu aberto os avisos esperam, e vêm depois na ordem certa, cada um pelo tempo que lhe resta.
+  await preparar(jogo, KIT, { tempo: 1, dinheiro: 500_00, ...devendo(1000_00, 50_00) });
   await teclar(jogo, 'm');
-  await expect(jogo.locator('#menu small').nth(1)).toHaveText('Última semana para pagar');
+  await irPara(jogo, fimDa(12));
+  await expect(botao(jogo, 'Menu, aviso sobre a dívida')).toBeVisible();
+  await passar(jogo, 3000); // mais do que o aviso da semana dura
+  await expect(central).toBeHidden();
+  await teclar(jogo, 'm');
+  await expect(central).toHaveText('Semana 13');
+  await expect(central).toBeVisible();
+  await teclar(jogo, 'm');
+  await expect(central).toBeHidden();
+  await teclar(jogo, 'm');
+  await passar(jogo, 2500);
+  await expect(cartao).toBeVisible();
+  await expect(central).toBeHidden();
+  const multa = /Multa de R\$\s47,50.*Agora faltam R\$\s997,50, e você tem até o fim da semana 15/s;
+  await expect(cartao).toHaveText(multa);
+  await expect(jogo.locator('.anuncio')).toHaveText(multa);
+  await teclar(jogo, 'b');
+  await expect(cartao).toBeHidden();
+  await teclar(jogo, 'b');
+  await acionar(jogo, 'Ver a dívida');
+  expect((await situacao(jogo)).tela).toBe('resumo');
+  await teclar(jogo, 'Escape');
+  await expect(botao(jogo, 'Menu')).toBeVisible();
+  await tempoDeJogo(jogo, 100);
+  await expect(cartao).toBeHidden();
+});
+
+test('na última semana, pergunta, explica e deixa o jogo pagar sozinho', async ({ jogo, hasTouch }) => {
+  const tela = async () => (await situacao(jogo)).tela;
+  const central = jogo.locator('.central');
+  const SALDO = { tempo: 1, dinheiro: 1200_00, ...devendo(1000_00, 50_00) };
+  await preparar(jogo, KIT, SALDO);
+  // Espera o menu e o aviso da semana, e encerra a caminhada.
+  await teclar(jogo, 'm');
+  await irPara(jogo, fimDa(11));
+  await expect(jogo.locator('.semana')).toHaveClass(/ultima/);
+  await passar(jogo, 3000);
+  expect(await tela()).toBe('fechada');
+  await teclar(jogo, 'm');
+  await expect(central).toHaveText('Semana 12');
+  await jogo.evaluate(() => {
+    const { andar } = window.__jogo.cena;
+    andar.modo.escolherPonto({ x: 60, y: 280 });
+    andar.modo.andar();
+  });
+  expect(await tela()).toBe('fechada');
+  await passar(jogo, 2500);
+  expect(await tela()).toBe('pergunta');
+  expect(await andar(jogo)).toBe('livre');
+  await expect(painel(jogo)).toContainText(
+    /Pagar a dívida agora\?.*última semana do prazo\..*Falta pagar\s*R\$\s950\s*Seu saldo\s*R\$\s1\.200 passa a\s*R\$\s250/s,
+  );
+  // A janela surgiu sozinha: só os botões, o X e Esc respondem.
+  for (const tecla of ['e', 'l', 'm', 'h', 'Enter']) await teclar(jogo, tecla);
+  await semProtecao(jogo);
+  await jogo.mouse.click(5, 5);
+  await jogo.mouse.click(5, 5, { button: 'right' });
+  expect(await tela()).toBe('pergunta');
+  const p = await centro(jogo, 'Agora não');
+  await seguidos(jogo, hasTouch, p, p, p);
+  expect(await tela()).toBe('consequencia');
+  await expect(painel(jogo)).toContainText(
+    /Se você não pagar.*fim da semana 12, entra uma multa de 5%, hoje de R\$\s47,50\. Você ganha mais 3 semanas/s,
+  );
+  await expect(jogo.locator('#linha-consequencia')).toBeHidden();
+  await jogo.mouse.click(5, 5);
+  expect(await tela()).toBe('consequencia');
+  await acionar(jogo, 'Fechar');
+  expect(await situacao(jogo)).toMatchObject({ tela: 'fechada', dinheiro: 1200_00, automatico: false });
+  await expect(botao(jogo, 'Menu, aviso sobre a dívida')).toBeVisible();
+  await expect.poll(() => jogo.evaluate(() => document.activeElement === document.body)).toBe(true);
+  await passar(jogo, 3000);
+  expect(await tela()).toBe('fechada'); // uma vez por semana
+
+  // Abrir a dívida durante a espera dispensa a pergunta.
+  await preparar(jogo, KIT, { ...SALDO, tempo: fimDa(11) });
+  await expect(central).toHaveText('Semana 12');
+  await abrirDivida(jogo);
+  await teclar(jogo, 'e');
+  await passar(jogo, 3000);
+  expect(await tela()).toBe('fechada');
+
+  // Com o automático, o jogo quita no fim da semana, sem multa, e fecha o que estiver aberto.
+  await preparar(jogo, KIT, { ...SALDO, tempo: fimDa(11) });
+  await passar(jogo, 2600);
+  await teclar(jogo, 'Escape');
+  await acionar(jogo, AUTOMATICO);
+  await expect(jogo.locator('.aviso')).toHaveText('Pagamento automático ligado.');
+  await expect(botao(jogo, 'Menu')).toBeVisible();
+  expect(await situacao(jogo)).toMatchObject({ tela: 'fechada', dinheiro: 1200_00, automatico: true });
+  await teclar(jogo, 'm');
+  await irPara(jogo, fimDa(12));
+  await expect(painel(jogo)).toContainText(
+    /Dívida quitada!.*O pagamento automático descontou R\$\s950 no fim da semana 12\. Agora tudo o que ganhar é seu/s,
+  );
+  await expect(jogo.locator('.anuncio')).toHaveText('Dívida quitada!');
+  await expect(jogo.locator('#menu')).toBeHidden();
+  expect(await situacao(jogo)).toMatchObject({ tela: 'quitado', dinheiro: 250_00, pago: 1000_00 });
+  await expect(central).toBeHidden();
+  await acionar(jogo, 'Continuar jogando');
+  await expect(central).toHaveText('Semana 13');
+  await expect(central).toBeVisible();
+
+  // Já ligado e com saldo, só um cartão.
+  await preparar(jogo, KIT, { ...SALDO, tempo: fimDa(14), ...devendo(1000_00, 50_00, 0, true) });
+  await passar(jogo, 2600);
+  await expect(jogo.locator('.cartao')).toHaveText(
+    /Pagamento automático ligado.*No fim da semana 15, o jogo vai pagar R\$\s950 e quitar a dívida\./s,
+  );
+  await expect(botao(jogo, 'Menu')).toBeVisible();
+  expect(await tela()).toBe('fechada');
+});
+
+test('sem saldo, vai direto à consequência, e o automático que não pôde pagar diz por quê', async ({ jogo }) => {
+  const linha = jogo.locator('#linha-consequencia');
+  const irPagar = jogo.getByRole('button', { name: /^Ir pagar/ });
+  const casos: [mudancas: Partial<Partida>, motivo: RegExp, bloqueado: boolean, kits?: Kit[]][] = [
+    [{ dinheiro: 0 }, /Você não tem saldo para pagar/, true],
+    [{ dinheiro: 300_00 }, /Guarde R\$\s300 para comprar o computador/, true, []],
+    [{ dinheiro: 1000_00 }, /Sem computador, você pode pagar até R\$\s700/, false, []],
+    [{ dinheiro: 580_00 }, /Para quitar, faltam R\$\s370/, false],
+    [{ dinheiro: 580_00, ...devendo(1000_00, 50_00, 0, true) }, /Pagamento automático ligado, mas faltam R\$\s370/, false],
+  ];
+  for (const [mudancas, motivo, bloqueado, kits = KIT] of casos) {
+    await preparar(jogo, kits, { ...devendo(1000_00, 50_00), ...mudancas, tempo: fimDa(11) });
+    await passar(jogo, 2600);
+    await expect(linha).toHaveText(motivo);
+    await expect(irPagar).toHaveAttribute('aria-disabled', String(bloqueado));
+    if (!bloqueado) continue;
+    await semProtecao(jogo);
+    await irPagar.click({ force: true });
+    await expect(linha).toHaveClass(/recusado/);
+    expect((await situacao(jogo)).tela).toBe('consequencia');
+  }
+  await expect(jogo.getByRole('button', { name: /^Manter automático O jogo quita no fim da semana 12, se houver saldo/ })).toBeVisible();
+
+  // Ir pagar uma parte e sair não cobra mais nada nem pergunta de novo.
+  await acionar(jogo, /^Ir pagar/);
+  await acionar(jogo, 'Pagar parte');
+  await campo(jogo).fill('80');
+  await acionar(jogo, 'Continuar');
+  await acionar(jogo, 'Confirmar');
+  const chave = jogo.getByRole('switch', { name: 'Pagamento automático Quita no fim da semana 12' });
+  await expect(chave).toBeChecked();
+  await semProtecao(jogo);
+  await chave.click();
+  await expect(chave).not.toBeChecked();
+  await expect(jogo.locator('#linha-resumo')).toHaveText(/Pagamento de R\$\s80 feito/); // a chave não o apaga
+  for (const tecla of ['Enter', ' ', ' ']) await teclar(jogo, tecla);
+  await expect(chave).toBeChecked();
+  await teclar(jogo, 'Escape');
+  await expect(botao(jogo, 'Menu')).toBeVisible();
+  await passar(jogo, 3000);
+  expect(await situacao(jogo)).toMatchObject({ tela: 'fechada', dinheiro: 500_00, pago: 130_00, automatico: true });
+
+  await irPara(jogo, fimDa(12));
+  await expect(jogo.locator('.semana .oculto')).toHaveText('Semana 13');
+  await passar(jogo, 2600);
+  await expect(jogo.locator('.cartao')).toHaveText(
+    /Multa de R\$\s43,50.*Faltaram R\$\s370 para o pagamento automático\. Pague R\$\s913,50 até o fim da semana 15\./s,
+  );
+  expect(await situacao(jogo)).toMatchObject({ dinheiro: 500_00, pago: 130_00, automatico: true });
+  await irPara(jogo, fimDa(15));
+  await expect(jogo.getByRole('dialog', { name: 'Falência' })).toContainText('Faltou saldo para o pagamento automático.');
+
+  // Sem computador, é a reserva que o segura.
+  await preparar(jogo, [], { falida: false, tempo: fimDa(12), dinheiro: 1200_00, ...devendo(1000_00, 0, 0, true) });
+  await passar(jogo, 2600);
+  await expect(jogo.locator('.cartao')).toHaveText(
+    /Multa de R\$\s50.*O automático não pagou, para guardar R\$\s300 do computador\. Pague R\$\s1\.050 até/s,
+  );
+});
+
+test('na última chance, só pagar ou confirmar a falência sai da janela', async ({ jogo, hasTouch }) => {
+  const tela = async () => (await situacao(jogo)).tela;
+  const VENCIDA = { falida: false, ultimaChance: null, tempo: fimDa(15), dinheiro: 2000_00, ...devendo(1050_00, 0, 50_00) };
+  await preparar(jogo, KIT, VENCIDA);
+  await expect(painel(jogo)).toContainText(
+    /Última chance de pagar.*A semana 15 terminou\. Sem pagar agora, a empresa vai à falência.*R\$\s1\.050.*passa a\s*R\$\s950/s,
+  );
+  await expect(jogo.locator('.semana .oculto')).toHaveText('Semana 15, em pausa');
+  for (const tecla of ['Escape', 'e', 'l', 'm', 'h', 'Enter']) await teclar(jogo, tecla);
+  await semProtecao(jogo);
+  await jogo.mouse.click(5, 5);
+  await jogo.mouse.click(5, 5, { button: 'right' });
+  await expect(botao(jogo, 'Fechar')).toBeHidden();
+  // Tocar sem parar em Não pagar não encerra a partida.
+  const p = await centro(jogo, 'Não pagar');
+  await seguidos(jogo, hasTouch, p, p, p, p);
+  expect(await tela()).toBe('encerrando');
+  await expect(painel(jogo)).toContainText(/Encerrar a partida\?.*Você tem dinheiro para quitar.*não pode ser continuada/s);
+  await acionar(jogo, 'Voltar');
+  expect(await tela()).toBe('ultima-chance');
+
+  // Recomeçar a cena não escapa da decisão, e o tempo continua parado.
+  await jogo.evaluate(async () => {
+    const { cena } = window.__jogo;
+    const { loja } = cena;
+    cena.scene.restart();
+    while (cena.loja === loja) await new Promise(requestAnimationFrame);
+  });
+  await expect.poll(tela).toBe('ultima-chance');
+  await passar(jogo, 1000);
+  expect(await tempo(jogo)).toBe(15 * SEMANA);
+
+  await acionar(jogo, 'Pagar agora');
+  await teclar(jogo, 'e');
+  await expect(jogo.locator('.debito header button')).toBeHidden();
+  await acionar(jogo, 'Cancelar');
+  expect(await jogo.evaluate(() => document.activeElement!.textContent)).toBe('Pagar agora');
+  await acionar(jogo, 'Pagar agora');
+  await semProtecao(jogo);
+  const c = await centro(jogo, 'Confirmar');
+  await seguidos(jogo, hasTouch, c, c, c);
+  expect(await situacao(jogo)).toMatchObject({ tela: 'quitado', dinheiro: 950_00, pago: 1050_00 });
+  await expect(painel(jogo)).toContainText(/Você pagou R\$\s1\.050 e terminou na semana 15\./);
+  await acionar(jogo, 'Continuar jogando');
+  await expect(jogo.locator('.central')).toHaveText('Semana 16');
+  await expect(jogo.locator('.falencia')).toBeHidden();
+
+  await preparar(jogo, KIT, VENCIDA);
+  await acionar(jogo, 'Não pagar');
+  await acionar(jogo, 'Encerrar partida');
+  await expect(jogo.getByRole('dialog', { name: 'Falência' })).toContainText(/A dívida não foi paga\. Sua empresa fechou as portas\..*Saldo final\s*R\$\s2\.000/s);
+  await expect(jogo.locator('.debito')).toBeHidden();
 });
 
 test('paga uma parte pelas teclas, e toques repetidos não avançam nem pagam duas vezes', async ({ jogo, hasTouch }) => {
@@ -367,7 +559,7 @@ test('a falência fecha tudo, e Nova partida volta ao começo sem recarregar', a
     return JSON.stringify(resto);
   });
   const vista = (await estado(jogo)).vista;
-  await preparar(jogo, KIT, { tempo: fimDa(14), dinheiro: 12_50, ...devendo(1047_50, 417_50, 47_50) });
+  await preparar(jogo, KIT, { tempo: fimDa(13), dinheiro: 12_50, ...devendo(1047_50, 417_50, 47_50) });
   // Com um aviso à espera, o menu aberto, a câmera mexida e o personagem a caminho.
   await expect(jogo.locator('.central')).toBeVisible();
   await teclar(jogo, '+');
@@ -486,7 +678,7 @@ for (const [width, height, projeto] of TAMANHOS) test(`em ${width} x ${height}, 
 
   const MILHOES = { dinheiro: 12_345_678_90 };
   await preparar(jogo, KIT, { ...MILHOES, tempo: fimDa(12), ...devendo(1000_00, 50_00) });
-  await expect(jogo.locator('.central')).toBeVisible();
+  await passar(jogo, 2600);
   await expect(jogo.locator('.cartao')).toBeVisible();
   await conferir('multa');
   await teclar(jogo, 'm');
@@ -502,21 +694,59 @@ for (const [width, height, projeto] of TAMANHOS) test(`em ${width} x ${height}, 
   await expect(jogo.locator('.semana')).toHaveClass(/pausada/);
   await conferir('semana 104 em pausa');
 
-  // O aviso mais longo, com o personagem a caminho, e a falência com números grandes.
+  // O vencimento, com os números maiores e com os textos mais longos.
   await teclar(jogo, 'b');
-  await preparar(jogo, KIT, { dinheiro: 12_50, tempo: fimDa(14), ...devendo(1047_50, 417_50, 47_50) });
+  const GRANDE = [1_234_567_89, 0, 58_788_95] as const;
+  await preparar(jogo, KIT, { ...MILHOES, tempo: fimDa(14), ...devendo(...GRANDE) });
+  await passar(jogo, 2600);
+  await conferir('pergunta');
+  await acionar(jogo, 'Agora não');
+  await conferir('consequência');
+  for (const [semana, automatico, dinheiro, kits] of [
+    [12, true, 1, KIT], [12, false, 300_00, []], [15, true, 1_200_000_00, KIT],
+  ] as const) {
+    await preparar(jogo, [...kits], { dinheiro, tempo: fimDa(semana - 1), ...devendo(...GRANDE, automatico) });
+    await passar(jogo, 2600);
+    await conferir(`consequência com motivo, ${semana}, ${dinheiro}`);
+  }
+  await acionar(jogo, /^Ir pagar/);
+  await conferir('resumo da última semana, com o automático');
+  await preparar(jogo, KIT, { ...MILHOES, tempo: fimDa(15), ...devendo(...GRANDE) });
+  await expect(jogo.locator('.debito')).toBeVisible();
+  await conferir('última chance');
+  await acionar(jogo, 'Pagar agora');
+  await conferir('confirmando na última chance');
+  await acionar(jogo, 'Cancelar');
+  const lugar = (nome: string) => jogo.getByRole('button', { name: nome, exact: true }).boundingBox();
+  const naoPagar = (await lugar('Não pagar'))!;
+  await acionar(jogo, 'Não pagar');
+  await conferir('encerrando');
+  const outro = (await lugar('Encerrar partida'))!;
+  if (outro.x < naoPagar.x + naoPagar.width && outro.y < naoPagar.y + naoPagar.height) problemas.push('Encerrar partida sobre Não pagar');
+  await preparar(jogo, KIT, { ultimaChance: null, ...MILHOES, tempo: fimDa(12), ...devendo(...GRANDE, true) });
+  await expect(jogo.locator('.debito')).toBeVisible();
+  await conferir('quitada pelo automático');
+  await preparar(jogo, KIT, { ...MILHOES, tempo: fimDa(11), ...devendo(...GRANDE, true) });
+  await passar(jogo, 2600);
+  await expect(jogo.locator('.cartao')).toBeVisible();
+  await conferir('automático ligado');
+
+  // O cartão mais longo, com o personagem a caminho, e a falência com o texto mais longo.
+  await preparar(jogo, [], { dinheiro: 1_234_600_00, tempo: fimDa(12), ...devendo(1_234_567_89, 0, 0, true) });
+  await passar(jogo, 2600);
   await expect(jogo.locator('.cartao')).toBeVisible();
   await jogo.evaluate(() => {
     const { andar } = window.__jogo.cena;
     andar.modo.escolherPonto({ x: 400, y: 200 });
     document.querySelector<HTMLElement>('.parar')!.hidden = false;
   });
-  await conferir('aviso de falência');
+  await conferir('multa que o automático não evitou');
   // Com o cartão na tela, a HUD ao lado do lugar escolhido não cobre o resto e continua acionável, por cima dele se preciso.
   problemas.push(...await jogo.evaluate(async () => {
     document.querySelector<HTMLElement>('.parar')!.hidden = true;
     const { camera, andar } = window.__jogo.cena;
     const erros: string[] = [];
+    window.__jogo.desproteger();
     for (const [x, y] of [[80, 20], [40, 40], [256, 30], [480, 40], [256, 160], [60, 290], [470, 290]] as const) {
       andar.interromper(); // para não parecer o segundo toque de um duplo
       const p = camera.paraTela({ x, y, largura: 0, altura: 0 });
@@ -540,11 +770,7 @@ for (const [width, height, projeto] of TAMANHOS) test(`em ${width} x ${height}, 
     }
     return erros;
   }));
-  await teclar(jogo, 'Escape');
-  await teclar(jogo, 'e');
-  await conferir('resumo da última semana');
-  await teclar(jogo, 'e');
-  await irPara(jogo, fimDa(15));
+  await preparar(jogo, KIT, { dinheiro: 12_50, tempo: fimDa(15), ...devendo(1047_50, 417_50, 47_50, true) });
   await expect(jogo.locator('.falencia')).toBeVisible();
   await conferir('falência');
   expect(problemas).toEqual([]);
@@ -573,7 +799,7 @@ test.describe('teclado', () => {
     await jogo.keyboard.press('Shift+Tab');
     await teclar(jogo, 'Enter');
     expect(await foco()).toBe('Empréstimos e dívidas');
-    await tabs(/^Fechar empréstimos/, /^Pagar parte$/, /^Quitar tudo$/, /^Fechar empréstimos/);
+    await tabs(/^Fechar empréstimos/, /^Pagamento automático/, /^Pagar parte$/, /^Quitar tudo$/, /^Fechar empréstimos/);
     await jogo.keyboard.press('Shift+Tab');
     expect(await foco()).toBe('Quitar tudo');
     await jogo.keyboard.press('Shift+Tab');
@@ -605,19 +831,47 @@ test.describe('teclado', () => {
     await tabs(/^Fechar os controles/);
     await teclar(jogo, 'Escape');
     expect(await foco()).toBe('Menu');
-    await jogo.evaluate((t) => Object.assign(window.__jogo.cena.partida, { tempo: t, dinheiro: 2000_00 }), fimDa(11));
+    await jogo.evaluate((t) => Object.assign(window.__jogo.cena.partida, { tempo: t, dinheiro: 2000_00 }), fimDa(12));
+    await expect(jogo.locator('.semana .oculto')).toHaveText('Semana 13');
+    await passar(jogo, 2600);
     await expect(jogo.locator('.cartao')).toBeVisible();
     await tabs(/^Ver a dívida$/, /^Fechar aviso$/, /^Construir$/);
     await jogo.keyboard.press('Shift+Tab');
     await jogo.keyboard.press('Shift+Tab');
     await teclar(jogo, 'Enter');
-    await tabs(/^Fechar empréstimos/, /^Pagar parte$/, /^Quitar tudo$/);
+    await tabs(/^Fechar empréstimos/, /^Pagamento automático/, /^Pagar parte$/, /^Quitar tudo$/);
     await teclar(jogo, 'Enter');
     await teclar(jogo, 'Enter', 3);
-    expect(await situacao(jogo)).toMatchObject({ tela: 'quitado', pago: 1000_00 });
+    expect(await situacao(jogo)).toMatchObject({ tela: 'quitado', pago: 1037_48 });
     expect(await foco()).toBe('Continuar jogando');
     await teclar(jogo, 'Enter');
     expect((await situacao(jogo)).tela).toBe('fechada');
+  });
+
+  test('o Enter que acabou de sair da confirmação não volta a ela pelo campo, nem segurado', async ({ jogo }) => {
+    const tela = async () => (await situacao(jogo)).tela;
+    await preparar(jogo, KIT, { tempo: 1 });
+    await abrirDivida(jogo);
+    await acionar(jogo, 'Pagar parte');
+    await campo(jogo).fill('300');
+    await teclar(jogo, 'Enter');
+    await semQuadros(jogo, async () => {
+      await semProtecao(jogo);
+      await jogo.keyboard.press('Escape');
+      await jogo.keyboard.press('Enter'); // dentro da proteção
+    });
+    expect(await tela()).toBe('valor');
+    await semProtecao(jogo);
+    await jogo.keyboard.down('Enter');
+    expect(await tela()).toBe('confirmando');
+    await semProtecao(jogo);
+    await jogo.keyboard.down('Enter'); // a tecla continua presa
+    expect(await situacao(jogo)).toMatchObject({ tela: 'confirmando', pago: 0 });
+    await teclar(jogo, 'Escape');
+    await semProtecao(jogo);
+    await jogo.keyboard.down('Enter');
+    expect(await tela()).toBe('valor');
+    await jogo.keyboard.up('Enter');
   });
 
   test('clicar fora ou com o botão direito volta um nível, e fecha o menu sem cancelar o destino', async ({ jogo }) => {

@@ -1,10 +1,10 @@
 import { MULTA_PERCENTUAL, SEMANA_FALENCIA, SEMANA_MULTA, maximoParaPagar, multaSobre } from '../regras/divida';
 import {
-  impedimento, motivoDoValor, type EstadoDivida, type MotivoValor, type Tecla,
+  doVencimento, impedimento, motivoDoValor, type EstadoDivida, type MotivoValor, type Quitacao, type Tecla,
 } from '../regras/modo-divida';
 import { PRODUTOS } from '../regras/loja';
 import { formatarDinheiro, restante, type Partida } from '../regras/partida';
-import { prazoDaDivida, semanaAtual } from '../regras/relogio';
+import { prazoDaDivida } from '../regras/relogio';
 import type { Anuncio } from './anuncio';
 import { Janela, destacar } from './janela';
 import { ALERTA, CERTO, FECHAR, INFORMACAO, aoAcionar, aoTeclar, focar, icone } from './pecas';
@@ -27,7 +27,7 @@ const MODELO = `
   <section class="painel quadro debito" role="dialog" aria-modal="true" aria-labelledby="titulo-divida">
     <header>
       <h2 id="titulo-divida" tabindex="-1"></h2>
-      <button class="botao" type="button" data-acao="fechar" aria-label="Fechar empréstimos e dívidas" title="Fechar (Esc)">${FECHAR}</button>
+      <button class="botao" type="button" data-acao="fechar" title="Fechar (Esc)">${FECHAR}</button>
     </header>
     <div class="meio rola">
       <div data-tela="resumo">
@@ -37,6 +37,9 @@ const MODELO = `
           <div class="barra"><i></i></div>
           <p class="pago"></p>
         </div>
+        <button class="botao chave" type="button" role="switch" data-acao="chave">
+          <span>Pagamento automático<small></small></span><i></i>
+        </button>
         <dl>
           <dt>Total</dt><dd class="total"></dd>
           <dt>Prazo</dt><dd class="prazo"></dd>
@@ -62,6 +65,13 @@ const MODELO = `
         </dl>
       </div>
       <div data-tela="quitado">${TROFEU}<h3></h3><p></p></div>
+      <div data-tela="vencimento">
+        <p id="texto-vencimento"></p>
+        <dl>
+          <dt>Falta pagar</dt><dd class="falta-agora"></dd>
+          <dt>Seu saldo</dt><dd class="saldo-depois"></dd>
+        </dl>
+      </div>
     </div>
     <div class="teclas" role="group" aria-label="Teclas de número">${TECLAS.map(tecla).join('')}</div>
     <footer>
@@ -73,6 +83,13 @@ const MODELO = `
       <button class="botao" type="button" data-tela="confirmando" data-acao="cancelar">Cancelar</button>
       <button class="botao primario" type="button" data-tela="confirmando" data-acao="confirmar">Confirmar</button>
       <button class="botao primario" type="button" data-tela="quitado" data-acao="terminar"></button>
+      <button class="botao" type="button" data-tela="pergunta ultima-chance" data-acao="recusar"></button>
+      <button class="botao primario" type="button" data-tela="pergunta ultima-chance" data-acao="agora">Pagar agora</button>
+      <p class="linha" id="linha-consequencia" data-tela="consequencia"></p>
+      <button class="botao primario opcao" type="button" data-tela="consequencia" data-acao="automatico"><span></span><small></small></button>
+      <button class="botao opcao" type="button" data-tela="consequencia" data-acao="ir-pagar" aria-describedby="linha-consequencia"><span>Ir pagar</span><small>Você escolhe quanto pagar agora</small></button>
+      <button class="botao primario" type="button" data-tela="encerrando" data-acao="nao-encerrar">Voltar</button>
+      <button class="botao" type="button" data-tela="encerrando" data-acao="encerrar">Encerrar partida</button>
     </footer>
   </section>`;
 
@@ -85,8 +102,8 @@ type Tom = 'informacao' | 'alerta' | 'certo';
 const ICONE: Record<Tom, string> = { informacao: INFORMACAO, alerta: ALERTA, certo: CERTO };
 type Linha = [tom: Tom, texto: string];
 
-function linhaDoResumo(partida: Partida, pagou: number | null): Linha | null {
-  if (pagou !== null) return ['certo', `Pagamento de ${formatarDinheiro(pagou)} feito`];
+/** Por que não dá para quitar agora. */
+function linhaDoImpedimento(partida: Partida): Linha | null {
   switch (impedimento(partida)) {
     case 'sem-saldo': return ['alerta', 'Você não tem saldo para pagar'];
     case 'reserva-total': return ['alerta', `Guarde ${PRECO} para comprar o computador`];
@@ -96,6 +113,13 @@ function linhaDoResumo(partida: Partida, pagou: number | null): Linha | null {
       return ['informacao', `Para quitar, faltam ${formatarDinheiro(restante(partida.divida) - partida.dinheiro)}`];
     case null: return null;
   }
+}
+
+function linhaDaConsequencia(partida: Partida): Linha | null {
+  const falta = restante(partida.divida) - partida.dinheiro;
+  return impedimento(partida) === 'saldo-menor' && partida.divida.automatico
+    ? ['informacao', `Pagamento automático ligado, mas faltam ${formatarDinheiro(falta)}`]
+    : linhaDoImpedimento(partida);
 }
 
 function linhaDoValor(partida: Partida, motivo: MotivoValor | null): Linha {
@@ -111,9 +135,40 @@ function linhaDoValor(partida: Partida, motivo: MotivoValor | null): Linha {
   }
 }
 
+/** Título e texto das telas do vencimento. */
+function textosDoVencimento(tipo: EstadoDivida['tipo'], partida: Partida): [titulo: string, texto: string] {
+  const { semana } = prazoDaDivida(partida)!;
+  const primeiro = semana === SEMANA_MULTA;
+  switch (tipo) {
+    case 'pergunta':
+      return ['Pagar a dívida agora?', `Esta é a última semana ${primeiro ? 'do prazo' : 'para pagar'}.`];
+    case 'consequencia':
+      return ['Se você não pagar', primeiro
+        ? `No fim da semana ${semana}, entra uma multa de ${MULTA_PERCENTUAL}%, hoje de `
+          + `${formatarDinheiro(multaSobre(restante(partida.divida)))}. `
+          + `Você ganha mais ${SEMANA_FALENCIA - SEMANA_MULTA} semanas para pagar.`
+        : `No fim da semana ${semana}, a empresa vai à falência e a partida termina.`];
+    case 'ultima-chance':
+      return ['Última chance de pagar', `A semana ${semana} terminou. Sem pagar agora, a empresa vai à falência `
+        + 'e a partida termina.'];
+    default:
+      return ['Encerrar a partida?', 'Você tem dinheiro para quitar a dívida. Se não pagar, a partida termina agora '
+        + 'e não pode ser continuada.'];
+  }
+}
+
 export interface AcoesDivida {
-  fechar(): void;
+  /** O X e os botões que só fecham. */
+  dispensar(): void;
   voltar(): void;
+  /** Toque fora do painel ou botão direito. */
+  tocarFora(): void;
+  pagarAgora(): void;
+  recusarPagar(): void;
+  aceitarAutomatico(): void;
+  irPagar(): void;
+  alternarAutomatico(): void;
+  encerrar(): void;
   pagarParte(): void;
   quitarTudo(): void;
   escrever(texto: string): void;
@@ -134,12 +189,19 @@ export class HudDivida {
   private readonly campo: HTMLInputElement;
 
   constructor(raiz: HTMLElement, private readonly anuncio: Anuncio) {
-    this.janela = new Janela(raiz, MODELO, () => this.acoes?.voltar());
+    this.janela = new Janela(raiz, MODELO, () => this.acoes?.tocarFora());
     this.campo = this.janela.achar('input');
     this.campo.addEventListener('input', () => this.acoes?.escrever(this.campo.value));
     const acionar = (acao: string, fazer: () => void): void => aoAcionar(this.achar(`[data-acao=${acao}]`), fazer);
-    acionar('fechar', () => this.acoes?.fechar());
-    acionar('terminar', () => this.acoes?.fechar());
+    acionar('fechar', () => this.acoes?.dispensar());
+    acionar('terminar', () => this.acoes?.dispensar());
+    acionar('agora', () => this.acoes?.pagarAgora());
+    acionar('recusar', () => this.acoes?.recusarPagar());
+    acionar('automatico', () => this.acoes?.aceitarAutomatico());
+    acionar('ir-pagar', () => this.acoes?.irPagar());
+    acionar('chave', () => this.acoes?.alternarAutomatico());
+    acionar('nao-encerrar', () => this.acoes?.voltar());
+    acionar('encerrar', () => this.acoes?.encerrar());
     acionar('voltar', () => this.acoes?.voltar());
     acionar('cancelar', () => this.acoes?.voltar());
     acionar('parte', () => this.acoes?.pagarParte());
@@ -156,16 +218,26 @@ export class HudDivida {
   }
 
   mostrar(estado: EstadoDivida, antes: EstadoDivida, partida: Partida): void {
-    this.janela.alternar(estado.tipo !== 'fechada');
+    const peloVencimento = doVencimento(antes) || (antes.tipo === 'confirmando' && doVencimento(antes.volta));
+    this.janela.alternar(estado.tipo !== 'fechada', !peloVencimento);
     if (estado.tipo === 'fechada') return;
     const trocou = estado.tipo !== antes.tipo;
+    const vencimento = doVencimento(estado);
+    this.achar('.debito').classList.toggle('opcoes', estado.tipo === 'consequencia');
     for (const parte of this.achar('.debito').querySelectorAll<HTMLElement>('[data-tela]')) {
-      parte.hidden = parte.dataset.tela !== estado.tipo;
+      const telas = parte.dataset.tela!.split(' ');
+      parte.hidden = !telas.includes(estado.tipo) && !(vencimento && telas.includes('vencimento'));
     }
+    const semSaida = estado.tipo === 'confirmando' ? estado.volta.tipo : estado.tipo;
+    const fechar = this.achar('[data-acao=fechar]');
+    fechar.hidden = semSaida === 'ultima-chance' || semSaida === 'encerrando';
+    fechar.setAttribute('aria-label', vencimento ? 'Fechar' : 'Fechar empréstimos e dívidas');
+    this.achar('.debito').removeAttribute('aria-describedby');
     if (estado.tipo === 'resumo') this.mostrarResumo(partida, estado.pagou);
     else if (estado.tipo === 'valor') this.mostrarValor(partida, estado.texto, trocou);
     else if (estado.tipo === 'confirmando') this.mostrarConfirmacao(partida, estado.centavos);
-    else this.mostrarQuitada(partida, estado.agora);
+    else if (estado.tipo === 'quitado') this.mostrarQuitada(partida, estado.fim);
+    else this.mostrarVencimento(partida, estado);
     if (estado.tipo !== 'valor') this.achar('.debito').classList.remove('com-teclas');
     if (trocou) this.janela.rolarAoTopo();
     this.janela.medirRolagem();
@@ -174,7 +246,7 @@ export class HudDivida {
 
   /** O jogador acionou um botão bloqueado: a linha diz por quê. */
   recusar(): void {
-    const linha = this.achar(this.achar('div[data-tela=valor]').hidden ? '#linha-resumo' : '#linha-valor');
+    const linha = this.achar('.linha:not([hidden], [hidden] *)');
     destacar(linha);
     this.anuncio.dizer(`${linha.textContent}.`);
   }
@@ -210,7 +282,12 @@ export class HudDivida {
       : 'Falência: a partida termina');
     janela.escrever('.saldo', formatarDinheiro(dinheiro));
 
-    this.escreverLinha(this.achar('#linha-resumo'), linhaDoResumo(partida, pagou));
+    this.achar('[data-acao=chave]').setAttribute('aria-checked', String(divida.automatico));
+    janela.escrever('.chave small', `Quita no fim da semana ${prazo.semana}`);
+
+    this.escreverLinha(this.achar('#linha-resumo'), pagou === null
+      ? linhaDoImpedimento(partida)
+      : ['certo', `Pagamento de ${formatarDinheiro(pagou)} feito`]);
     const podeTudo = impedimento(partida) === null;
     const podeParte = maximoParaPagar(partida) > 0;
     const [parte, tudo] = [this.achar('[data-acao=parte]'), this.achar('[data-acao=tudo]')];
@@ -248,22 +325,49 @@ export class HudDivida {
     this.achar('.nova-falta').innerHTML = deParaHtml(falta, falta - centavos);
   }
 
-  private mostrarQuitada(partida: Partida, agora: boolean): void {
+  private mostrarQuitada(partida: Partida, fim: Quitacao | null): void {
     const pago = formatarDinheiro(partida.divida.pago);
     this.janela.escrever('h2', TITULO);
-    this.janela.escrever('h3', agora ? 'Dívida quitada!' : 'Nenhuma dívida');
-    this.janela.escrever('[data-tela=quitado] p', agora
-      ? `Você pagou ${pago} e terminou na semana ${semanaAtual(partida)}. Agora tudo o que ganhar é seu.`
-      : `Você pagou ${pago} ao todo.`);
-    this.janela.escrever('[data-acao=terminar]', agora ? 'Continuar jogando' : 'Fechar');
+    this.janela.escrever('h3', fim ? 'Dívida quitada!' : 'Nenhuma dívida');
+    let texto = `Você pagou ${pago} ao todo.`;
+    if (fim) {
+      texto = fim.automatico === null
+        ? `Você pagou ${pago} e terminou na semana ${fim.semana}.`
+        : `O pagamento automático descontou ${formatarDinheiro(fim.automatico)} no fim da semana ${fim.semana}.`;
+      texto += ' Agora tudo o que ganhar é seu.';
+    }
+    this.janela.escrever('[data-tela=quitado] p', texto);
+    this.janela.escrever('[data-acao=terminar]', fim ? 'Continuar jogando' : 'Fechar');
+  }
+
+  private mostrarVencimento(partida: Partida, estado: EstadoDivida): void {
+    const { janela } = this;
+    const falta = restante(partida.divida);
+    const [titulo, texto] = textosDoVencimento(estado.tipo, partida);
+    janela.escrever('h2', titulo);
+    janela.escrever('#texto-vencimento', texto);
+    this.achar('.debito').setAttribute('aria-describedby', 'texto-vencimento');
+    this.achar('[data-tela=vencimento] dl').hidden = estado.tipo !== 'pergunta' && estado.tipo !== 'ultima-chance';
+    janela.escrever('.falta-agora', formatarDinheiro(falta));
+    this.achar('.saldo-depois').innerHTML = deParaHtml(partida.dinheiro, partida.dinheiro - falta);
+    janela.escrever('[data-acao=recusar]', estado.tipo === 'pergunta' ? 'Agora não' : 'Não pagar');
+    if (estado.tipo !== 'consequencia') return;
+    janela.escrever('[data-acao=automatico] span',
+      partida.divida.automatico ? 'Manter automático' : 'Pagamento automático');
+    janela.escrever('[data-acao=automatico] small',
+      `O jogo quita no fim da semana ${prazoDaDivida(partida)!.semana}, se houver saldo`);
+    this.escreverLinha(this.achar('#linha-consequencia'), estado.perguntou ? null : linhaDaConsequencia(partida));
+    this.achar('[data-acao=ir-pagar]').setAttribute('aria-disabled', String(maximoParaPagar(partida) === 0));
   }
 
   private focarEm(estado: EstadoDivida, antes: EstadoDivida): void {
     if (estado.tipo === 'valor') focar(this.campo);
     else if (estado.tipo === 'confirmando') focar(this.achar('[data-acao=confirmar]'));
-    else if (estado.tipo === 'quitado' && estado.agora) focar(this.achar('[data-acao=terminar]'));
+    else if (estado.tipo === 'quitado' && estado.fim) focar(this.achar('[data-acao=terminar]'));
     else if (estado.tipo === 'resumo' && antes.tipo === 'confirmando' && estado.pagou === null) {
       focar(this.achar('[data-acao=tudo]'));
+    } else if (antes.tipo === 'confirmando' && doVencimento(estado)) {
+      focar(this.achar('[data-acao=agora]'));
     } else focar(this.achar('h2'));
   }
 

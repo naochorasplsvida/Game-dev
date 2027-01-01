@@ -1,4 +1,6 @@
-import { SEMANA_FALENCIA, SEMANA_MULTA, vencerSemana } from './divida';
+import {
+  SEMANA_FALENCIA, SEMANA_MULTA, pagar, vencerSemana, type FalhaDoAutomatico, type Pagamento,
+} from './divida';
 import { ESTOQUE_INICIAL, desistirDaCompra } from './loja';
 import { restante, type Partida } from './partida';
 
@@ -12,14 +14,17 @@ export const QUADRO_MAXIMO = 5000;
 /** O que as regras contam à interface, na ordem em que aconteceu. Valores em centavos, daquele momento. */
 export type Acontecimento =
   | { tipo: 'nova-semana'; semana: number }
-  /** Falta uma semana para a multa. `multa` é quanto ela seria hoje. */
-  | { tipo: 'aviso-multa'; multa: number; restante: number }
+  /** Começou a última semana de um prazo: a da multa ou a da falência. */
+  | { tipo: 'ultima-semana' }
   /** `restante` já inclui a multa. */
-  | { tipo: 'multa'; multa: number; restante: number }
-  /** Falta uma semana para a falência. */
-  | { tipo: 'aviso-falencia'; restante: number }
-  | { tipo: 'falencia'; restante: number }
+  | { tipo: 'multa'; multa: number; restante: number; falha: FalhaDoAutomatico }
+  | { tipo: 'falencia'; causa: CausaFalencia }
+  /** O jogo quitou sozinho no fim de `semana`. Vem antes da `quitacao`. */
+  | { tipo: 'pagamento-automatico'; centavos: number; semana: number }
   | { tipo: 'quitacao' };
+
+/** `recusou` é ter como quitar e escolher encerrar a partida. */
+export type CausaFalencia = 'prazo' | 'automatico-sem-saldo' | 'recusou';
 
 /** `janela` é qualquer janela grande, como a loja. `segundo-plano` é outra aba ou aplicativo à frente. */
 export type MotivoPausa = 'janela' | 'construcao' | 'segundo-plano';
@@ -46,13 +51,16 @@ export class Relogio {
   }
 }
 
-/** A semana em curso, a partir da 1. Na falência, a última que o jogador viveu. */
-export const semanaAtual = ({ tempo, falida }: Partida): number =>
-  falida ? SEMANA_FALENCIA : Math.floor(tempo / SEMANA) + 1;
+/** O último prazo venceu, e a semana seguinte não começou. */
+const noFimDoPrazo = ({ falida, ultimaChance }: Partida): boolean => falida || ultimaChance !== null;
+
+/** A semana em curso, a partir da 1. Na falência e na última chance, a última que o jogador viveu. */
+export const semanaAtual = (partida: Partida): number =>
+  noFimDoPrazo(partida) ? SEMANA_FALENCIA : Math.floor(partida.tempo / SEMANA) + 1;
 
 /** Quanto da semana já passou, de 0 a 1. */
-export const progressoDaSemana = ({ tempo, falida }: Partida): number =>
-  falida ? 1 : (tempo % SEMANA) / SEMANA;
+export const progressoDaSemana = (partida: Partida): number =>
+  noFimDoPrazo(partida) ? 1 : (partida.tempo % SEMANA) / SEMANA;
 
 /** A semana em que o estoque volta a ficar cheio. A reposição acontece no fim da anterior. */
 export const semanaDaReposicao = ({ tempo }: Partida): number =>
@@ -68,27 +76,64 @@ export function prazoDaDivida(partida: Partida): { semana: number; faltam: numbe
 
 /**
  * Tudo o que muda com o tempo. Para em cada virada de semana do intervalo, para
- * várias vencidas de uma vez darem o mesmo que uma por uma.
+ * várias vencidas de uma vez darem o mesmo que uma por uma. Se parar na última
+ * chance, guarda o que faltava passar.
  */
 export function passarTempo(partida: Partida, ms: number): Acontecimento[] {
   const acontecimentos: Acontecimento[] = [];
-  if (!(ms > 0 && Number.isFinite(ms))) return acontecimentos;
+  if (!(ms > 0 && Number.isFinite(ms)) || noFimDoPrazo(partida)) return acontecimentos;
   const fim = partida.tempo + ms;
-  while (partida.tempo < fim && !partida.falida) {
+  while (partida.tempo < fim && !noFimDoPrazo(partida)) {
     const terminada = semanaAtual(partida);
     const virada = terminada * SEMANA;
     partida.tempo = Math.min(fim, virada);
     if (partida.tempo === virada) acontecimentos.push(...virarSemana(partida, terminada));
   }
+  if (partida.ultimaChance) partida.ultimaChance.sobra = fim - partida.tempo;
   return acontecimentos;
 }
 
 function virarSemana(partida: Partida, terminada: number): Acontecimento[] {
-  if (terminada % SEMANAS_REPOSICAO === 0) partida.estoque = { ...ESTOQUE_INICIAL };
   const daDivida = vencerSemana(partida, terminada);
   if (partida.falida) {
     desistirDaCompra(partida); // o dinheiro do resumo final não fica preso em uma compra sem lugar
     return daDivida; // a semana seguinte não começa
   }
-  return [{ tipo: 'nova-semana', semana: terminada + 1 }, ...daDivida];
+  if (partida.ultimaChance) return daDivida;
+  const nova = comecarSemana(partida, terminada + 1);
+  // A quitação é da semana que terminou; a multa e o aviso do prazo, da que começa.
+  return restante(partida.divida) === 0 ? [...daDivida, nova] : [nova, ...daDivida];
+}
+
+function comecarSemana(partida: Partida, semana: number): Acontecimento {
+  if ((semana - 1) % SEMANAS_REPOSICAO === 0) partida.estoque = { ...ESTOQUE_INICIAL };
+  return { tipo: 'nova-semana', semana };
+}
+
+/** Quita a dívida depois do último prazo. A semana seguinte começa e o tempo guardado corre. */
+export function pagarNaUltimaChance(partida: Partida): Pagamento {
+  const { ultimaChance } = partida;
+  partida.ultimaChance = null;
+  const pagamento = pagar(partida, restante(partida.divida));
+  if (pagamento.recusa || !ultimaChance) {
+    partida.ultimaChance = ultimaChance;
+    return pagamento;
+  }
+  return {
+    recusa: null,
+    acontecimentos: [
+      ...pagamento.acontecimentos,
+      comecarSemana(partida, SEMANA_FALENCIA + 1),
+      ...passarTempo(partida, ultimaChance.sobra),
+    ],
+  };
+}
+
+/** O jogador tinha como quitar e preferiu a falência. O tempo guardado não corre mais. */
+export function encerrarPartida(partida: Partida): Acontecimento[] {
+  if (!partida.ultimaChance) return [];
+  partida.ultimaChance = null;
+  partida.falida = true;
+  desistirDaCompra(partida);
+  return [{ tipo: 'falencia', causa: 'recusou' }];
 }

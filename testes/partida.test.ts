@@ -22,7 +22,8 @@ it('a partida nova sobrevive a JSON e não divide dados com outra', () => {
 
 it('começa com a garagem vazia, o dinheiro do empréstimo e a mesma quantia de dívida', () => {
   expect(criarPartida()).toMatchObject({
-    objetos: [], dinheiro: 1000_00, divida: { total: 1000_00, multa: 0, pago: 0 }, compraPendente: null, tempo: 0, falida: false,
+    objetos: [], dinheiro: 1000_00, divida: { total: 1000_00, multa: 0, pago: 0, automatico: false },
+    compraPendente: null, tempo: 0, falida: false, ultimaChance: null,
   });
 });
 

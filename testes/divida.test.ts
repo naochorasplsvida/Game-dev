@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  maximoParaPagar, multaSobre, pagar, recusaDoPagamento,
+  ligarAutomatico, maximoParaPagar, multaSobre, pagar, recusaDeQuitar, recusaDoPagamento,
 } from '../src/regras/divida';
 import { comprar, concluirCompra, desistirDaCompra, recusaDe } from '../src/regras/loja';
 import { criarPartida, restante, type Partida } from '../src/regras/partida';
 import {
-  Relogio, SEMANA, passarTempo, progressoDaSemana, semanaAtual, type Acontecimento,
+  Relogio, SEMANA, encerrarPartida, pagarNaUltimaChance, passarTempo, progressoDaSemana, semanaAtual,
+  type Acontecimento,
 } from '../src/regras/relogio';
 
 const KIT = 'kit-basico';
@@ -18,6 +19,9 @@ const estabelecido = (mudancas: Partial<Partida> = {}): Partida =>
 const nova = (semana: number): Acontecimento => ({ tipo: 'nova-semana', semana });
 const semanas = (de: number, ate: number): Acontecimento[] =>
   Array.from({ length: ate - de + 1 }, (_, i) => nova(de + i));
+/** Com computador e sem ter como quitar. */
+const semSaldo = (mudancas: Partial<Partida> = {}): Partida => estabelecido({ dinheiro: 999_99, ...mudancas });
+const QUITOU: Acontecimento = { tipo: 'quitacao' };
 
 describe('calendário', () => {
   it('começa na semana 1 e vira a cada 5 minutos exatos', () => {
@@ -60,31 +64,32 @@ describe('calendário', () => {
 });
 
 describe('prazo da dívida', () => {
-  const MULTA = { multa: 50_00, restante: 1050_00 };
+  const MULTA = { multa: 50_00, restante: 1050_00, falha: null };
+  const ULTIMA: Acontecimento = { tipo: 'ultima-semana' };
 
   it('avisa, multa, avisa e decreta a falência, uma vez cada, no fim da semana certa', () => {
     const partida = iniciar();
     expect(passarTempo(partida, 11 * SEMANA - 1)).toEqual(semanas(2, 11));
-    expect(passarTempo(partida, 1)).toEqual([nova(12), { tipo: 'aviso-multa', multa: 50_00, restante: 1000_00 }]);
+    expect(passarTempo(partida, 1)).toEqual([nova(12), ULTIMA]);
     expect(passarTempo(partida, SEMANA - 1)).toEqual([]);
-    expect(partida.divida).toEqual({ total: 1000_00, multa: 0, pago: 0 });
+    expect(partida.divida).toEqual({ total: 1000_00, multa: 0, pago: 0, automatico: false });
     expect(passarTempo(partida, 1)).toEqual([nova(13), { tipo: 'multa', ...MULTA }]);
-    expect(partida.divida).toEqual({ total: 1050_00, multa: 50_00, pago: 0 });
+    expect(partida.divida).toEqual({ total: 1050_00, multa: 50_00, pago: 0, automatico: false });
     expect(passarTempo(partida, SEMANA)).toEqual([nova(14)]);
-    expect(passarTempo(partida, SEMANA)).toEqual([nova(15), { tipo: 'aviso-falencia', restante: 1050_00 }]);
+    expect(passarTempo(partida, SEMANA)).toEqual([nova(15), ULTIMA]);
     expect(passarTempo(partida, SEMANA - 1)).toEqual([]);
     expect(partida.falida).toBe(false);
-    expect(passarTempo(partida, 1)).toEqual([{ tipo: 'falencia', restante: 1050_00 }]);
+    expect(passarTempo(partida, 1)).toEqual([{ tipo: 'falencia', causa: 'prazo' }]);
     expect(partida.falida).toBe(true);
   });
 
   it('tudo vencido de uma vez vem na mesma ordem, e o tempo para na falência', () => {
     const partida = iniciar();
     expect(passarTempo(partida, 40 * SEMANA)).toEqual([
-      ...semanas(2, 12), { tipo: 'aviso-multa', multa: 50_00, restante: 1000_00 },
+      ...semanas(2, 12), ULTIMA,
       nova(13), { tipo: 'multa', ...MULTA },
-      nova(14), nova(15), { tipo: 'aviso-falencia', restante: 1050_00 },
-      { tipo: 'falencia', restante: 1050_00 },
+      nova(14), nova(15), ULTIMA,
+      { tipo: 'falencia', causa: 'prazo' },
     ]);
     expect(partida).toMatchObject({ falida: true, tempo: 15 * SEMANA });
     expect([semanaAtual(partida), progressoDaSemana(partida)]).toEqual([15, 1]);
@@ -95,7 +100,7 @@ describe('prazo da dívida', () => {
     const partida = estabelecido();
     pagar(partida, 666_67);
     passarTempo(partida, 12 * SEMANA);
-    expect(partida.divida).toEqual({ total: 1016_67, multa: 16_67, pago: 666_67 });
+    expect(partida.divida).toMatchObject({ total: 1016_67, multa: 16_67, pago: 666_67 });
     expect(restante(partida.divida)).toBe(350_00);
   });
 
@@ -112,10 +117,10 @@ describe('prazo da dívida', () => {
   });
 
   it('faltar um centavo ainda é dívida', () => {
-    const partida = estabelecido();
+    const partida = semSaldo();
     pagar(partida, 999_99);
     passarTempo(partida, 12 * SEMANA);
-    expect(partida.divida).toEqual({ total: 1000_01, multa: 1, pago: 999_99 });
+    expect(partida.divida).toMatchObject({ total: 1000_01, multa: 1, pago: 999_99 });
     passarTempo(partida, 3 * SEMANA);
     expect(partida.falida).toBe(true);
   });
@@ -188,9 +193,140 @@ describe('pagar', () => {
   });
 });
 
+describe('pagamento automático', () => {
+  const ligado = (mudancas: Partial<Partida> = {}): Partida => {
+    const partida = estabelecido(mudancas);
+    ligarAutomatico(partida, true);
+    return partida;
+  };
+  const pagouSozinho = (centavos: number, semana: number): Acontecimento[] =>
+    [{ tipo: 'pagamento-automatico', centavos, semana }, QUITOU, nova(semana + 1)];
+
+  it('quita no fim da 12, sem multa, e nem um instante antes', () => {
+    const partida = ligado({ dinheiro: 1000_00 });
+    passarTempo(partida, 12 * SEMANA - 1);
+    expect(partida).toMatchObject({ dinheiro: 1000_00, divida: { pago: 0 } });
+    expect(passarTempo(partida, 1)).toEqual(pagouSozinho(1000_00, 12));
+    expect(partida).toMatchObject({ dinheiro: 0, divida: { total: 1000_00, multa: 0, pago: 1000_00 } });
+    expect(passarTempo(partida, 10 * SEMANA)).toEqual(semanas(14, 23));
+  });
+
+  it('é tudo ou nada: por um centavo, não desconta, vale a multa e ele continua ligado até a 15', () => {
+    const partida = ligado({ dinheiro: 999_99 });
+    passarTempo(partida, 12 * SEMANA - 1);
+    expect(passarTempo(partida, 1)).toEqual([
+      nova(13), { tipo: 'multa', multa: 50_00, restante: 1050_00, falha: { motivo: 'saldo', faltou: 1 } },
+    ]);
+    expect(partida).toMatchObject({ dinheiro: 999_99, divida: { pago: 0, automatico: true } });
+    partida.dinheiro = 1050_00;
+    expect(passarTempo(partida, 3 * SEMANA).slice(-3)).toEqual(pagouSozinho(1050_00, 15));
+    expect(partida).toMatchObject({ dinheiro: 0, falida: false, ultimaChance: null });
+  });
+
+  it('respeita a reserva do computador', () => {
+    const partida = iniciar({ dinheiro: 1299_99 });
+    ligarAutomatico(partida, true);
+    expect(passarTempo(partida, 12 * SEMANA).at(-1)).toMatchObject({ tipo: 'multa', falha: { motivo: 'reserva' } });
+    expect(partida.dinheiro).toBe(1299_99);
+    expect(passarTempo(partida, 3 * SEMANA).at(-1)).toEqual({ tipo: 'falencia', causa: 'prazo' });
+    const bastante = iniciar({ dinheiro: 1300_00 });
+    ligarAutomatico(bastante, true);
+    passarTempo(bastante, 12 * SEMANA);
+    expect(bastante.dinheiro).toBe(300_00);
+  });
+
+  it('sem saldo no fim da 15, a falência diz por quê, sem última chance', () => {
+    const partida = ligado({ dinheiro: 0 });
+    expect(passarTempo(partida, 20 * SEMANA).at(-1)).toEqual({ tipo: 'falencia', causa: 'automatico-sem-saldo' });
+  });
+
+  it('desligado a tempo, não paga', () => {
+    const partida = ligado();
+    passarTempo(partida, 12 * SEMANA - 1);
+    ligarAutomatico(partida, false);
+    expect(passarTempo(partida, 1).at(-1)).toMatchObject({ tipo: 'multa', falha: null });
+    expect(partida.dinheiro).toBe(5000_00);
+  });
+});
+
+describe('última chance', () => {
+  /** Parada no fim da 15, com `sobra` ms que ainda faltavam passar. */
+  const vencida = (sobra = 0, mudancas: Partial<Partida> = {}): Partida => {
+    const partida = estabelecido(mudancas);
+    passarTempo(partida, 15 * SEMANA + sobra);
+    return partida;
+  };
+
+  it('na 12 não há: a multa entra mesmo com saldo', () => {
+    const partida = estabelecido();
+    expect(passarTempo(partida, 12 * SEMANA).at(-1)).toMatchObject({ tipo: 'multa' });
+    expect(partida.ultimaChance).toBeNull();
+  });
+
+  it('para exatamente na virada, na semana 15, e nada avança, compra ou paga por outro caminho', () => {
+    const partida = estabelecido();
+    passarTempo(partida, 15 * SEMANA - 1);
+    expect(passarTempo(partida, 1)).toEqual([]);
+    expect(partida).toMatchObject({ tempo: 15 * SEMANA, falida: false, ultimaChance: { sobra: 0 } });
+    expect([semanaAtual(partida), progressoDaSemana(partida)]).toEqual([15, 1]);
+    const parada = structuredClone(partida);
+    expect(passarTempo(partida, 9 * SEMANA)).toEqual([]);
+    expect(new Relogio(partida).avancar(1000)).toEqual([]);
+    expect(recusaDe(partida, KIT)).toBe('ultima-chance');
+    expect(comprar(partida, KIT)).toBe('ultima-chance');
+    expect(pagar(partida, 1).recusa).toBe('ultima-chance');
+    expect(maximoParaPagar(partida)).toBe(0);
+    ligarAutomatico(partida, true);
+    expect(partida).toEqual(parada);
+  });
+
+  it('pagar quita e corre, uma vez só, o tempo que faltava passar', () => {
+    const partida = vencida(2 * SEMANA + 700);
+    expect(pagarNaUltimaChance(partida)).toEqual({ recusa: null, acontecimentos: [QUITOU, ...semanas(16, 18)] });
+    expect(partida).toMatchObject({
+      tempo: 17 * SEMANA + 700, dinheiro: 3950_00, falida: false, ultimaChance: null, divida: { pago: 1050_00 },
+    });
+    const depois = structuredClone(partida);
+    expect(pagarNaUltimaChance(partida)).toEqual({ recusa: 'quitada', acontecimentos: [] });
+    expect(encerrarPartida(partida)).toEqual([]);
+    expect(partida).toEqual(depois);
+  });
+
+  it('se ainda assim não puder pagar, continua esperando a resposta', () => {
+    const partida = vencida(700);
+    partida.dinheiro = 0;
+    const antes = structuredClone(partida);
+    expect(pagarNaUltimaChance(partida)).toEqual({ recusa: 'acima-do-saldo', acontecimentos: [] });
+    expect(partida).toEqual(antes);
+  });
+
+  it('recusar leva à falência, com o dinheiro de uma compra sem lugar de volta, e o tempo não corre', () => {
+    const partida = vencida(SEMANA, { compraPendente: { tipo: KIT, preco: 300_00 } });
+    expect(encerrarPartida(partida)).toEqual([{ tipo: 'falencia', causa: 'recusou' }]);
+    expect(partida).toMatchObject({
+      tempo: 15 * SEMANA, falida: true, ultimaChance: null, dinheiro: 5300_00, compraPendente: null,
+    });
+    expect(encerrarPartida(partida)).toEqual([]);
+  });
+
+  it('fora dela, pagar por ali ou encerrar não muda a regra', () => {
+    const partida = estabelecido();
+    expect(encerrarPartida(partida)).toEqual([]);
+    expect(partida.falida).toBe(false);
+  });
+
+  it('só existe se o pagamento couber: a reserva do computador vale aqui também', () => {
+    for (const [dinheiro, causa] of [[1349_99, 'falencia'], [1350_00, undefined]] as const) {
+      const partida = iniciar({ dinheiro });
+      expect(passarTempo(partida, 15 * SEMANA).at(-1)?.tipo).toBe(causa ?? 'ultima-semana');
+      expect(partida.ultimaChance === null).toBe(causa !== undefined);
+    }
+  });
+});
+
 describe('partida falida', () => {
   it('não avança, não compra e não paga', () => {
-    const partida = estabelecido();
+    const partida = semSaldo();
     passarTempo(partida, 15 * SEMANA);
     const final = structuredClone(partida);
     expect(passarTempo(partida, 20 * SEMANA)).toEqual([]);
@@ -219,28 +355,39 @@ function sorteio(semente: number): () => number {
 }
 
 it('o resultado não depende de como o tempo é dividido', () => {
-  for (let semente = 1; semente <= 30; semente++) {
+  const finais = { falida: 0, pagou: 0, automatico: 0 };
+  for (let semente = 1; semente <= 60; semente++) {
     const ate = sorteio(semente);
-    const aos = estabelecido({ estoque: { [KIT]: 1 } });
-    const pagamento = Math.floor(ate() * 1200_00);
-    pagar(aos, pagamento);
+    const aos = estabelecido({ estoque: { [KIT]: 1 }, dinheiro: Math.floor(ate() * 4000_00) });
+    pagar(aos, Math.floor(ate() * 1200_00));
+    ligarAutomatico(aos, ate() < 0.3);
+    // A resposta à última chance é a mesma, dada assim que ela aparece ou só no fim.
+    const responder = ate() < 0.5 ? encerrarPartida : (p: Partida) => pagarNaUltimaChance(p).acontecimentos;
     const deUmaVez = structuredClone(aos);
-    const total = Math.floor(ate() * 20 * SEMANA);
+    const total = Math.floor(ate() * 30 * SEMANA);
     const vistos: Acontecimento[] = [];
     for (let falta = total; falta > 0;) {
       const parte = Math.min(falta, 1 + Math.floor(ate() * (ate() < 0.5 ? 5000 : 2 * SEMANA)));
       vistos.push(...passarTempo(aos, parte));
+      if (aos.ultimaChance) vistos.push(...responder(aos));
       falta -= parte;
     }
-    expect(passarTempo(deUmaVez, total)).toEqual(vistos);
+    const juntos = passarTempo(deUmaVez, total);
+    if (deUmaVez.ultimaChance) {
+      juntos.push(...responder(deUmaVez));
+      finais[deUmaVez.falida ? 'falida' : 'pagou']++;
+    }
+    if (juntos.some((a) => a.tipo === 'pagamento-automatico')) finais.automatico++;
+    expect(juntos).toEqual(vistos);
     expect(aos).toEqual(deUmaVez);
   }
+  for (const [final, vezes] of Object.entries(finais)) expect(vezes, final).toBeGreaterThan(3);
 });
 
 it('em partidas longas sorteadas, dinheiro, dívida e acontecimentos sempre fecham', () => {
   const vezes: Record<string, number> = {};
   const contar = (nome: string) => (vezes[nome] = (vezes[nome] ?? 0) + 1);
-  for (let semente = 1; semente <= 400; semente++) {
+  for (let semente = 1; semente <= 800; semente++) {
     const ate = sorteio(semente * 7919);
     const partida = iniciar();
     const relogio = new Relogio(partida);
@@ -251,27 +398,45 @@ it('em partidas longas sorteadas, dinheiro, dívida e acontecimentos sempre fech
     let divida = 1000_00;
     let correu = 0;
     let falida = false;
+    let automatico = false;
+    let sobra: number | null = null;
     const unicos: string[] = [];
 
     /** O que deveria acontecer até `fim`, olhando só o número de cada semana terminada. */
     const prever = (fim: number): Acontecimento[] => {
       const previstos: Acontecimento[] = [];
-      for (let n = Math.floor(correu / 300_000) + 1; n * 300_000 <= fim && !falida; n++) {
-        if (n === 15 && divida > pago) {
-          falida = true;
-          fim = n * 300_000;
-          previstos.push({ tipo: 'falencia', restante: divida - pago });
+      for (let n = Math.floor(correu / 300_000) + 1; n * 300_000 <= fim; n++) {
+        const falta = divida - pago;
+        const semana: Acontecimento = { tipo: 'nova-semana', semana: n + 1 };
+        const guardado = partida.objetos.length > 0 ? 0 : 300_00 - (partida.compraPendente ? 300_00 : 0);
+        const cabe = partida.dinheiro - falta >= guardado;
+        if (falta > 0 && automatico && cabe && (n === 12 || n === 15)) {
+          pago += falta;
+          previstos.push({ tipo: 'pagamento-automatico', centavos: falta, semana: n }, { tipo: 'quitacao' }, semana);
+          // Nada mais depende do saldo daqui em diante.
+          for (let m = n + 1; m * 300_000 <= fim; m++) previstos.push({ tipo: 'nova-semana', semana: m + 1 });
           break;
         }
-        previstos.push({ tipo: 'nova-semana', semana: n + 1 });
-        if (divida === pago) continue;
-        const multa = Math.floor((divida - pago + 19) / 20);
-        if (n === 11) previstos.push({ tipo: 'aviso-multa', multa, restante: divida - pago });
-        if (n === 12) {
-          divida += multa;
-          previstos.push({ tipo: 'multa', multa, restante: divida - pago });
+        if (falta > 0 && n === 15) {
+          if (cabe) sobra = fim - n * 300_000;
+          else {
+            falida = true;
+            const semSaldo = automatico && partida.dinheiro < falta;
+            previstos.push({ tipo: 'falencia', causa: semSaldo ? 'automatico-sem-saldo' : 'prazo' });
+          }
+          fim = n * 300_000;
+          break;
         }
-        if (n === 14) previstos.push({ tipo: 'aviso-falencia', restante: divida - pago });
+        previstos.push(semana);
+        if (falta > 0 && (n === 11 || n === 14)) previstos.push({ tipo: 'ultima-semana' });
+        if (falta > 0 && n === 12) {
+          const multa = Math.floor((falta + 19) / 20);
+          const falha = !automatico ? null
+            : partida.dinheiro < falta ? { motivo: 'saldo' as const, faltou: falta - partida.dinheiro }
+              : { motivo: 'reserva' as const };
+          divida += multa;
+          previstos.push({ tipo: 'multa', multa, restante: falta + multa, falha });
+        }
       }
       if (fim > correu) correu = fim;
       return previstos;
@@ -279,13 +444,13 @@ it('em partidas longas sorteadas, dinheiro, dívida e acontecimentos sempre fech
     const registrar = (lista: Acontecimento[]) => {
       for (const { tipo } of lista) {
         contar(tipo);
-        if (tipo !== 'nova-semana') unicos.push(tipo);
+        if (tipo !== 'nova-semana' && tipo !== 'ultima-semana') unicos.push(tipo);
       }
     };
 
     for (let passo = 0; passo < 120; passo++) {
       const antes = structuredClone(partida);
-      const acabou = falida;
+      const parada = falida || sobra !== null;
       const acao = ate();
       if (acao < 0.12) {
         const recusa = comprar(partida, KIT);
@@ -303,7 +468,7 @@ it('em partidas longas sorteadas, dinheiro, dívida e acontecimentos sempre fech
         const base = [falta, partida.dinheiro, partida.dinheiro - 300_00, Math.floor(ate() * 400_00)][Math.floor(ate() * 4)]!;
         const valor = base + Math.floor(ate() * 3) - 1;
         const sobra = partida.dinheiro - valor + (partida.compraPendente ? 300_00 : 0);
-        const aceita = !falida && valor > 0 && valor <= falta && valor <= partida.dinheiro
+        const aceita = !parada && valor > 0 && valor <= falta && valor <= partida.dinheiro
           && (kits > 0 || sobra >= 300_00);
         const { recusa, acontecimentos } = pagar(partida, valor);
         expect(recusa === null, `${recusa} ${valor}`).toBe(aceita);
@@ -311,12 +476,16 @@ it('em partidas longas sorteadas, dinheiro, dívida e acontecimentos sempre fech
         if (aceita) pago += valor;
         expect(acontecimentos).toEqual(aceita && valor === falta ? [{ tipo: 'quitacao' }] : []);
         registrar(acontecimentos);
+      } else if (acao < 0.53) {
+        const ligar = ate() < 0.6;
+        ligarAutomatico(partida, ligar);
+        if (!parada && divida > pago) automatico = ligar;
       } else if (acao < 0.58) {
         const motivo = (['janela', 'construcao', 'segundo-plano'] as const)[Math.floor(ate() * 3)]!;
         pausas[motivo] = !pausas[motivo];
         relogio.pausar(motivo, pausas[motivo]);
       } else if (acao < 0.68) {
-        if (falida) continue;
+        if (parada) continue;
         const ganho = Math.floor(ate() * 150_00);
         partida.dinheiro += ganho;
         recebido += ganho;
@@ -324,24 +493,51 @@ it('em partidas longas sorteadas, dinheiro, dívida e acontecimentos sempre fech
         // Pelo relógio, com pausa e com o limite por quadro.
         const ms = Math.floor(ate() * 8000);
         const parado = Object.values(pausas).includes(true);
-        const previstos = parado || falida ? [] : prever(correu + Math.min(ms, 5000));
+        const previstos = parado || parada ? [] : prever(correu + Math.min(ms, 5000));
         const vieram = relogio.avancar(ms);
         expect(vieram).toEqual(previstos);
         registrar(vieram);
       } else {
         // Salto direto nas regras, às vezes de várias semanas.
         const ms = Math.floor(ate() * (ate() < 0.1 ? 6 : 1.5) * SEMANA);
-        const previstos = falida ? [] : prever(correu + ms);
+        const previstos = parada ? [] : prever(correu + ms);
         const vieram = passarTempo(partida, ms);
         expect(vieram).toEqual(previstos);
         registrar(vieram);
       }
 
-      if (acabou) expect(partida).toEqual(antes);
+      // Parada, só desistir ou colocar a compra sem lugar ainda mexe na partida, e nunca no saldo total.
+      if (parada && !antes.compraPendente) expect(partida).toEqual(antes);
+      expect(partida.ultimaChance).toEqual(sobra === null ? null : { sobra });
+      if (sobra !== null) {
+        expect(recusaDeQuitar(partida)).toBe('ultima-chance');
+        if (ate() < 0.2) {
+          const faltava = divida - pago;
+          const resto = sobra;
+          sobra = null;
+          if (ate() < 0.3) {
+            falida = true;
+            const vieram = encerrarPartida(partida);
+            expect(vieram).toEqual([{ tipo: 'falencia', causa: 'recusou' }]);
+            registrar(vieram);
+            contar('recusou');
+          } else {
+            pago += faltava;
+            const previstos: Acontecimento[] = [
+              { tipo: 'quitacao' }, { tipo: 'nova-semana', semana: 16 }, ...prever(correu + resto),
+            ];
+            const { recusa, acontecimentos } = pagarNaUltimaChance(partida);
+            expect(recusa).toBeNull();
+            expect(acontecimentos).toEqual(previstos);
+            registrar(acontecimentos);
+            contar(resto > 300_000 ? 'pagou na última chance, com semanas a passar' : 'pagou na última chance');
+          }
+        }
+      }
       const kits = partida.objetos.length + (partida.compraPendente ? 1 : 0);
       expect(partida.dinheiro + pago + kits * 300_00).toBe(recebido);
       expect(Number.isSafeInteger(partida.dinheiro) && partida.dinheiro >= 0).toBe(true);
-      expect(partida.divida).toEqual({ total: divida, multa: divida - 1000_00, pago });
+      expect(partida.divida).toEqual({ total: divida, multa: divida - 1000_00, pago, automatico });
       expect(partida.tempo).toBe(correu);
       expect(partida.falida).toBe(falida);
       // Nunca sem saída: tem um computador ou como comprar um.
@@ -352,7 +548,9 @@ it('em partidas longas sorteadas, dinheiro, dívida e acontecimentos sempre fech
     if (unicos.includes('multa') && unicos.includes('quitacao')) contar('quitou com multa');
   }
   for (const nome of [
-    'aviso-multa', 'multa', 'aviso-falencia', 'falencia', 'quitacao', 'quitou com multa', 'comprou', 'colocou',
+    'ultima-semana', 'multa', 'falencia', 'quitacao', 'pagamento-automatico', 'recusou',
+    'pagou na última chance', 'pagou na última chance, com semanas a passar',
+    'pagamento: ultima-chance', 'compra: ultima-chance', 'quitou com multa', 'comprou', 'colocou',
     'desistiu', 'pagou', 'pagamento: falida', 'pagamento: quitada', 'pagamento: valor-invalido',
     'pagamento: acima-do-saldo', 'pagamento: acima-do-restante', 'pagamento: reserva-do-computador',
     'compra: falida', 'compra: compra-pendente', 'compra: sem-saldo',

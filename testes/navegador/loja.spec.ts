@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import {
-  acionar, botao, centro, dedos, estado, expect, preparar, seguidos, semProtecao, semQuadros, teclar, tempoDeJogo,
-  test, toqueRapido, type Kit,
+  acionar, botao, centro, dedos, esperarProtecao, estado, expect, preparar, seguidos, semProtecao, semQuadros, teclar,
+  tempoDeJogo, test, toqueRapido, type Kit,
 } from './apoio';
 
 test.use({ comKit: false });
@@ -275,14 +275,15 @@ test('encostar durante a proteção e soltar depois dela não compra', async ({ 
       jogo.keyboard.press('Enter'),
       hasTouch ? toque('touchStart', [{ ...p, id: 1 }]) : jogo.mouse.down(),
     ]);
-    await semProtecao(jogo);
+    await esperarProtecao(jogo);
     if (hasTouch) await toque('touchEnd', []);
     else await jogo.mouse.up();
     await jogo.waitForFunction(() => document.body.dataset.clicou, null, { polling: 20 });
   });
   expect(await situacao(jogo)).toEqual({ ...INICIO, loja: 'confirmando' });
   // Depois da pausa, um toque isolado vale.
-  await acionar(jogo, 'Confirmar compra');
+  await esperarProtecao(jogo);
+  await seguidos(jogo, hasTouch, p);
   expect(await situacao(jogo)).toMatchObject({ modo: 'movendo', dinheiro: 700_00 });
 });
 

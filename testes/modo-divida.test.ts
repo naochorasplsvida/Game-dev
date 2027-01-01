@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { ModoDivida, digitar, impedimento, motivoDoValor, paraCampo, somar, type Tecla } from '../src/regras/modo-divida';
+import {
+  ModoDivida, avisoDoVencimento, digitar, impedimento, motivoDoValor, paraCampo, somar, type Tecla,
+} from '../src/regras/modo-divida';
 import { criarPartida, type Partida } from '../src/regras/partida';
-import { SEMANA, prazoDaDivida } from '../src/regras/relogio';
+import { SEMANA, passarTempo, prazoDaDivida } from '../src/regras/relogio';
 
 const KIT = { id: 1, tipo: 'kit-basico', coluna: 1, linha: 0, rotacao: 'sul' } as const;
 const iniciar = (mudancas: Partial<Partida> = {}): Partida => ({ ...criarPartida(), objetos: [KIT], ...mudancas });
@@ -14,7 +16,7 @@ describe('janela da dívida', () => {
     expect(modo.pagarParte()).toBe(true);
     modo.escrever('300,');
     expect(modo.continuar()).toBe(true);
-    expect(modo.estado).toEqual({ tipo: 'confirmando', centavos: 300_00, texto: '300,' });
+    expect(modo.estado).toEqual({ tipo: 'confirmando', centavos: 300_00, volta: { tipo: 'valor', texto: '300,' } });
     expect(partida.dinheiro).toBe(1000_00);
     expect(modo.confirmar()).toEqual([]);
     expect(modo.estado).toEqual({ tipo: 'resumo', pagou: 300_00 });
@@ -48,10 +50,10 @@ describe('janela da dívida', () => {
       modo.abrir();
       quitar(modo);
       expect(modo.confirmar()).toEqual([{ tipo: 'quitacao' }]);
-      expect(modo.estado).toEqual({ tipo: 'quitado', agora: true });
+      expect(modo.estado).toEqual({ tipo: 'quitado', fim: { semana: 1, automatico: null } });
       modo.voltar();
       modo.abrir();
-      expect(modo.estado).toEqual({ tipo: 'quitado', agora: false });
+      expect(modo.estado).toEqual({ tipo: 'quitado', fim: null });
     }
   });
 
@@ -76,7 +78,7 @@ describe('janela da dívida', () => {
   });
 
   it('diz o motivo de cada valor que não aceita', () => {
-    const partida = iniciar({ dinheiro: 1200_00, divida: { total: 1000_00, multa: 0, pago: 370_00 } });
+    const partida = iniciar({ dinheiro: 1200_00, divida: { total: 1000_00, multa: 0, pago: 370_00, automatico: false } });
     const motivos = ['', '0', '300.50', '1,234', 'abc', '630,01', '630', '300,'].map((t) => motivoDoValor(partida, t));
     expect(motivos).toEqual(['vazio', 'valor-invalido', 'ambiguo', 'ambiguo', 'invalido', 'acima-do-restante', null, null]);
     expect(motivoDoValor(iniciar({ dinheiro: 500_00 }), '501')).toBe('acima-do-saldo');
@@ -94,6 +96,120 @@ describe('janela da dívida', () => {
       [{ dinheiro: 1300_00, objetos: [] }, null],
     ];
     for (const [mudancas, esperado] of casos) expect(impedimento(iniciar(mudancas))).toBe(esperado);
+  });
+});
+
+describe('vencimento', () => {
+  const vencer = (mudancas: Partial<Partida> = {}) => {
+    const partida = iniciar({ tempo: 11 * SEMANA, ...mudancas });
+    const modo = new ModoDivida(partida);
+    modo.vencer();
+    return { partida, modo };
+  };
+  const ligada = { total: 1000_00, multa: 0, pago: 0, automatico: true };
+  const ultima = (sobra = 0) => {
+    const partida = iniciar({ dinheiro: 1050_00 });
+    passarTempo(partida, 15 * SEMANA + sobra);
+    const modo = new ModoDivida(partida);
+    modo.vencer();
+    return { partida, modo };
+  };
+
+  it('pergunta a quem pode quitar, explica a quem não pode, e só avisa se o automático vai pagar', () => {
+    const casos: [Partial<Partida>, ReturnType<typeof avisoDoVencimento>, string][] = [
+      [{}, 'pergunta', 'pergunta'],
+      [{ dinheiro: 999_99 }, 'consequencia', 'consequencia'],
+      [{ objetos: [], dinheiro: 1299_99 }, 'consequencia', 'consequencia'], // a reserva do computador
+      [{ dinheiro: 999_99, divida: ligada }, 'consequencia', 'consequencia'],
+      [{ divida: ligada }, 'automatico', 'fechada'],
+      [{ divida: { ...ligada, pago: 1000_00 } }, null, 'fechada'],
+    ];
+    for (const [mudancas, aviso, tela] of casos) {
+      const { partida, modo } = vencer(mudancas);
+      expect([avisoDoVencimento(partida), modo.estado.tipo]).toEqual([aviso, tela]);
+    }
+  });
+
+  it('X e Esc na pergunta mostram a consequência, e só dali fecham, sem mudar nada', () => {
+    for (const sair of ['dispensar', 'voltar', 'recusarPagar'] as const) {
+      const { partida, modo } = vencer();
+      const antes = structuredClone(partida);
+      modo[sair]();
+      expect(modo.estado).toEqual({ tipo: 'consequencia', perguntou: true });
+      modo[sair === 'recusarPagar' ? 'voltar' : sair]();
+      expect(modo.aberta).toBe(false);
+      expect(partida).toEqual(antes);
+    }
+  });
+
+  it('pagar agora passa pela confirmação, que volta à pergunta ou fecha', () => {
+    const { partida, modo } = vencer();
+    modo.pagarAgora();
+    expect(modo.estado).toEqual({ tipo: 'confirmando', centavos: 1000_00, volta: { tipo: 'pergunta' } });
+    modo.voltar();
+    expect(modo.estado).toEqual({ tipo: 'pergunta' });
+    modo.pagarAgora();
+    modo.dispensar();
+    expect(modo.aberta).toBe(false);
+    expect(partida.divida.pago).toBe(0);
+    modo.vencer();
+    modo.pagarAgora();
+    expect(modo.confirmar()).toEqual([{ tipo: 'quitacao' }]);
+    expect(modo.estado).toEqual({ tipo: 'quitado', fim: { semana: 12, automatico: null } });
+  });
+
+  it('a consequência liga o automático ou leva ao resumo, se algo puder ser pago', () => {
+    const { partida, modo } = vencer({ dinheiro: 500_00 });
+    modo.aceitarAutomatico();
+    expect([modo.aberta, partida.divida.automatico]).toEqual([false, true]);
+    modo.vencer();
+    expect(modo.irPagar()).toBe(true);
+    expect(modo.estado).toEqual({ tipo: 'resumo', pagou: null });
+    expect(partida.divida.automatico).toBe(true);
+    const semNada = vencer({ dinheiro: 0 }).modo;
+    expect(semNada.irPagar()).toBe(false);
+    expect(semNada.estado.tipo).toBe('consequencia');
+  });
+
+  it('a chave do resumo liga, desliga e mantém o recado do último pagamento', () => {
+    const partida = iniciar();
+    const modo = new ModoDivida(partida);
+    modo.alternarAutomatico(); // fechada
+    expect(partida.divida.automatico).toBe(false);
+    modo.estado = { tipo: 'resumo', pagou: 300_00 };
+    modo.alternarAutomatico();
+    expect(partida.divida.automatico).toBe(true);
+    expect(modo.estado).toEqual({ tipo: 'resumo', pagou: 300_00 });
+    modo.alternarAutomatico();
+    expect(partida.divida.automatico).toBe(false);
+  });
+
+  it('da última chance só se sai pagando ou confirmando a falência', () => {
+    const { partida, modo } = ultima();
+    modo.voltar();
+    modo.dispensar();
+    expect(modo.encerrar()).toEqual([]); // ainda sem a pergunta
+    expect(modo.estado).toEqual({ tipo: 'ultima-chance' });
+    modo.pagarAgora();
+    modo.dispensar();
+    expect(modo.estado.tipo).toBe('confirmando');
+    modo.voltar();
+    modo.recusarPagar();
+    modo.dispensar();
+    expect(modo.estado).toEqual({ tipo: 'encerrando' });
+    modo.voltar();
+    expect(modo.estado).toEqual({ tipo: 'ultima-chance' });
+    modo.recusarPagar();
+    expect(modo.encerrar()).toEqual([{ tipo: 'falencia', causa: 'recusou' }]);
+    expect([modo.aberta, partida.falida]).toEqual([false, true]);
+    expect(modo.encerrar()).toEqual([]);
+  });
+
+  it('quitada na última chance, a dívida acabou na 15, mesmo com semanas a correr', () => {
+    const { modo } = ultima(2 * SEMANA);
+    modo.pagarAgora();
+    expect(modo.confirmar()).toHaveLength(4); // quitação e as semanas 16, 17 e 18
+    expect(modo.estado).toEqual({ tipo: 'quitado', fim: { semana: 15, automatico: null } });
   });
 });
 
@@ -139,5 +255,5 @@ it('o prazo conta a semana em curso e muda depois da multa', () => {
   expect(em(12)).toEqual({ semana: 12, faltam: 1 });
   expect(em(13)).toEqual({ semana: 15, faltam: 3 });
   expect(em(15)).toEqual({ semana: 15, faltam: 1 });
-  expect(em(12, { divida: { total: 1000_00, multa: 0, pago: 1000_00 } })).toBeNull();
+  expect(em(12, { divida: { total: 1000_00, multa: 0, pago: 1000_00, automatico: false } })).toBeNull();
 });

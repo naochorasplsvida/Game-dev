@@ -48,12 +48,12 @@ export class Janelas {
     this.impor(janela);
   }
 
-  /** Fecha o que estiver aberto e abre esta. */
-  impor(janela: JanelaGrande): void {
+  /** Fecha o que estiver aberto e abre esta, ou a tela dela que `abrir` mostrar. */
+  impor(janela: JanelaGrande, abrir = () => janela.abrir()): void {
     this.aberta?.fechar();
     this.amb.aoAbrir();
     protegerTudo();
-    janela.abrir();
+    abrir();
   }
 
   private tecla(e: KeyboardEvent): void {

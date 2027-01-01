@@ -30,7 +30,7 @@
 .cartao h2:not([hidden]) + p { margin-top: 2px; }
 .simbolo { color: var(--destaque); }
 .simbolo svg { display: block; }
-.cartao:has(h2:not([hidden])) .simbolo { color: #ff9d94; }
+.cartao.alerta .simbolo { color: #ff9d94; }
 #hud .cartao .botao { border: 0; border-radius: 12px; }
 .cartao [data-acao='fechar-aviso'] { margin: -8px 0; background: none; }
 .cartao [data-acao='ver-divida'] {

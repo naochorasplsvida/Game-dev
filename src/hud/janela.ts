@@ -36,14 +36,14 @@ export class Janela {
     return !this.tela.hidden;
   }
 
-  /** Ao fechar, o foco volta ao botão Menu, por onde as janelas abrem. */
-  alternar(aberta: boolean): void {
+  /** Ao fechar, o foco volta ao botão Menu, se foi por ele que a janela abriu. */
+  alternar(aberta: boolean, peloMenu = true): void {
     if (aberta === this.aberta) return;
     this.tela.hidden = !aberta;
     for (const parte of this.raiz.children) {
       if (parte !== this.tela && !parte.classList.contains('anuncio')) parte.toggleAttribute('inert', aberta);
     }
-    if (!aberta) focar(this.raiz.querySelector('.abrir-menu'));
+    if (!aberta && peloMenu) focar(this.raiz.querySelector('.abrir-menu'));
   }
 
   achar<T extends HTMLElement = HTMLElement>(seletor: string): T {

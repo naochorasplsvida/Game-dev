@@ -15,7 +15,7 @@ function iniciar(mudancas: Partial<Partida> = {}): Partida {
   return { ...criarPartida(), objetos: [], ...mudancas };
 }
 /** Para o tempo correr sem multa nem falência, que têm os próprios testes. */
-const QUITADA = { total: 1000_00, multa: 0, pago: 1000_00 };
+const QUITADA = { total: 1000_00, multa: 0, pago: 1000_00, automatico: false };
 const lugar = { id: 1, tipo: KIT, coluna: 5, linha: 3, rotacao: 'sul' } as const;
 
 describe('catálogo da loja', () => {
@@ -150,9 +150,9 @@ describe('dívida', () => {
   it('começa em R$ 1.000, separada do dinheiro, e comprar não mexe nela', () => {
     const partida = iniciar();
     comprar(partida, KIT);
-    expect(partida.divida).toEqual({ total: 1000_00, multa: 0, pago: 0 });
+    expect(partida.divida).toEqual({ total: 1000_00, multa: 0, pago: 0, automatico: false });
     expect(restante(partida.divida)).toBe(1000_00);
-    expect(restante({ total: 1050_00, multa: 50_00, pago: 250_00 })).toBe(800_00);
+    expect(restante({ total: 1050_00, multa: 50_00, pago: 250_00, automatico: false })).toBe(800_00);
   });
 });
 
