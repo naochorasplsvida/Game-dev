@@ -48,7 +48,7 @@ Detalhes no `docs/GDD.md`, nos trechos com **[decidido]** e na seção 18.
 
 Confirmadas para a Etapa 3 (detalhes no `docs/GDD.md`, seção 11): "Desistir da compra" devolve dinheiro e estoque; a reposição para nas pausas da semana; mais de um kit é permitido, sem aviso, porque no futuro haverá contratação de pessoas.
 
-Confirmadas para a Etapa 4 (detalhes no `docs/GDD.md`, seções 9, 10, 14 e 18): menu geral no lugar do botão da loja; pausa em toda janela grande e em segundo plano; multa ao fim da semana 12 e falência ao fim da 15, com aviso uma semana antes; trabalhos fáceis garantidos só nas 8 primeiras semanas; aviso "Difícil para você" sem impedir; pagamento proporcional ao que ficou pronto no prazo; reputação; quitação entre as semanas 8 e 10.
+Confirmadas para a Etapa 4 (detalhes no `docs/GDD.md`, seções 9, 10, 14 e 18): menu geral no lugar do botão da loja; pausa em toda janela grande e em segundo plano; multa ao fim da semana 12 e falência ao fim da 15, com aviso uma semana antes; trabalhos fáceis garantidos só nas 8 primeiras semanas; aviso "Difícil para você" sem impedir; pagamento proporcional ao que ficou pronto no prazo; reputação em nota, com uma estrela a cada 20 pontos e início em 40; multa e perda de nota ao desistir; escolha de pagamento no aviso de vencimento da dívida; quitação entre as semanas 8 e 10.
 
 Podem esperar: contratar pessoas, vender ou remover objetos, som e música, acelerar o tempo enquanto se trabalha.
 
@@ -97,7 +97,7 @@ Notas da revisão da Etapa 3 sobre o relógio:
 
 Notas do balanceamento (conferência da Etapa 3, a confirmar com o dono):
 - O jogador começa com o dinheiro que deve, então só precisa ganhar o que gastar: R$ 300 com um kit, ou R$ 25 por semana desde o início.
-- Ponto de partida sugerido: R$ 100 a R$ 120 por semana inteira trabalhada, no nível inicial. Vem de uma simulação com perfis supostos, não de jogadores reais.
+- Ponto de partida antigo, a recalcular: R$ 100 a R$ 120 por semana inteira trabalhada. Quitaria a dívida perto da semana 3, e a meta do dono é entre a 8 e a 10. Vem de uma simulação com perfis supostos, não de jogadores reais.
 - Trabalhos, vendas e prazos usam o mesmo relógio que pausa; senão, a loja aberta renderia dinheiro sem gastar prazo.
 - Fim das semanas 12 e 15: conferir a quitação antes da multa e da falência. Multa arredondada para cima, em centavos.
 - Se um dia der para vender o computador ou comprar decoração, a reserva de R$ 300 precisa valer também para esses gastos.

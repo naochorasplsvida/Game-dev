@@ -297,6 +297,8 @@ Caso a dívida não seja quitada após 12 semanas:
 
 **[decidido]** A multa entra quando a semana 12 termina e a falência, quando a semana 15 termina. O jogo avisa uma semana antes de cada uma.
 
+**[decidido]** O aviso de vencimento pergunta se o jogador quer pagar. Se ele recusar, o jogo mostra o que vai acontecer e oferece duas opções: "Pagar sozinho", em que o jogo desconta a dívida no vencimento, ou "Ir pagar", em que o próprio jogador paga.
+
 **[decidido]** Ritmo: quem faz tudo certo, ou joga com calma e sem grandes gastos, quita a dívida entre as semanas 8 e 10.
 
 O sistema deverá verificar se a dívida foi quitada antes de declarar a falência.
@@ -626,7 +628,9 @@ Uma interface lista os trabalhos disponíveis no momento, com tipo, tempo, dific
 - **Dificuldade:** comparada com o nível da habilidade usada. Um trabalho difícil demais demora mais e sai com qualidade menor, pagando menos. **[decidido]** A lista avisa "Difícil para você", mas deixa aceitar.
 - **Execução:** o personagem senta ao computador e uma barra mostra o progresso. Ele pode levantar quando quiser; o trabalho para e continua de onde parou.
 - **Prazo:** em semanas. **[decidido]** Se o prazo acabar antes de o trabalho ficar pronto, o pagamento segue a parte feita, com um desconto a mais. Exemplo do dono: 80% pronto em um trabalho de R$ 1.000 paga cerca de R$ 750. Substitui a regra anterior de cancelar sem pagamento.
-- **Reputação:** **[decidido]** não concluir a tempo também reduz a reputação. Com reputação menor, aparecem menos trabalhos difíceis e de recompensa maior.
+- **Valores:** **[decidido]** variam conforme o trabalho. Exemplos do dono: script básico de corrida, R$ 100; mecânica simples de luta, R$ 60. Os trabalhos de R$ 1.000 ficam para mais à frente.
+- **Reputação:** **[decidido]** é uma nota, e cada 20 pontos valem uma estrela. O jogador começa com 40 pontos, ou seja, 2 estrelas. Entregar no prazo aumenta a nota; não concluir a tempo reduz. Com reputação menor, aparecem menos trabalhos difíceis e de recompensa maior.
+- **Desistir:** **[decidido]** o jogador não recebe nada e sempre paga uma multa. No meio ou perto do fim do trabalho, perde de 6 a 8 pontos de nota; logo depois de aceitar ou no início, perde menos.
 
 ### Criar jogo
 
@@ -655,7 +659,7 @@ O jogador pode ter um jogo próprio e um trabalho rápido, mas só um avança. O
 
 ### A definir pelo balanceamento
 
-Pagamentos, durações, prazos, descontos por atraso, frequência dos trabalhos, evolução das habilidades, lista de gêneros e temas, combinações, custos por tamanho e curva de vendas.
+Pagamentos, durações, prazos, descontos por atraso, pontos de reputação ganhos e perdidos, multa por desistir, frequência dos trabalhos, evolução das habilidades, lista de gêneros e temas, combinações, custos por tamanho e curva de vendas.
 
 Meta: jogando bem, dá para comprar o kit e quitar a dívida no prazo; jogando mal, é possível falir. Nenhuma opção deve ser sempre a melhor.
 
