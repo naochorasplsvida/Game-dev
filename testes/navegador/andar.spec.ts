@@ -350,7 +350,7 @@ test('a HUD do destino cabe na tela sem cobrir a interface, em vários tamanhos'
             const onde = `${nome}, zoom ${escala}, ponto ${x},${y}`;
             if (!hud) { erros.push(`${onde}: sem HUD`); continue; }
             if (hud.left < 12 || hud.top < 12 || hud.right > innerWidth - 12 || hud.bottom > innerHeight - 12) erros.push(`${onde}: cortada`);
-            if (caixas('.dinheiro, .ajuda, .abrir-loja, .construir, .camera, .joystick').some((r) => toca(hud, r))) erros.push(`${onde}: cobre a interface`);
+            if (caixas('.dinheiro, .semana, .abrir-menu, .construir, .camera, .joystick').some((r) => toca(hud, r))) erros.push(`${onde}: cobre a interface`);
             const [px, py] = [p.x / d, p.y / d];
             if (escala !== 2 && px > hud.left && px < hud.right && py > hud.top && py < hud.bottom) erros.push(`${onde}: cobre a marca`);
           }

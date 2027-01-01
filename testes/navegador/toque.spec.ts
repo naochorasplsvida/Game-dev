@@ -50,20 +50,20 @@ test('a pinça aproxima e um dedo arrasta', async ({ jogo }) => {
   expect([arrastada.x, arrastada.y]).toEqual([antes.x, antes.y]);
 });
 
-test('os botões de zoom e de Controles aceitam o segundo dedo', async ({ jogo }) => {
+test('os botões de zoom e do menu aceitam o segundo dedo', async ({ jogo }) => {
   const toque = await dedos(jogo);
   const tela = jogo.viewportSize()!;
   const parado = { x: tela.width / 2, y: tela.height * 0.45, id: 1 };
   const antes = await estado(jogo);
   await toque('touchStart', [parado]);
-  for (const nome of ['Aproximar', 'Controles']) {
+  for (const nome of ['Aproximar', 'Menu']) {
     const b = (await jogo.getByRole('button', { name: nome, exact: true }).boundingBox())!;
     const segundo = { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 2 };
     await toque('touchStart', [parado, segundo]);
     await toque('touchEnd', [segundo]);
   }
   await expect.poll(async () => (await estado(jogo)).vista.zoom).toBeCloseTo(antes.vista.zoom * 1.3, 2);
-  await expect(jogo.locator('#controles')).toBeVisible();
+  await expect(jogo.locator('#menu')).toBeVisible();
   await toque('touchEnd', []);
 });
 

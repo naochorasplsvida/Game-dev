@@ -8,6 +8,8 @@ export const icone = (desenho: string): string =>
 
 export const FECHAR = icone('<path d="M6 6l12 12M18 6 6 18"/>');
 export const ALERTA = icone('<path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/>');
+export const CERTO = icone('<path d="m5 12.5 4.5 4.5L19 7.5"/>');
+export const INFORMACAO = icone('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.1"/>');
 
 export const nomeDe = (o: Objeto): string => CATALOGO[o.tipo].nome;
 
@@ -95,5 +97,19 @@ export function aoAcionar(botao: HTMLElement, acao: () => void): void {
     const r = botao.getBoundingClientRect();
     const dentro = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
     if (dentro) acionar(e);
+  });
+}
+
+/**
+ * Liga uma tecla da tela, como as de número. Vale ao encostar, e não ao soltar,
+ * para toques rápidos ou com dois dedos contarem todos. Não tira o foco do campo.
+ */
+export function aoTeclar(tecla: HTMLElement, acao: () => void): void {
+  tecla.addEventListener('pointerdown', (e) => {
+    if (e.button === 0 && !deveIgnorar(e.timeStamp)) acao();
+  });
+  tecla.addEventListener('mousedown', (e) => e.preventDefault());
+  tecla.addEventListener('click', (e) => {
+    if (e.detail === 0 && !deveIgnorar(e.timeStamp)) acao(); // pelo teclado ou pelo leitor de tela
   });
 }

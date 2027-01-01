@@ -245,7 +245,7 @@ for (const [width, height, projeto] of TAMANHOS) test(`em ${width} x ${height}, 
     // Duas atualizações da tela, para as posições acompanharem o novo tamanho.
     const caixas = await jogo.evaluate(async () => {
       for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
-      return [...document.querySelectorAll('.dinheiro, .ajuda, .abrir-loja, .construir, .camera, .canto, .contextual, .joystick, .dica')]
+      return [...document.querySelectorAll('.dinheiro, .semana, .abrir-menu, .construir, .camera, .canto, .contextual, .joystick, .dica')]
         .filter((e) => getComputedStyle(e).visibility === 'visible')
         .map((e) => ({ nome: e.className, r: e.getBoundingClientRect() }))
         .filter(({ r }) => r.width > 0)

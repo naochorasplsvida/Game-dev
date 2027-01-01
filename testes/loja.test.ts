@@ -6,7 +6,7 @@ import {
 import { ModoLoja } from '../src/regras/modo-loja';
 import { ModoConstrucao } from '../src/regras/modo-construcao';
 import { criarPartida, restante, type Partida } from '../src/regras/partida';
-import { CICLO_REPOSICAO, QUADRO_MAXIMO, Relogio, SEMANA, minutosParaRepor, passarTempo } from '../src/regras/relogio';
+import { CICLO_REPOSICAO, QUADRO_MAXIMO, Relogio, SEMANA, passarTempo, semanaDaReposicao } from '../src/regras/relogio';
 
 const KIT = 'kit-basico';
 const PRECO = 300_00;
@@ -164,19 +164,19 @@ describe('reposição', () => {
     expect(partida).toMatchObject({ estoque: { [KIT]: 0 }, tempo: CICLO_REPOSICAO - 1 });
     passarTempo(partida, 1);
     expect(partida).toMatchObject({ estoque: { [KIT]: 5 }, tempo: CICLO_REPOSICAO });
-    expect(minutosParaRepor(partida)).toBe(35);
+    expect(semanaDaReposicao(partida)).toBe(15);
   });
 
   it('vários ciclos de uma vez repõem uma só vez e guardam a sobra', () => {
     const partida = iniciar({ estoque: { [KIT]: 1 }, divida: { ...QUITADA } });
     passarTempo(partida, CICLO_REPOSICAO * 3 + SEMANA);
     expect(partida.estoque[KIT]).toBe(5);
-    expect(minutosParaRepor(partida)).toBe(30);
+    expect(semanaDaReposicao(partida)).toBe(29);
   });
 
-  it('mostra os minutos arredondados para cima, de 35 a 1', () => {
-    const minutos = (falta: number) => minutosParaRepor(iniciar({ tempo: CICLO_REPOSICAO - falta }));
-    expect([CICLO_REPOSICAO, CICLO_REPOSICAO - 1, 60_001, 60_000, 1].map(minutos)).toEqual([35, 35, 2, 1, 1]);
+  it('a semana da reposição é a seguinte ao fim das semanas 7, 14, 21...', () => {
+    const na = (tempo: number) => semanaDaReposicao(iniciar({ tempo }));
+    expect([0, CICLO_REPOSICAO - 1, CICLO_REPOSICAO, CICLO_REPOSICAO * 2].map(na)).toEqual([8, 8, 15, 22]);
   });
 
   it('ignora tempo nulo, negativo ou inválido', () => {

@@ -1,0 +1,93 @@
+#hud .debito {
+  grid-template: 'topo' auto 'meio' minmax(0, 1fr) 'teclas' auto 'pe' auto / minmax(0, 1fr);
+}
+@media (min-width: 700px) and (min-height: 501px) {
+  .debito { width: 480px; }
+}
+.debito .meio { padding: 12px var(--lado); }
+.debito .meio p { font-size: 14px; line-height: 20px; }
+
+.falta p { color: var(--apoio); }
+.falta strong { display: block; font-size: 28px; font-weight: 600; line-height: 36px; font-variant-numeric: tabular-nums; }
+.barra { height: 8px; margin: 6px 0; border-radius: 4px; background: rgb(255 255 255 / 0.14); overflow: hidden; }
+.barra i { display: block; height: 100%; border-radius: 4px; background: #7ddba3; }
+.falta + dl { margin-top: 12px; }
+
+.quadro .linha { display: flex; align-items: center; gap: 8px; border-radius: 8px; color: var(--apoio); text-wrap: balance; }
+.quadro .linha[data-tom='alerta'] { color: #ff9d94; }
+.quadro .linha[data-tom='certo'] { color: #7ddba3; }
+.quadro .linha.recusado { animation: recusar 0.2s steps(1); }
+
+.debito label { display: block; margin-bottom: 4px; font-size: 14px; line-height: 20px; }
+.campo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 12px;
+  border: 2px solid var(--apoio);
+  border-radius: 12px;
+  font-size: 24px;
+}
+.campo:focus-within { border-color: var(--destaque); }
+.campo span { color: var(--apoio); }
+.campo input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+  -webkit-user-select: text;
+}
+/* Sempre duas linhas de altura, para os botões não mudarem de lugar. */
+#linha-valor { min-height: 40px; margin: 6px 0; }
+.somas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.somas .botao, .teclas .botao {
+  width: auto;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.08);
+  white-space: nowrap;
+}
+.teclas { grid-area: teclas; display: none; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 0 var(--lado) 10px; }
+.com-teclas .teclas { display: grid; }
+.teclas .botao { height: 46px; font-size: 20px; }
+.com-teclas .meio { padding-bottom: 8px; }
+
+[data-tela='confirmando'] dl { font-size: 15px; line-height: 24px; }
+[data-tela='confirmando'] dd { text-align: right; font-variant-numeric: tabular-nums; }
+[data-tela='confirmando'] dd svg { width: 16px; height: 16px; margin: 0 2px; color: var(--apoio); vertical-align: -3px; }
+
+[data-tela='quitado'] { padding: 8px 0; text-align: center; text-wrap: balance; }
+[data-tela='quitado'] svg { width: 48px; height: 48px; color: var(--destaque); stroke-width: 1.6; }
+.debito [data-tela='quitado'] h3 { margin: 6px 0 4px; font-size: 22px; line-height: 28px; }
+
+/* Tela baixa: duas colunas. Ao escolher o valor, as teclas ficam à direita, na altura toda. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .debito { top: 50%; bottom: auto; width: min(720px, 100% - 16px); translate: -50% -50%; }
+  [data-tela='resumo']:not([hidden], p, button) { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr); gap: 20px; }
+  .falta + dl { margin-top: 0; }
+  .debito footer { padding: 8px var(--lado); }
+  .debito footer p { flex: 1 1 auto; }
+  .debito footer { flex-wrap: nowrap; justify-content: flex-end; }
+  .debito footer .botao, .debito footer .botao.primario { flex: 0 0 auto; padding: 0 18px; }
+  #hud .com-teclas { grid-template: 'topo topo' auto 'meio teclas' minmax(0, 1fr) 'pe teclas' auto / minmax(0, 1fr) 236px; }
+  .com-teclas label { display: none; }
+  .com-teclas .campo { height: 46px; }
+  .com-teclas .teclas { align-content: center; padding: 8px var(--lado) 8px 0; }
+  .teclas .botao { height: 48px; }
+  .com-teclas .meio { padding: 8px var(--lado) 0; }
+  .com-teclas footer { border-top: 0; }
+  .debito.com-teclas footer .botao, .debito.com-teclas footer .botao.primario { flex: 1 1 0; padding: 0 8px; }
+  .debito.com-teclas footer .botao.primario { flex-grow: 1.7; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quadro .linha.recusado { animation-duration: 1s; }
+}

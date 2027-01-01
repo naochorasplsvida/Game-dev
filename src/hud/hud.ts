@@ -2,14 +2,20 @@ import type { ControleCamera } from '../entrada/controle-camera';
 import { emCampoDeTexto } from '../entrada/teclado';
 import type { Margens } from '../regras/camera';
 import { formatarDinheiro, type Partida } from '../regras/partida';
+import type { Acontecimento } from '../regras/relogio';
 import { Anuncio } from './anuncio';
 import { Aviso } from './aviso';
 import { BotoesMoveis } from './botoes-moveis';
 import { HudAndar } from './hud-andar';
+import { HudAvisos } from './hud-avisos';
 import { HudConstrucao } from './hud-construcao';
 import { HudContextual } from './hud-contextual';
+import { HudDivida } from './hud-divida';
+import { HudFalencia } from './hud-falencia';
 import { HudLoja } from './hud-loja';
-import { aoAcionar, icone } from './pecas';
+import { HudMenu } from './hud-menu';
+import { HudSemana } from './hud-semana';
+import { FECHAR, aoAcionar, focar, icone } from './pecas';
 import './hud.css';
 
 const ICONES = {
@@ -17,17 +23,21 @@ const ICONES = {
   mais: icone('<path d="M12 5v14M5 12h14"/>'),
   menos: icone('<path d="M5 12h14"/>'),
   centralizar: icone('<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><circle cx="12" cy="12" r="2.2"/>'),
-  controles: icone('<path d="M9.2 9.2a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1.1-1.4 2.2"/><path d="M12 17.6v.1"/>'),
 };
 
-const MODELO = `
-  <div class="painel dinheiro">
-    ${ICONES.dinheiro}<span class="oculto">Dinheiro disponível:</span><strong></strong>
-  </div>
-  <button class="painel botao ajuda" type="button" aria-label="Controles" title="Controles (H)"
-    aria-expanded="false" aria-controls="controles">${ICONES.controles}</button>
+const TOPO = `
+  <div class="topo">
+    <div class="painel dinheiro">
+      ${ICONES.dinheiro}<span class="oculto">Dinheiro disponível:</span><strong></strong>
+    </div>
+  </div>`;
+
+const CONTROLES = `
   <section class="painel" id="controles" aria-label="Controles" hidden>
-    <h2>Controles</h2>
+    <header>
+      <h2>Controles</h2>
+      <button class="botao" type="button" data-acao="fechar-controles" aria-label="Fechar os controles" title="Fechar (Esc)">${FECHAR}</button>
+    </header>
     <dl class="so-teclado">
       <dt>Andar</dt><dd>WASD ou setas</dd>
       <dt>Andar até um lugar</dt><dd>Clique no chão ou no móvel</dd>
@@ -36,7 +46,9 @@ const MODELO = `
       <dt>Mover a câmera</dt><dd>Arraste com o mouse</dd>
       <dt>Zoom</dt><dd>Roda do mouse ou + −</dd>
       <dt>Ver a garagem toda</dt><dd>C</dd>
+      <dt>Abrir o menu</dt><dd>M</dd>
       <dt>Abrir a loja</dt><dd>L</dd>
+      <dt>Ver a dívida</dt><dd>E</dd>
       <dt>Abrir esta lista</dt><dd>H</dd>
     </dl>
     <dl class="so-toque">
@@ -47,7 +59,9 @@ const MODELO = `
       <dt>Mover a câmera</dt><dd>Arraste com um dedo</dd>
       <dt>Zoom</dt><dd>Pinça com dois dedos</dd>
       <dt>Ver a garagem toda</dt><dd>Botão de enquadrar</dd>
-      <dt>Abrir a loja</dt><dd>Botão da sacola</dd>
+      <dt>Abrir o menu</dt><dd>Botão com três linhas</dd>
+      <dt>Abrir a loja</dt><dd>No menu</dd>
+      <dt>Ver a dívida</dt><dd>No menu</dd>
     </dl>
     <h2>Na construção</h2>
     <dl class="so-teclado">
@@ -64,7 +78,9 @@ const MODELO = `
       <dt>Mudar de lugar</dt><dd>Mover e arraste o móvel</dd>
       <dt>Girar</dt><dd>Botão Girar</dd>
     </dl>
-  </section>
+  </section>`;
+
+const CAMERA_E_DICAS = `
   <div class="painel camera" role="group" aria-label="Câmera">
     <button class="botao" type="button" data-acao="aproximar" aria-label="Aproximar" title="Aproximar (+)">${ICONES.mais}</button>
     <button class="botao" type="button" data-acao="afastar" aria-label="Afastar" title="Afastar (−)">${ICONES.menos}</button>
@@ -74,12 +90,25 @@ const MODELO = `
     <span class="so-teclado">Clique no chão ou use WASD para andar</span>
     <span class="so-toque">Toque no chão para andar</span>
   </p>
-  <p class="painel recado dica-loja" hidden>
-    <span class="so-teclado">Compre um computador na loja</span>
-    <span class="so-toque">Compre um PC na loja</span>
-  </p>`;
+  <p class="painel recado dica-loja" hidden>Abra o menu e compre um computador na loja</p>`;
 
 const DURACAO_DESTAQUE = 1000;
+
+/** O que o menu e os avisos abrem. */
+export interface AcoesHud {
+  abrirLoja(): void;
+  abrirDivida(): void;
+}
+
+/** O que a cena conta à HUD a cada quadro. */
+export interface Quadro {
+  /** Em segundos. */
+  dt: number;
+  andando: boolean;
+  /** Não há destino escolhido, nem o personagem está indo até um. */
+  livre: boolean;
+  pausado: boolean;
+}
 
 /** Interface em HTML sobre o canvas. Só mostra o estado e repassa ações. */
 export class Hud {
@@ -88,7 +117,14 @@ export class Hud {
   readonly contextual: HudContextual;
   readonly moveis: BotoesMoveis;
   readonly loja: HudLoja;
+  readonly divida: HudDivida;
+  readonly falencia: HudFalencia;
   private readonly aviso: Aviso;
+  private readonly menu: HudMenu;
+  private readonly semana: HudSemana;
+  private readonly avisos: HudAvisos;
+  private readonly anuncio: Anuncio;
+  private acoes: AcoesHud | null = null;
   private dinheiro = 0;
   private esperaDestaque = 0;
   private camera: ControleCamera | null = null;
@@ -96,15 +132,27 @@ export class Hud {
   private readonly afastar: HTMLButtonElement;
 
   constructor(private readonly raiz: HTMLElement) {
-    raiz.innerHTML = MODELO;
     // A ordem em que entram na página é a do Tab.
+    raiz.innerHTML = TOPO;
+    this.semana = new HudSemana(this.achar('.topo'));
+    this.menu = new HudMenu(raiz, {
+      loja: () => this.acoes?.abrirLoja(),
+      divida: () => this.acoes?.abrirDivida(),
+      controles: () => this.alternarControles(true),
+    }, () => this.alternarControles(false));
+    raiz.insertAdjacentHTML('beforeend', CONTROLES);
+    this.anuncio = new Anuncio(raiz);
+    const { anuncio } = this;
+    this.avisos = new HudAvisos(raiz, anuncio, () => this.acoes?.abrirDivida());
+    raiz.insertAdjacentHTML('beforeend', CAMERA_E_DICAS);
     this.moveis = new BotoesMoveis(raiz);
     this.contextual = new HudContextual(raiz);
-    const anuncio = new Anuncio(raiz);
     this.andar = new HudAndar(raiz, this.contextual, this.moveis, anuncio);
     this.aviso = new Aviso(raiz);
     this.construcao = new HudConstrucao(raiz, this.contextual, this.moveis, anuncio, this.aviso);
     this.loja = new HudLoja(raiz, anuncio);
+    this.divida = new HudDivida(raiz, anuncio);
+    this.falencia = new HudFalencia(raiz);
     this.aproximar = this.achar('[data-acao=aproximar]');
     this.afastar = this.achar('[data-acao=afastar]');
     aoAcionar(this.aproximar, () => {
@@ -114,7 +162,7 @@ export class Hud {
       if (this.camera?.podeAfastar) this.camera.afastar();
     });
     aoAcionar(this.achar('[data-acao=centralizar]'), () => this.camera?.centralizar());
-    aoAcionar(this.achar('.ajuda'), () => this.alternarControles());
+    aoAcionar(this.achar('[data-acao=fechar-controles]'), () => this.fecharControles());
     window.addEventListener('keydown', (e) => this.atalho(e));
     raiz.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -130,15 +178,44 @@ export class Hud {
     }, { capture: true });
   }
 
-  /** Outra partida começou: nada do que a anterior mostrava vale mais. */
+  ligar(acoes: AcoesHud): void {
+    this.acoes = acoes;
+  }
+
+  /** Outra partida, ou outra cena: nada do que a anterior mostrava vale mais. */
   mostrarPartida(partida: Partida): void {
+    this.recolher();
     this.aviso.esconder();
+    this.avisos.esvaziar();
+    this.menu.avisar(false);
+    this.anuncio.dizer('');
+    (document.activeElement as HTMLElement | null)?.blur();
     this.escreverDinheiro(partida.dinheiro);
     window.clearTimeout(this.esperaDestaque);
     this.achar('.dinheiro').classList.remove('mudou');
+    if (partida.tempo > 0) return;
+    this.achar('.dica').classList.remove('sumir', 'na-hora');
+    this.avisos.receber({ tipo: 'emprestimo' });
   }
 
-  fecharControles(): void {
+  /** O que as regras contaram neste quadro. A falência e a quitação têm janelas próprias. */
+  contar(acontecimentos: readonly Acontecimento[]): void {
+    for (const a of acontecimentos) {
+      if (a.tipo === 'falencia' || a.tipo === 'quitacao') continue;
+      this.avisos.receber(a);
+      if (a.tipo !== 'nova-semana') this.menu.avisar(true);
+    }
+  }
+
+  /** A janela da dívida vai abrir, e os avisos sobre ela já cumpriram o papel. */
+  dividaVista(): void {
+    this.avisos.descartarDivida();
+    this.menu.avisar(false);
+  }
+
+  /** Fecha o que é pequeno e fica sobre a garagem: o menu e o painel Controles. */
+  recolher(): void {
+    this.menu.fechar();
     this.alternarControles(false);
   }
 
@@ -156,16 +233,22 @@ export class Hud {
     return { topo: 68, base: joystickEmbaixo ? 218 : 20, lados: 12 };
   }
 
-  /** Chamar a cada quadro. `livre` é não ter destino escolhido nem estar indo até ele. */
-  atualizar(partida: Partida, { andando, livre }: { andando: boolean; livre: boolean }): void {
+  /** Chamar a cada quadro. */
+  atualizar(partida: Partida, { dt, andando, livre, pausado }: Quadro): void {
     if (partida.dinheiro !== this.dinheiro) this.destacarDinheiro(partida.dinheiro);
     const vazia = partida.objetos.length === 0;
     this.raiz.classList.toggle('garagem-vazia', vazia);
     const dica = this.achar('.dica').classList;
     if (andando) dica.add('sumir');
-    const ocupado = !livre || this.contextual.aberta || this.raiz.classList.contains('construindo') || this.loja.aberta;
+    const construindo = this.raiz.classList.contains('construindo');
+    const naJanela = [this.loja, this.divida, this.falencia].some(({ janela }) => janela.aberta);
+    const ocupado = !livre || this.contextual.aberta || construindo || naJanela;
     if (andando || ocupado) this.aviso.esconder();
     this.achar('.dica-loja').hidden = !vazia || ocupado || !dica.contains('sumir') || this.aviso.visivel;
+    this.semana.atualizar(partida, pausado);
+    this.menu.atualizar(partida);
+    const controles = !this.achar('#controles').hidden;
+    this.avisos.atualizar(dt * 1000, !construindo && !naJanela && !controles && !this.menu.aberto);
     if (!this.camera) return;
     // `aria-disabled` em vez de `disabled`, que tiraria o foco de quem usa o teclado.
     this.aproximar.setAttribute('aria-disabled', String(!this.camera.podeAproximar));
@@ -191,10 +274,17 @@ export class Hud {
     return this.raiz.querySelector<T>(seletor)!;
   }
 
-  private alternarControles(abrir?: boolean): void {
-    const painel = this.achar<HTMLElement>('#controles');
-    painel.hidden = !(abrir ?? painel.hidden);
-    this.achar('.ajuda').setAttribute('aria-expanded', String(!painel.hidden));
+  private alternarControles(abrir: boolean): void {
+    if (abrir) this.menu.fechar();
+    this.achar('#controles').hidden = !abrir;
+  }
+
+  /** O foco volta ao botão Menu, a não ser que o jogador já esteja em outro lugar. */
+  private fecharControles(): void {
+    const ativo = document.activeElement;
+    const aqui = ativo === document.body || this.achar('#controles').contains(ativo);
+    this.alternarControles(false);
+    if (aqui) focar(this.achar('.abrir-menu'));
   }
 
   private atalho(e: KeyboardEvent): void {
@@ -206,10 +296,14 @@ export class Hud {
       if (e.key === 'Enter') e.preventDefault();
     }
     else if (e.code === 'KeyC') this.camera?.centralizar();
-    else if (e.code === 'KeyH') this.alternarControles();
-    else if (e.key === 'Escape' && !this.achar('#controles').hidden) {
-      e.preventDefault(); // esta tecla já serviu; a construção continua como está
-      this.alternarControles(false);
+    else if (e.code === 'KeyM') this.menu.alternar();
+    else if (e.code === 'KeyH') {
+      if (this.achar('#controles').hidden) this.alternarControles(true);
+      else this.fecharControles();
+    } else if (e.key === 'Escape' && (this.menu.aberto || !this.achar('#controles').hidden)) {
+      e.preventDefault(); // esta tecla já serviu; a garagem continua como está
+      if (this.menu.aberto) this.menu.fechar();
+      else this.fecharControles();
     }
   }
 }

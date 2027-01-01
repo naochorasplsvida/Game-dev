@@ -15,7 +15,7 @@ import { ControleCamera, type Cenario, type Gestos } from '../entrada/controle-c
 import type { Joystick } from '../entrada/joystick';
 import type { Teclado } from '../entrada/teclado';
 import type { Hud } from '../hud/hud';
-import { deveIgnorar } from '../hud/pecas';
+import { deveIgnorar, protegerTudo } from '../hud/pecas';
 import type { Margens } from '../regras/camera';
 import { obstaculosDe } from '../regras/construcao';
 import { areaPiso, areaTotal } from '../regras/garagem';
@@ -26,7 +26,9 @@ import { Relogio } from '../regras/relogio';
 import { Andar } from './andar';
 import { CAMADA } from './camadas';
 import { Construcao } from './construcao';
+import { Divida } from './divida';
 import { desenharGaragem } from './desenho';
+import { Janelas, type JanelaGrande } from './janelas';
 import { Loja } from './loja';
 import { Moveis, QUADRO_KIT } from './moveis';
 import { NaTela } from './na-tela';
@@ -49,7 +51,10 @@ export class CenaGaragem extends Phaser.Scene {
   construcao!: Construcao;
   andar!: Andar;
   loja!: Loja;
+  divida!: Divida;
   moveis!: Moveis;
+  private janelas!: Janelas;
+  private falencia!: JanelaGrande;
   private relogio!: Relogio;
   private naTela!: NaTela;
   private obstaculos: Retangulo[] = [];
@@ -143,6 +148,11 @@ export class CenaGaragem extends Phaser.Scene {
     this.loja = new Loja({
       partida: this.partida,
       hud: hud.loja,
+      aoComprar: () => this.construcao.colocarCompra(),
+    });
+    this.divida = new Divida(this.partida, hud.divida, () => hud.dividaVista());
+    this.falencia = this.janelaFalencia();
+    this.janelas = new Janelas([this.loja, this.divida, this.falencia], {
       podeAbrir: () => this.construcao.modo.estado.tipo !== 'movendo',
       aoAbrir: () => {
         this.andar.interromper();
@@ -150,9 +160,12 @@ export class CenaGaragem extends Phaser.Scene {
         this.camera.interromper();
         teclado.soltar();
         joystick.soltar();
-        hud.fecharControles();
+        hud.recolher();
       },
-      aoComprar: () => this.construcao.colocarCompra(),
+    });
+    hud.ligar({
+      abrirLoja: () => this.janelas.abrir(this.loja),
+      abrirDivida: () => this.janelas.abrir(this.divida),
     });
     this.camera.gestos = {
       aoTocar: (ponto, toque) => {
@@ -175,9 +188,11 @@ export class CenaGaragem extends Phaser.Scene {
 
   override update(_tempo: number, delta: number): void {
     this.relogio.pausar('segundo-plano', document.hidden);
-    this.relogio.pausar('janela', this.loja.modo.aberta);
+    this.relogio.pausar('janela', this.janelas.aberta !== undefined);
     this.relogio.pausar('construcao', this.construcao.modo.ativo);
-    this.relogio.avancar(delta); // o tempo real, sem o limite do movimento
+    const acontecimentos = this.relogio.avancar(delta); // o tempo real, sem o limite do movimento
+    this.deps.hud.contar(acontecimentos);
+    if (acontecimentos.some((a) => a.tipo === 'falencia')) this.janelas.impor(this.falencia);
     const dt = Math.min(delta / 1000, DT_MAXIMO);
     const comando = this.comando();
     const sozinho = this.andar.atualizar(dt, this.obstaculos);
@@ -191,16 +206,35 @@ export class CenaGaragem extends Phaser.Scene {
     this.aplicarCamera();
     this.desenharMarcas(dt);
     this.deps.hud.atualizar(this.partida, {
+      dt,
       andando: sozinho || comando.x !== 0 || comando.y !== 0,
       livre: this.andar.modo.estado.tipo === 'livre',
+      pausado: this.relogio.pausado,
     });
+  }
+
+  /** Só se sai dela com outra partida, então teclas e toques fora do painel não fazem nada. */
+  private janelaFalencia(): JanelaGrande {
+    const { falencia: hud } = this.deps.hud;
+    hud.ligar(() => {
+      protegerTudo();
+      this.novaPartida();
+    });
+    return {
+      janela: hud.janela,
+      atalho: null,
+      get aberta() { return hud.janela.aberta; },
+      abrir: () => hud.mostrar(this.partida),
+      fechar: () => {},
+      voltar: () => {},
+    };
   }
 
   /** Desfaz o que não pertence à cena e sobreviveria ao recomeçar. */
   private limpar(): void {
     this.scale.off(Phaser.Scale.Events.RESIZE, this.aoRedimensionar, this);
     this.construcao.destruir();
-    this.loja.destruir();
+    this.janelas.destruir();
     this.andar.destruir();
     this.camera.destruir();
     this.textures.remove('garagem');

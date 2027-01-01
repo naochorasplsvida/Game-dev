@@ -5,14 +5,13 @@ import type { Anuncio } from './anuncio';
 import type { Aviso } from './aviso';
 import type { BotoesMoveis } from './botoes-moveis';
 import type { HudContextual } from './hud-contextual';
-import { ALERTA, FECHAR, aoAcionar, focar, icone, nomeDe } from './pecas';
+import { ALERTA, CERTO, FECHAR, aoAcionar, focar, icone, nomeDe } from './pecas';
 import './hud-construcao.css';
 
 const ICONES = {
   martelo: icone('<path d="M13.5 9.5 5 18a2.1 2.1 0 0 0 3 3l8.5-8.5"/><path d="M9 6.5 12.5 3h3L21 8.5 17 12.5z"/>'),
   mover: icone('<path d="M12 3v18M3 12h18M9.5 5.5 12 3l2.5 2.5M9.5 18.5 12 21l2.5-2.5M5.5 9.5 3 12l2.5 2.5M18.5 9.5 21 12l-2.5 2.5"/>'),
   girar: icone('<path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4L20 9.2"/><path d="M20 4v5.2h-5.2"/>'),
-  certo: icone('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
 };
 
 const BOTAO = `
@@ -23,12 +22,12 @@ const BOTAO = `
 const MODELO = `
   <section class="painel canto" tabindex="-1" hidden>
     <div class="instrucao"><h2></h2><p></p></div>
-    <p class="situacao" id="situacao">${ICONES.mover}${ICONES.certo}${ALERTA}<span></span></p>
+    <p class="situacao" id="situacao">${ICONES.mover}${CERTO}${ALERTA}<span></span></p>
     <div class="acoes">
       <button class="botao" type="button" data-acao="girar" title="Girar (R)">${ICONES.girar}Girar</button>
       <button class="botao" type="button" data-acao="cancelar" title="Cancelar (Esc)">${FECHAR}Cancelar</button>
       <button class="botao primario" type="button" data-acao="confirmar" title="Confirmar (Enter)"
-        aria-describedby="situacao">${ICONES.certo}Confirmar</button>
+        aria-describedby="situacao">${CERTO}Confirmar</button>
       <button class="botao" type="button" data-acao="desistir">Desistir da compra</button>
     </div>
     <div class="pergunta" hidden>
@@ -201,7 +200,7 @@ export class HudConstrucao {
     const texto = colocado ? 'Móvel posicionado.' : `Compra desfeita. ${formatarDinheiro(devolvido)} devolvidos.`;
     if (this.estado.tipo === 'normal') this.aviso.mostrar(texto);
     else this.instruirPorUmTempo(texto, objetos);
-    focar(colocado ? this.moveis.botao(colocado.id) : this.achar('.abrir-loja'));
+    focar(colocado ? this.moveis.botao(colocado.id) : this.achar('.abrir-menu'));
     this.anuncio.dizer(colocado ? texto : `Compra desfeita. Saldo: ${formatarDinheiro(saldo)}.`);
   }
 

@@ -1,6 +1,6 @@
-import { SEMANA_FALENCIA, vencerSemana } from './divida';
+import { SEMANA_FALENCIA, SEMANA_MULTA, vencerSemana } from './divida';
 import { ESTOQUE_INICIAL, desistirDaCompra } from './loja';
-import type { Partida } from './partida';
+import { restante, type Partida } from './partida';
 
 /** Durações em ms de jogo. */
 export const SEMANA = 5 * 60 * 1000;
@@ -54,9 +54,17 @@ export const semanaAtual = ({ tempo, falida }: Partida): number =>
 export const progressoDaSemana = ({ tempo, falida }: Partida): number =>
   falida ? 1 : (tempo % SEMANA) / SEMANA;
 
-/** Minutos de jogo até a reposição do estoque, arredondados para cima. */
-export const minutosParaRepor = ({ tempo }: Partida): number =>
-  Math.ceil((CICLO_REPOSICAO - (tempo % CICLO_REPOSICAO)) / 60_000);
+/** A semana em que o estoque volta a ficar cheio. A reposição acontece no fim da anterior. */
+export const semanaDaReposicao = ({ tempo }: Partida): number =>
+  (Math.floor(tempo / CICLO_REPOSICAO) + 1) * SEMANAS_REPOSICAO + 1;
+
+/** O prazo que está correndo, ou nulo sem dívida. `faltam` conta a semana em curso. */
+export function prazoDaDivida(partida: Partida): { semana: number; faltam: number } | null {
+  if (restante(partida.divida) === 0) return null;
+  const atual = semanaAtual(partida);
+  const semana = atual <= SEMANA_MULTA ? SEMANA_MULTA : SEMANA_FALENCIA;
+  return { semana, faltam: semana - atual + 1 };
+}
 
 /**
  * Tudo o que muda com o tempo. Para em cada virada de semana do intervalo, para

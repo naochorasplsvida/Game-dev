@@ -4,6 +4,7 @@ import type { Retangulo, Vetor } from '../regras/geometria';
 import { ALERTA, aoAcionar, focar } from './pecas';
 import './hud-contextual.css';
 
+const FIXOS = '.dinheiro, .semana, .abrir-menu, .construir, .camera, .canto, .joystick';
 const TELA_BAIXA = '(orientation: landscape) and (max-height: 500px)';
 
 /** Área livre usada quando a HUD não cabe em nenhum lado do alvo. Em tela baixa, quem abre informa. */
@@ -98,7 +99,10 @@ export class HudContextual {
   posicionar(alvo: Retangulo, personagem: Retangulo, tela: Tela, reservaBaixa: Reserva): void {
     const hud = { largura: this.elemento.offsetWidth, altura: this.elemento.offsetHeight };
     const reserva = this.telaBaixa.matches ? reservaBaixa : RESERVA;
-    const encaixe = encaixarHud(alvo, hud, tela, this.ocupados(), this.lado, reserva, personagem);
+    const encaixar = (fixos: Retangulo[]) => encaixarHud(alvo, hud, tela, fixos, this.lado, reserva, personagem);
+    let encaixe = encaixar(this.ocupados());
+    // Sem outro lugar, ela fica por cima do cartão de aviso, que logo some.
+    if (encaixe?.lado === null) encaixe = encaixar(this.ocupados(FIXOS));
     this.elemento.classList.toggle('longe', !encaixe);
     if (!encaixe) return;
     this.lado = encaixe.lado;
@@ -106,8 +110,8 @@ export class HudContextual {
   }
 
   /** Áreas da tela cobertas pela interface fixa. */
-  ocupados(): Retangulo[] {
-    return [...this.raiz.querySelectorAll('.dinheiro, .ajuda, .abrir-loja, .construir, .camera, .canto, .joystick')]
+  ocupados(seletor = `${FIXOS}, .cartao`): Retangulo[] {
+    return [...this.raiz.querySelectorAll(seletor)]
       .map((e) => e.getBoundingClientRect())
       .filter((r) => r.width > 0)
       .map((r) => ({ x: r.x, y: r.y, largura: r.width, altura: r.height }));

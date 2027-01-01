@@ -1,0 +1,70 @@
+#hud .abrir-menu { top: var(--margem); right: var(--margem); border-radius: 50%; }
+.abrir-menu svg:nth-of-type(2), [aria-expanded='true'] svg:nth-of-type(1) { display: none; }
+.abrir-menu[aria-expanded='true'] svg:nth-of-type(2) { display: block; }
+#hud .abrir-menu[aria-expanded='true'] { background: var(--destaque); color: #241b2e; }
+#hud.movendo .abrir-menu { visibility: hidden; }
+.abrir-menu i {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  display: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #211b2d;
+  border-radius: 50%;
+  background: #ff9d94;
+}
+.abrir-menu.com-bolinha i { display: block; }
+
+#hud #menu {
+  top: 64px;
+  right: var(--margem);
+  width: 260px;
+  max-height: calc(100vh - 64px - var(--margem));
+  max-height: calc(100dvh - 64px - var(--margem));
+  overflow-y: auto;
+  background: #211b2d;
+  pointer-events: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  z-index: 1;
+  animation: surgir 0.12s;
+}
+.secao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 7px 14px;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+.secao + .secao { border-top: 1px solid var(--borda); }
+.secao:focus-visible { outline: 3px solid var(--destaque); outline-offset: -3px; border-radius: 12px; }
+.secao > span { flex: 1; }
+.secao small { display: flex; align-items: center; gap: 6px; color: var(--apoio); font-size: 13px; line-height: 17px; }
+.secao small:empty { display: none; }
+.secao small.urgente { color: #ff9d94; }
+.secao small svg { width: 16px; height: 16px; }
+.secao kbd { color: var(--apoio); font: inherit; }
+
+/* Sem computador, o caminho até a loja chama a atenção. */
+#hud.garagem-vazia .abrir-menu, .garagem-vazia [data-secao='loja'] { background: var(--destaque); color: #241b2e; }
+#hud.garagem-vazia .abrir-menu { border-color: transparent; }
+.garagem-vazia [data-secao='loja'] { font-weight: 600; }
+.garagem-vazia [data-secao='loja'] kbd { color: inherit; }
+.garagem-vazia [data-secao='loja']:focus-visible { outline-color: #241b2e; }
+
+@media (hover: hover) {
+  .secao:hover { background: rgb(255 255 255 / 0.06); }
+  .garagem-vazia .secao[data-secao='loja']:hover, #hud.garagem-vazia .abrir-menu:hover { background: #ffa268; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hud #menu { animation: none; }
+}

@@ -1,5 +1,7 @@
 import { expect, test as base, type Page } from '@playwright/test';
 import type { CenaGaragem } from '../../src/garagem/cena-garagem';
+import type { Rotacao } from '../../src/regras/construcao';
+import type { Partida } from '../../src/regras/partida';
 
 declare global {
   interface Window {
@@ -23,7 +25,8 @@ export const test = base.extend<{ jogo: Page; comKit: boolean }>({
       const { cena } = window.__jogo;
       const { camera, partida } = cena;
       const objetos = [{ id: 1, tipo: 'kit-basico', coluna: 1, linha: 0, rotacao: 'sul' } as const];
-      cena.scene.restart({ partida: { ...partida, objetos } });
+      // Com algum tempo passado, para não ser o começo de uma partida, com os seus avisos.
+      cena.scene.restart({ partida: { ...partida, objetos, tempo: 1 } });
       while (cena.camera === camera) await new Promise(requestAnimationFrame);
     });
     await use(page);
@@ -117,5 +120,43 @@ export async function garagemInteiraVisivel(page: Page): Promise<boolean> {
   return page.evaluate(() => {
     const v = window.__jogo.cena.cameras.main.worldView;
     return v.x <= -16 && v.y <= -96 && v.right >= 512 + 16 && v.bottom >= 320 + 16;
+  });
+}
+
+export type Kit = [coluna: number, linha: number, rotacao: Rotacao];
+
+/** Recomeça com a partida já no ponto que interessa ao teste. */
+export const preparar = (page: Page, kits: Kit[] = [], mudancas: Partial<Partida> = {}) =>
+  page.evaluate(async ({ kits, mudancas }) => {
+    const { cena } = window.__jogo;
+    const antiga = cena.loja;
+    const objetos = kits.map(([coluna, linha, rotacao], i) => ({ id: i + 1, tipo: 'kit-basico' as const, coluna, linha, rotacao }));
+    cena.scene.restart({ partida: { ...cena.partida, ...mudancas, objetos } });
+    while (cena.loja === antiga) await new Promise(requestAnimationFrame);
+  }, { kits, mudancas });
+
+export const botao = (page: Page, nome: string) => page.getByRole('button', { name: nome, exact: true });
+export const semProtecao = (page: Page) =>
+  page.waitForFunction(() => !window.__jogo.protegido(), null, { polling: 20 });
+
+/** Espera a proteção contra toque repetido acabar e aciona o botão, como um jogador sem pressa. */
+export async function acionar(page: Page, nome: string) {
+  await expect(botao(page, nome)).toBeVisible();
+  // Direto no ponto e sem desenhar: `click` e `tap` esperam vários quadros, lentos na máquina de teste.
+  await semQuadros(page, async () => {
+    await semProtecao(page);
+    const p = await centro(page, nome);
+    if (test.info().project.use.hasTouch) await page.touchscreen.tap(p.x, p.y);
+    else await page.mouse.click(p.x, p.y);
+  });
+}
+export async function centro(page: Page, nome: string) {
+  const b = (await botao(page, nome).boundingBox())!;
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+}
+export async function teclar(page: Page, tecla: string, vezes = 1) {
+  await semQuadros(page, async () => {
+    await semProtecao(page);
+    await Promise.all(Array.from({ length: vezes }, () => page.keyboard.press(tecla)));
   });
 }

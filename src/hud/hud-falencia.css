@@ -1,0 +1,11 @@
+@media (min-width: 700px) and (min-height: 501px) {
+  .falencia { width: 480px; }
+}
+.falencia .meio { padding: 12px var(--lado) 16px; }
+.falencia .meio p { margin-bottom: 14px; font-size: 15px; line-height: 21px; }
+.falencia dd { font-variant-numeric: tabular-nums; }
+/* Tela baixa: o texto à esquerda e os números à direita. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .falencia { top: 50%; bottom: auto; width: min(720px, 100% - 16px); translate: -50% -50%; }
+  .falencia .meio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px; }
+}

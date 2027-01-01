@@ -1,0 +1,50 @@
+.central {
+  top: max(66px, 30%);
+  left: 50%;
+  margin: 0;
+  padding: 10px 24px;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 34px;
+  white-space: nowrap;
+  translate: -50% 0;
+  animation: surgir 0.12s;
+}
+
+/* Só os botões recebem toques: o resto deixa passar para a garagem. */
+.cartao {
+  top: 66px;
+  left: 50%;
+  display: flex;
+  gap: 10px;
+  width: min(420px, 100vw - 24px);
+  padding: 12px 4px 12px 14px;
+  translate: -50% 0;
+  animation: surgir 0.12s;
+}
+#hud .cartao { background: rgb(33 27 45 / 0.95); }
+.cartao > div { flex: 1; }
+.cartao :is(h2, p) { margin: 0; }
+.cartao h2 { font-size: 15px; font-weight: 600; line-height: 20px; }
+.cartao p { font-size: 14px; line-height: 19px; text-wrap: pretty; }
+.cartao h2:not([hidden]) + p { margin-top: 2px; }
+.simbolo { color: var(--destaque); }
+.simbolo svg { display: block; }
+.cartao:has(h2:not([hidden])) .simbolo { color: #ff9d94; }
+#hud .cartao .botao { border: 0; border-radius: 12px; }
+.cartao [data-acao='fechar-aviso'] { margin: -8px 0; background: none; }
+.cartao [data-acao='ver-divida'] {
+  width: auto;
+  height: 44px;
+  margin-top: 8px;
+  padding: 0 16px;
+  background: rgb(255 255 255 / 0.08);
+}
+
+/* Entre o direcional e os controles de câmera. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 700px) {
+  body.toque .cartao { left: 158px; width: calc(100vw - 158px - 66px); translate: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .central, .cartao { animation: none; }
+}

@@ -1,61 +1,4 @@
-/* Botão no topo da HUD. Com a garagem vazia, chama a atenção e ganha a palavra. */
-#hud .abrir-loja {
-  top: var(--margem);
-  right: var(--margem);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-.abrir-loja span { display: none; }
-.garagem-vazia .abrir-loja span { display: block; }
-#hud.garagem-vazia .abrir-loja {
-  width: 84px;
-  border-color: transparent;
-  background: var(--destaque);
-  color: #241b2e;
-  font-weight: 600;
-}
-#hud .ajuda { right: 66px; }
-#hud.garagem-vazia .ajuda { right: 104px; }
-#hud.movendo .abrir-loja { visibility: hidden; }
-
-.loja { position: absolute; inset: 0; z-index: 2; pointer-events: auto; animation: surgir 0.12s; }
-.loja .fundo { position: absolute; inset: 0; background: rgb(15 10 25 / 0.6); }
-
-/* Estreito: uma coluna, encostada embaixo. */
-#hud .vitrine { background: #211b2d; } /* opaco, para o que está atrás não se misturar ao texto */
-.vitrine {
-  --lado: 14px;
-  bottom: 8px;
-  left: 50%;
-  display: grid;
-  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
-  width: min(480px, 100% - 16px);
-  max-height: calc(100% - 16px);
-  translate: -50% 0;
-}
-.vitrine :is(h2, h3, p, dl, dd) { margin: 0; }
-.vitrine h3 { font-size: 14px; font-weight: 600; line-height: 20px; }
-
-.vitrine header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 54px;
-  padding: 0 4px 0 var(--lado);
-  border-bottom: 1px solid var(--borda);
-}
-.vitrine h2 { flex: 1; font-size: 18px; font-weight: 600; }
-.vitrine header p { white-space: nowrap; color: var(--apoio); }
-.vitrine header strong { color: var(--texto); font-weight: 600; font-variant-numeric: tabular-nums; }
-.vitrine header .botao { border: 0; border-radius: 12px; background: none; }
-
-.vitrine .rola { overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: thin; }
-.vitrine .rola.tem-mais { mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); }
-.vitrine .rola:focus-visible { outline: 3px solid var(--destaque); outline-offset: -3px; }
-.meio > .rola { overflow: visible; }
-
+.vitrine .meio > .rola { overflow: visible; }
 .informacoes {
   display: grid;
   grid-template: auto auto 1fr / auto minmax(0, 1fr);
@@ -78,16 +21,7 @@
 .vitrine .nome { font-size: 17px; line-height: 22px; }
 .vitrine .preco { color: var(--destaque); font-size: 20px; font-weight: 600; line-height: 28px; }
 .vitrine .descricao { grid-column: 1 / -1; font-size: 14px; line-height: 20px; }
-.informacoes dl {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 4px 14px;
-  margin: 8px 0;
-  font-size: 14px;
-  line-height: 20px;
-}
-.informacoes dt { color: var(--apoio); }
+.vitrine .informacoes dl { grid-column: 1 / -1; margin: 8px 0; }
 
 .lista { padding: 4px var(--lado) 12px; }
 .lista h3 { margin-bottom: 6px; color: var(--apoio); }
@@ -129,41 +63,12 @@
 }
 .item[aria-current] .miniatura svg { display: block; }
 
-.vitrine footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 10px var(--lado) var(--lado);
-  border-top: 1px solid var(--borda);
-}
-.vitrine footer p { flex: 1 0 100%; font-size: 14px; line-height: 20px; text-wrap: balance; }
-.vitrine footer strong { font-weight: 600; }
-.vitrine .motivo { display: flex; align-items: center; gap: 8px; border-radius: 8px; color: #ff9d94; }
-.vitrine .motivo.recusado { animation: recusar 0.2s steps(1); }
-.vitrine footer .botao {
-  flex: 1 1 0;
-  width: auto;
-  height: 48px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  white-space: nowrap;
-}
-.vitrine footer .botao:not(.primario) { background: rgb(255 255 255 / 0.08); }
-.vitrine footer .botao.primario { flex-grow: 1.7; }
-#hud .vitrine footer [aria-disabled='true'] { border-color: var(--apoio); background: none; color: var(--apoio); }
-
 /* Largo: duas colunas, com a lista na altura toda à direita. */
 @media (min-width: 700px) and (min-height: 501px) {
   .vitrine {
-    top: 50%;
-    bottom: auto;
     grid-template: 'topo topo' auto 'info lista' minmax(0, 1fr) 'pe lista' auto / minmax(0, 1fr) 250px;
     width: 720px;
     max-width: calc(100% - 16px);
-    max-height: min(560px, 100% - 16px);
-    translate: -50% -50%;
   }
   .previa { width: 208px; height: 208px; margin-bottom: 12px; }
   .previa i { width: 192px; height: 192px; background-position: -32px -82px; background-size: 1024px 288px; }
@@ -174,31 +79,24 @@
     grid-template: 'topo topo' auto 'info lista' minmax(0, 1fr) 'pe pe' auto / minmax(0, 1fr) 196px;
     width: min(720px, 100% - 16px);
   }
-  .vitrine header { height: 48px; }
   /* Em 568 x 320, Estoque e Reposição precisam aparecer sem rolar. */
   .informacoes { padding-top: 8px; }
   .previa { margin-bottom: 0; }
   .vitrine .nome { font-size: 16px; line-height: 20px; }
   .vitrine .preco { font-size: 18px; line-height: 24px; }
   .vitrine .descricao { grid-column: 2; line-height: 18px; }
-  .informacoes dl { margin-top: 4px; }
+  .vitrine .informacoes dl { margin-top: 4px; }
   .vitrine footer { flex-wrap: nowrap; justify-content: flex-end; padding: 8px var(--lado); }
   .vitrine footer p { flex: 1 1 auto; }
   .vitrine footer .botao, .vitrine footer .botao.primario { flex: 0 0 auto; padding: 0 18px; }
 }
 @media ((min-width: 700px) and (min-height: 501px)) or ((orientation: landscape) and (max-height: 500px)) {
-  .vitrine header { grid-area: topo; }
-  .meio { display: contents; }
-  .meio > .rola { overflow-y: auto; }
+  .vitrine .meio { display: contents; }
+  .vitrine .meio > .rola { overflow-y: auto; }
   .informacoes { grid-area: info; }
   .lista { grid-area: lista; padding-top: 12px; border-left: 1px solid var(--borda); }
-  .vitrine footer { grid-area: pe; }
 }
 
 @media (hover: hover) {
   .item:hover:not([aria-current]) { background: rgb(255 255 255 / 0.05); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .loja { animation: none; }
-  .vitrine .motivo.recusado { animation-duration: 1s; }
 }

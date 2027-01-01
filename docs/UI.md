@@ -906,7 +906,7 @@ Fechado                            Aberto
 
 "Alerta" é o triângulo da loja com texto em `#ff9d94`.
 
-**Controles foi para o menu,** e o botão "?" deixa de existir. É uma seção que já funciona, pouco usada, e a saída dela abre espaço para a semana em 320 px. O painel continua igual, em `top: 68`, `right: 12`, e H continua abrindo direto.
+**Controles foi para o menu,** e o botão "?" deixa de existir. É uma seção que já funciona, pouco usada, e a saída dela abre espaço para a semana em 320 px. O painel continua em `top: 68`, `right: 12`, e H continua abrindo direto. Sem o botão "?", que também o fechava, ele ganhou um **X** de 46 × 46 no cabeçalho, sempre à vista ao rolar. O nome é "Fechar os controles".
 
 **Comportamento**
 
@@ -1089,6 +1089,7 @@ Celular em pé                        Celular deitado
 | Linha de baixo | Duas linhas de altura, sempre reservadas, para os botões não mudarem de lugar |
 
 - A leitura é a de `lerDinheiro`. Antes dela, retire uma vírgula no fim: é quem ainda está digitando os centavos.
+- As teclas, as somas e Máximo valem ao **encostar**, e não ao soltar. Assim contam os toques com dois polegares, em que um dedo encosta antes de o outro sair. Não tiram o foco do campo.
 - **Toques rápidos nas teclas contam todos.** A proteção contra toque repetido vale para trocas de tela, e não entre teclas, somas ou Máximo. A distância de 30 px da seção 22 também não vale entre eles.
 - Apagar tira um algarismo por toque.
 
@@ -1161,7 +1162,9 @@ Ignore a repetição das três. Com a loja aberta, E não faz nada. Com a dívid
 | Ir para a confirmação | Confirmar |
 | Cancelar a confirmação | Campo, ou Quitar tudo |
 | Quitar | Continuar jogando |
-| Fechar loja, dívida ou Controles | Botão Menu. Ao fechar a loja no estado movendo, vale a seção 28 |
+| Fechar loja, dívida ou Controles | Botão Menu. Ao fechar a loja no estado movendo, vale a seção 28. Ao fechar Controles, se o jogador já estiver com o foco em outro botão, como Parar, o foco fica lá |
+| Clicar em um ponto vazio da janela, ou durante a proteção de 400 ms | Continua onde estava. Sem isso, um clique duplo em Pagar parte tirava o foco do campo |
+| Nova partida | Nenhum elemento, com a proteção de 400 ms |
 | Fechar o cartão | Nenhum elemento |
 
 - **Ordem do Tab:** Menu, itens do menu, botões do cartão, Construir, câmera, móveis, HUD contextual, painel de canto ou Parar.
@@ -1210,3 +1213,177 @@ Nas telas da seção 10 e em 768 × 1024:
 12. A multa muda total, prazo, "Se vencer", segunda linha do menu e aviso, uma vez só.
 13. Quitar na semana 15 evita a falência. Sem quitar, a falência fecha tudo e Nova partida volta ao começo, inclusive aviso e dicas.
 14. Tudo funciona só com o teclado, com foco visível e preso nas janelas.
+
+## 40. Vencimento da dívida
+
+Janela grande que aparece sozinha, com o tempo parado. Usa o quadro da janela da dívida (seção 34). "Pode quitar" quer dizer que `recusaDoPagamento` aceita o restante inteiro, o que já conta a reserva do kit.
+
+### Quando aparece
+
+| Momento | Situação | O que aparece |
+|---|---|---|
+| Começo da semana 12 ou 15 | Pode quitar, automático desligado | **pergunta** |
+| | Não pode quitar | **consequência**, direto: não há o que perguntar |
+| | Pode quitar, automático ligado | Só o cartão "Pagamento automático ligado" |
+| Fim da semana 12 | Automático ligado e pode quitar | O jogo paga. **quitado** (seção 36), com o texto do automático. Não há multa |
+| | Outros casos | Multa, com o cartão da seção 33 |
+| Fim da semana 15 | Automático ligado e pode quitar | O jogo paga. **quitado**, como acima |
+| | Automático desligado e pode quitar | **última chance** |
+| | Não pode quitar | Falência (seção 37) |
+
+O automático paga **tudo ou nada**. Se faltar saldo, não desconta uma parte, vale a regra normal e ele continua ligado para o próximo vencimento.
+
+### Telas
+
+```
+pergunta                             consequência
++--------------------------------+   +--------------------------------+
+| Pagar a dívida agora?      [x] |   | Se você não pagar          [x] |
+|--------------------------------|   |--------------------------------|
+| Esta é a última semana do      |   | No fim da semana 12, entra uma |
+| prazo.                         |   | multa de 5%, hoje de R$ 47,50. |
+| Falta pagar  R$ 950            |   | Você ganha mais 3 semanas para |
+| Seu saldo    R$ 1.200 > R$ 250 |   | pagar.                         |
+|--------------------------------|   |--------------------------------|
+| [Agora não]  [  Pagar agora  ] |   | i Para quitar, faltam R$ 370   |
++--------------------------------+   | [ Pagamento automático       ] |
+                                     | [ O jogo quita no fim da ... ] |
+                                     | [ Ir pagar                   ] |
+                                     | [ Você escolhe quanto ...    ] |
+                                     +--------------------------------+
+
+última chance                        encerrando
++--------------------------------+   +--------------------------------+
+| Última chance de pagar         |   | Encerrar a partida?            |
+|--------------------------------|   |--------------------------------|
+| A semana 15 terminou. Sem      |   | Você tem dinheiro para quitar  |
+| pagar agora, a empresa vai à   |   | a dívida. Se não pagar, a      |
+| falência e a partida termina.  |   | partida termina agora e não    |
+| Falta pagar  R$ 630            |   | pode ser continuada.           |
+| Seu saldo    R$ 800 > R$ 170   |   |--------------------------------|
+|--------------------------------|   | [  Voltar  ][Encerrar partida] |
+| [Não pagar]  [  Pagar agora  ] |   +--------------------------------+
++--------------------------------+
+```
+
+| Tela | Texto | Botões |
+|---|---|---|
+| pergunta, semana 12 | Esta é a última semana do prazo. | **Agora não**, **Pagar agora** (primário) |
+| pergunta, semana 15 | Esta é a última semana para pagar. | iguais |
+| consequência, semana 12 | No fim da semana 12, entra uma multa de 5%, hoje de R$ 47,50. Você ganha mais 3 semanas para pagar. | Os dois da tabela abaixo |
+| consequência, semana 15 | No fim da semana 15, a empresa vai à falência e a partida termina. | iguais |
+| última chance | Como no desenho | **Não pagar**, **Pagar agora** (primário). Sem X |
+| encerrando | Como no desenho | **Voltar** (primário, à esquerda), **Encerrar partida**. Sem X |
+
+Em encerrando, Voltar fica onde estava Não pagar: quem toca duas vezes sem querer volta, e não perde a partida.
+
+**Botões da consequência.** Largura toda, 60 de altura ou mais, nome em 15/20 e explicação em 13/17, alinhados à esquerda. Em tela baixa, lado a lado, em duas colunas iguais.
+
+| Botão | Explicação | Ação |
+|---|---|---|
+| **Pagamento automático** (primário) | O jogo quita no fim da semana 12, se houver saldo | Liga o automático e fecha. Recado (seção 26): "Pagamento automático ligado." |
+| **Manter automático**, se já estiver ligado | A mesma | Fecha |
+| **Ir pagar** | Você escolhe quanto pagar agora | Abre o resumo da seção 34 |
+
+"Pagar sozinho" não aparece na tela, porque pode ser lido como "eu pago". A explicação sempre começa por "O jogo quita".
+
+**Linha acima dos botões da consequência.** A primeira que valer. Vindo da pergunta, não há linha.
+
+| Situação | Linha | Ir pagar |
+|---|---|---|
+| Sem saldo nenhum | Alerta: "Você não tem saldo para pagar" | bloqueado |
+| A reserva do kit não deixa pagar nada | Alerta: "Guarde R$ 300 para comprar o computador" | bloqueado |
+| A reserva só deixa pagar uma parte | Informação: "Sem computador, você pode pagar até R$ 700" | liberado |
+| Automático ligado e saldo menor que a dívida | Informação: "Pagamento automático ligado, mas faltam R$ 370" | liberado |
+| Saldo menor que a dívida | Informação: "Para quitar, faltam R$ 370" | liberado |
+
+O automático é oferecido mesmo sem saldo: ainda dá para ganhar o dinheiro durante a semana.
+
+### Transições
+
+| De | Ação | Para |
+|---|---|---|
+| pergunta | Pagar agora | **confirmando** (seção 34), com o restante inteiro |
+| pergunta | Agora não, X ou Esc | consequência |
+| consequência | Pagamento automático ou Manter automático | Fechada |
+| consequência | Ir pagar | resumo da dívida |
+| consequência | X ou Esc | Fechada, sem mudar o automático |
+| confirmando | Confirmar | quitado |
+| confirmando | Cancelar, Esc, botão direito ou toque fora | pergunta ou última chance, de onde veio |
+| confirmando, vindo da pergunta | X | Fechada, sem pagar |
+| última chance | Pagar agora | confirmando, **sem X** |
+| última chance | Não pagar | encerrando |
+| última chance | Esc | Nada muda |
+| encerrando | Voltar ou Esc | última chance |
+| encerrando | Encerrar partida | Falência |
+
+- **Toque fora e botão direito não fazem nada** nas quatro telas novas: a janela surgiu sem o jogador pedir, e um toque que já vinha não pode responder por ele. L, E, M e H também não.
+- **Fechar o X da pergunta leva à consequência,** para ninguém dispensar o aviso sem saber o que acontece. Dali, um segundo X fecha de vez.
+- **Ir pagar e sair sem pagar** só fecha a janela da dívida e volta ao jogo. Nada é cobrado, o automático fica como estava e a pergunta não se repete na mesma semana. Restam o triângulo na semana, o item do menu e a chave do automático.
+- **Fechar a consequência sem escolher** deixa também a bolinha no menu (seção 31). Ligar ou manter o automático não a mostra.
+
+### Chave na janela da dívida
+
+No resumo, logo abaixo de "Pago", enquanto houver dívida:
+
+| Parte | Regra |
+|---|---|
+| Botão | Largura toda, 44 de altura, `role="switch"` e `aria-checked`. Liga e desliga na hora, sem confirmação |
+| Nome | Pagamento automático (14/18) |
+| Segunda linha | "Quita no fim da semana 12" ou "15", 13/17, `--apoio`. Em tela baixa, some da vista e continua no nome lido |
+| Chave | 44 × 26. Desligada: só contorno, bolinha à esquerda. Ligada: fundo `--destaque`, bolinha `#241b2e` à direita |
+
+Com ela, o resumo mede 493 de altura em 320 × 568 e 279 em 568 × 320, sem rolar. Em tela baixa, a chave fica colada a "Pago", sem margem extra. Ao mudar, o leitor de tela lê só o novo estado.
+
+### Textos que mudam nas seções 33, 36 e 37
+
+Os cartões `aviso-multa` e `aviso-falencia` deixam de existir. Entram ou mudam:
+
+| Lugar | Título | Texto |
+|---|---|---|
+| Cartão, automático ligado e com saldo | Pagamento automático ligado | No fim da semana 12, o jogo vai pagar R$ 950 e quitar a dívida. |
+| Cartão da multa, faltou saldo ao automático | Multa de R$ 47,50 | Faltou saldo para o pagamento automático. Pague R$ 997,50 até o fim da semana 15. |
+| Cartão da multa, automático barrado pela reserva | Multa de R$ 50 | O automático não pagou, para guardar R$ 300 do computador. Pague R$ 1.050 até o fim da semana 15. |
+| quitado, pelo automático | Dívida quitada! | O pagamento automático descontou R$ 950 no fim da semana 12. Agora tudo o que ganhar é seu. |
+| Falência, faltou saldo ao automático | Falência | Faltou saldo para o pagamento automático. O prazo acabou e sua empresa fechou as portas. |
+| Falência, depois de Encerrar partida | Falência | A dívida não foi paga. Sua empresa fechou as portas. |
+
+A bolinha do menu aparece também com o cartão da multa, mas não com o do automático ligado.
+
+### Fila e interrupções
+
+- **Começo da semana 12 ou 15:** primeiro o aviso central "Semana 12", depois a janela. Ela espera o menu, Controles, a construção, a colocação de uma compra ou outra janela terminarem. Ao abrir, encerra a caminhada, a HUD de destino e a seleção, como na seção 22.
+- Decida o que mostrar **na hora de abrir**, e não quando a semana virou: o saldo pode ter mudado durante a espera.
+- Se o jogador abrir a janela da dívida durante a espera, a pergunta é descartada: ele já está onde pode pagar e ligar o automático. Quitar ou a semana terminar também a descarta.
+- **Fim da semana 15 e pagamento pelo automático:** não esperam. Fecham menu e Controles e abrem na hora. Construção e janelas já param o tempo, então a semana não termina durante elas.
+- Na última chance, a HUD continua em "Semana 15", em pausa. Só depois de quitar começa a semana 16, com seu aviso central. Trocar de aba ou recomeçar a cena não escapa da decisão: ela volta a aparecer.
+- Depois de o automático quitar, o aviso da semana nova vem ao fechar a janela.
+
+### Foco, toque repetido e leitor de tela
+
+| Momento | Foco |
+|---|---|
+| Qualquer das quatro telas abre | Título, para um Enter de reflexo não responder |
+| Cancelar a confirmação | Pagar agora |
+| Ir pagar | Título do resumo |
+| Fechar pergunta ou consequência | Nenhum elemento: não foi pelo menu que a janela abriu |
+
+- A proteção de 400 ms vale a cada troca de tela, e cada toque ignorado a reinicia.
+- O pagamento e Encerrar partida só são aceitos uma vez. Depois do primeiro, a tela já é outra.
+- Cada tela é `role="dialog"`, com o título como nome e o texto em `aria-describedby`. Sem anúncio extra, a não ser "Pagamento automático ligado." e "Dívida quitada!".
+- O nome lido dos botões da consequência inclui a explicação.
+
+### Conferir depois de implementar
+
+1. Em 320 × 568, 568 × 320 e nas outras telas da seção 39, nada é cortado nem rola, inclusive com saldo de R$ 12.345.678,90 e dívida de R$ 1.234.567,89.
+2. Com saldo, a pergunta aparece no começo das semanas 12 e 15, uma vez em cada. Sem saldo, aparece direto a consequência.
+3. X, Esc e Agora não levam à consequência. Nenhum caminho paga sem passar por Confirmar.
+4. Automático com saldo quita no fim da semana 12, sem multa. Sem saldo, não desconta nada, a multa entra, o cartão diz que faltou e ele continua ligado.
+5. Automático ligado com saldo no começo da semana mostra só o cartão. Gastar o dinheiro depois leva ao caso sem saldo.
+6. Sem computador, o automático nunca deixa menos de R$ 300.
+7. No fim da semana 15, com saldo e sem automático, a última chance aparece; pagar evita a falência e a semana 16 começa. Só Encerrar partida leva à falência.
+8. Na última chance, Esc, toque fora, E, L e M não fecham nada. Tocar sem parar em Não pagar não encerra a partida.
+9. Ir pagar, pagar uma parte e sair volta ao jogo, com a multa recalculada e sem nova pergunta.
+10. A chave liga e desliga pelo resumo, com toque, Enter e Espaço, e o estado não depende só da cor.
+11. A virada da semana com menu aberto, caminhando, na construção e durante a colocação de uma compra segue a fila.
+12. Segurar Enter ou uma tecla de andar quando a janela surge não responde nada, e a tecla só volta a valer depois de solta.

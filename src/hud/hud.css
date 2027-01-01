@@ -60,9 +60,29 @@ svg {
   clip-path: inset(50%);
 }
 
+.topo { position: absolute; top: var(--margem); left: var(--margem); display: flex; gap: 8px; }
+.topo > .painel { position: relative; }
+
+.semana { width: 72px; height: 46px; padding: 3px 10px 0; text-align: center; }
+.semana > span:not(.oculto) { display: flex; align-items: center; justify-content: center; }
+.semana .rotulo { color: var(--apoio); font-size: 12px; line-height: 14px; white-space: nowrap; }
+.semana .numero { gap: 4px; font-size: 17px; line-height: 17px; font-variant-numeric: tabular-nums; }
+.semana strong { font-weight: 600; }
+.semana svg { display: none; width: 14px; height: 14px; stroke-width: 2.5; }
+.semana.pausada svg:nth-of-type(1), .semana.ultima svg:nth-of-type(2) { display: block; }
+.semana.pausada svg { color: var(--apoio); }
+.semana.ultima svg { color: #ff9d94; }
+.semana i {
+  position: absolute;
+  right: 10px;
+  bottom: 5px;
+  left: 10px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(var(--apoio) 0 0) no-repeat 0 / calc(var(--progresso) * 100%) rgb(255 255 255 / 0.14);
+}
+
 .dinheiro {
-  top: var(--margem);
-  left: var(--margem);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -70,7 +90,7 @@ svg {
   padding: 0 16px 0 13px;
 }
 .dinheiro svg { color: var(--destaque); }
-/* Para um valor grande não chegar ao botão Controles em 320 px. */
+/* Para um valor grande não chegar ao botão Menu em 320 px. */
 .dinheiro.longo { gap: 7px; padding: 0 9px; }
 #hud .dinheiro.longo strong { font-size: 14px; }
 @media (max-width: 340px) { .dinheiro.longo svg { display: none; } }
@@ -94,9 +114,6 @@ svg {
 .botao:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
 /* O jogo dá foco aos botões a cada escolha; para quem usa mouse ou toque, o anel só confundiria. */
 body.com-ponteiro #hud :focus-visible { outline: none; }
-
-.ajuda { top: var(--margem); right: var(--margem); }
-.ajuda[aria-expanded='true'] { background: var(--destaque); color: #241b2e; }
 
 .camera {
   right: var(--margem);
@@ -122,8 +139,19 @@ body.com-ponteiro #hud :focus-visible { outline: none; }
   touch-action: pan-y;
   z-index: 1;
 }
-#controles h2 { margin: 0 0 10px; font-size: 16px; font-weight: 600; }
-#controles h2:not(:first-child) { margin-top: 18px; }
+#controles header {
+  position: sticky;
+  top: -16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -16px -18px 4px;
+  padding: 2px 4px 0 18px;
+  background: #211b2d;
+}
+#controles header .botao { border: 0; border-radius: 12px; background: none; }
+#controles h2 { margin: 18px 0 10px; font-size: 16px; font-weight: 600; }
+#controles header h2 { margin: 0; }
 #controles dl { display: grid; grid-template-columns: auto auto; gap: 8px 18px; margin: 0; font-size: 14px; }
 #controles dt { color: var(--apoio); }
 #controles dd { margin: 0; text-align: right; }
@@ -141,7 +169,7 @@ body.com-ponteiro #hud :focus-visible { outline: none; }
 .dica.sumir { opacity: 0; visibility: hidden; }
 .dica.na-hora { transition: none; }
 .com-aviso .dica { display: none; }
-.dica-loja { animation: surgir 0.3s 0.4s backwards; } /* depois de a primeira dica esmaecer */
+.dica-loja { white-space: normal; text-align: center; text-wrap: balance; animation: surgir 0.3s 0.4s backwards; } /* depois de a primeira dica esmaecer */
 .aviso { max-width: min(420px, 100vw - 24px); text-align: center; text-wrap: balance; white-space: normal; animation: surgir 0.12s; }
 
 body.toque .so-teclado, body:not(.toque) .so-toque { display: none !important; }
@@ -171,11 +199,11 @@ body.toque .joystick { display: grid; }
 /* Na vertical a dica fica acima do direcional, ao lado do botão Construir; na horizontal cabe no meio. */
 @media (orientation: portrait) {
   body.toque .recado { bottom: 164px; left: var(--margem); padding: 11px 14px; translate: none; }
-  body.toque .aviso { max-width: 242px; text-align: left; }
+  body.toque :is(.aviso, .dica-loja) { max-width: 242px; text-align: left; }
 }
 
 @media (orientation: landscape) {
-  body.toque .aviso { max-width: min(420px, 100vw - 320px); } /* ao lado do direcional */
+  body.toque :is(.aviso, .dica-loja) { max-width: min(420px, 100vw - 320px); } /* ao lado do direcional */
 }
 @media (prefers-reduced-motion: reduce) {
   .recado { animation: none; }

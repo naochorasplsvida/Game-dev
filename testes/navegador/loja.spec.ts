@@ -1,23 +1,13 @@
 import type { Page } from '@playwright/test';
-import type { Rotacao } from '../../src/regras/construcao';
-import type { Partida } from '../../src/regras/partida';
-import { dedos, estado, expect, seguidos, semQuadros, tempoDeJogo, test, toqueRapido } from './apoio';
+import {
+  acionar, botao, centro, dedos, estado, expect, preparar, seguidos, semProtecao, semQuadros, teclar, tempoDeJogo,
+  test, toqueRapido, type Kit,
+} from './apoio';
 
 test.use({ comKit: false });
 
-type Kit = [coluna: number, linha: number, rotacao: Rotacao];
 const TRES: Kit[] = [[1, 0, 'sul'], [5, 0, 'sul'], [9, 0, 'sul']];
 const COMPRAR = 'Comprar Kit de computador básico por R$ 300';
-
-/** Recomeça com a partida já no ponto que interessa ao teste. */
-const preparar = (page: Page, kits: Kit[] = [], mudancas: Partial<Partida> = {}) =>
-  page.evaluate(async ({ kits, mudancas }) => {
-    const { cena } = window.__jogo;
-    const antiga = cena.loja;
-    const objetos = kits.map(([coluna, linha, rotacao], i) => ({ id: i + 1, tipo: 'kit-basico' as const, coluna, linha, rotacao }));
-    cena.scene.restart({ partida: { ...cena.partida, ...mudancas, objetos } });
-    while (cena.loja === antiga) await new Promise(requestAnimationFrame);
-  }, { kits, mudancas });
 
 const situacao = (page: Page) =>
   page.evaluate(() => {
@@ -36,50 +26,31 @@ const situacao = (page: Page) =>
   });
 const INICIO = { loja: 'fechada', modo: 'normal', dinheiro: 1000_00, estoque: 5, kits: 0, desenhados: 0, previa: null };
 
-const botao = (page: Page, nome: string) => page.getByRole('button', { name: nome, exact: true });
-const semProtecao = (page: Page) =>
-  page.waitForFunction(() => !window.__jogo.protegido(), null, { polling: 20 });
-
-/** Espera a proteção contra toque repetido acabar e aciona o botão, como um jogador sem pressa. */
-async function acionar(page: Page, nome: string) {
-  await expect(botao(page, nome)).toBeVisible();
-  // Direto no ponto e sem desenhar: `click` e `tap` esperam vários quadros, lentos na máquina de teste.
-  await semQuadros(page, async () => {
-    await semProtecao(page);
-    const p = await centro(page, nome);
-    if (test.info().project.use.hasTouch) await page.touchscreen.tap(p.x, p.y);
-    else await page.mouse.click(p.x, p.y);
-  });
-}
-async function centro(page: Page, nome: string) {
-  const b = (await botao(page, nome).boundingBox())!;
-  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-}
-async function teclar(page: Page, tecla: string, vezes = 1) {
-  await semQuadros(page, async () => {
-    await semProtecao(page);
-    await Promise.all(Array.from({ length: vezes }, () => page.keyboard.press(tecla)));
-  });
-}
+const abrirLoja = (page: Page) => teclar(page, 'l');
 async function comprar(page: Page) {
-  for (const nome of ['Loja', COMPRAR, 'Confirmar compra']) await acionar(page, nome);
+  await abrirLoja(page);
+  for (const nome of [COMPRAR, 'Confirmar compra']) await acionar(page, nome);
 }
 
 test('primeira compra, da garagem vazia ao móvel no lugar', async ({ jogo }) => {
-  const loja = jogo.locator('.abrir-loja');
+  const menu = jogo.locator('.abrir-menu');
+  const DESTAQUE = 'rgb(240, 140, 78)';
   expect(await situacao(jogo)).toEqual(INICIO);
-  expect((await loja.boundingBox())!.width).toBe(84);
+  await expect(menu).toHaveCSS('background-color', DESTAQUE);
   await expect(jogo.locator('.dica')).toBeVisible();
   await expect(jogo.locator('.dica-loja')).toBeHidden();
   await jogo.keyboard.down('KeyD');
   await expect(jogo.locator('.dica-loja')).toBeVisible();
   await jogo.keyboard.up('KeyD');
+  await expect(jogo.locator('.dica-loja')).toHaveText('Abra o menu e compre um computador na loja');
 
+  await acionar(jogo, 'Menu');
+  await expect(botao(jogo, 'Loja')).toHaveCSS('background-color', DESTAQUE);
   await acionar(jogo, 'Loja');
   await expect(jogo.getByRole('dialog', { name: 'Loja' })).toBeVisible();
   await expect(jogo.locator('.dica-loja')).toBeHidden();
   await expect(jogo.locator('.vitrine .estoque')).toHaveText('5 de 5');
-  await expect(jogo.locator('.vitrine .reposicao')).toHaveText('Em 35 min de jogo');
+  await expect(jogo.locator('.vitrine .reposicao')).toHaveText('Na semana 8');
   await expect(jogo.locator('.vitrine .componentes')).toHaveText('Mesa, monitor, mouse, teclado, gabinete e cadeira');
   await acionar(jogo, COMPRAR);
   await expect(jogo.locator('.vitrine .depois')).toHaveText(/Saldo depois da compra: R\$\s700/);
@@ -92,7 +63,7 @@ test('primeira compra, da garagem vazia ao móvel no lugar', async ({ jogo }) =>
   await expect(jogo.locator('.anuncio')).toHaveText(/Compra feita\. Saldo: R\$\s700\. Escolha o lugar do Kit de computador básico\./);
   await expect(jogo.locator('.situacao > span')).toHaveText(/^Arraste /);
   await expect(botao(jogo, 'Sair da construção')).toBeHidden();
-  await expect(loja).toBeHidden();
+  await expect(menu).toBeHidden();
 
   await acionar(jogo, 'Girar');
   await expect(jogo.locator('.situacao')).toHaveText('Pode ficar aqui');
@@ -104,7 +75,7 @@ test('primeira compra, da garagem vazia ao móvel no lugar', async ({ jogo }) =>
     return [o!.coluna, o!.linha, o!.rotacao];
   })).toEqual(previa);
   await expect(jogo.locator('.aviso')).toHaveText('Móvel posicionado.');
-  await expect.poll(async () => (await loja.boundingBox())!.width).toBe(46);
+  await expect(menu).not.toHaveCSS('background-color', DESTAQUE);
   await expect(jogo.locator('.dica-loja')).toBeHidden();
 });
 
@@ -138,7 +109,7 @@ test('desistir devolve tudo, por cada caminho, e volta para onde o jogador estav
   expect(await situacao(jogo)).toEqual(INICIO);
   await expect(jogo.locator('.aviso')).toHaveText(/Compra desfeita\. R\$\s300 devolvidos\./);
   await expect(jogo.locator('.anuncio')).toHaveText(/Compra desfeita\. Saldo: R\$\s1\.000\./);
-  expect((await jogo.locator('.abrir-loja').boundingBox())!.width).toBe(84);
+  await expect(jogo.locator('#hud')).toHaveClass(/garagem-vazia/);
 
   // Pela pergunta, e a partir da construção.
   await acionar(jogo, 'Construir');
@@ -170,6 +141,7 @@ test('toque duplo em cada passo vale por um', async ({ jogo, hasTouch }) => {
     ['Desistir da compra', INICIO],
   ];
   for (const [nome, depois] of passos) {
+    if (nome === 'Loja') await acionar(jogo, 'Menu');
     await duplo(nome);
     expect(await situacao(jogo), nome).toMatchObject(depois);
   }
@@ -185,7 +157,7 @@ test('toque duplo em cada passo vale por um', async ({ jogo, hasTouch }) => {
 test('sem saldo e esgotado dizem o motivo, não cobram, e o estoque volta com o tempo', async ({ jogo }) => {
   await preparar(jogo, TRES, { dinheiro: 100_00, estoque: { 'kit-basico': 2 } });
   const tentar = async (motivo: RegExp) => {
-    await acionar(jogo, 'Loja');
+    await abrirLoja(jogo);
     await expect(jogo.locator('.motivo')).toHaveText(motivo);
     await expect(botao(jogo, COMPRAR)).toHaveAttribute('aria-disabled', 'true');
     const antes = await situacao(jogo);
@@ -201,15 +173,15 @@ test('sem saldo e esgotado dizem o motivo, não cobram, e o estoque volta com o 
   await jogo.evaluate(() => {
     const { partida } = window.__jogo.cena;
     partida.estoque['kit-basico'] = 0;
-    partida.tempo = 23 * 60_000 + 100; // de 35 min, faltam quase 12
+    partida.tempo = 23 * 60_000;
   });
-  await tentar(/^\s*Esgotado\. Mais unidades em 12 min de jogo\.?$/);
+  await tentar(/^\s*Esgotado\. Mais unidades na semana 8\.?$/);
 
   await jogo.evaluate(() => (window.__jogo.cena.partida.tempo = 35 * 60_000 - 1));
   await expect.poll(async () => (await situacao(jogo)).estoque).toBe(5);
-  await acionar(jogo, 'Loja');
+  await abrirLoja(jogo);
   await expect(jogo.locator('.vitrine .estoque')).toHaveText('5 de 5');
-  await expect(jogo.locator('.vitrine .reposicao')).toHaveText('Em 35 min de jogo');
+  await expect(jogo.locator('.vitrine .reposicao')).toHaveText('Na semana 15');
 });
 
 test('com a loja aberta, o tempo para e nenhum comando chega à garagem', async ({ jogo, hasTouch }) => {
@@ -219,10 +191,10 @@ test('com a loja aberta, o tempo para e nenhum comando chega à garagem', async 
   await expect.poll(tempo).toBeGreaterThan(inicio + 100);
 
   // Andando, com Controles aberto e uma tecla segurada: tudo acaba ao abrir.
-  await botao(jogo, 'Controles').click();
+  await jogo.keyboard.press('h');
   await jogo.keyboard.down('KeyA');
   await tempoDeJogo(jogo, 50);
-  await acionar(jogo, 'Loja');
+  await abrirLoja(jogo);
   await expect(jogo.locator('#controles')).toBeHidden();
   await tempoDeJogo(jogo, 50);
   const antes = [await estado(jogo), await tempo()];
@@ -286,7 +258,7 @@ test('o tempo volta a correr depois da construção, de desistir e de colocar, p
 });
 
 test('encostar durante a proteção e soltar depois dela não compra', async ({ jogo, hasTouch }) => {
-  await acionar(jogo, 'Loja');
+  await abrirLoja(jogo);
   await acionar(jogo, COMPRAR);
   const p = await centro(jogo, 'Confirmar compra');
   await acionar(jogo, 'Cancelar');
@@ -321,7 +293,7 @@ test('tocar ou apertar Enter sem parar avança um passo só, até o jogador faze
     const fim = Date.now() + 1200;
     while (Date.now() < fim) await acao();
   });
-  await acionar(jogo, 'Loja');
+  await abrirLoja(jogo);
   await botao(jogo, COMPRAR).focus();
   await semParar(() => jogo.keyboard.press('Enter'));
   expect(await situacao(jogo)).toEqual({ ...INICIO, loja: 'confirmando' });
@@ -330,7 +302,7 @@ test('tocar ou apertar Enter sem parar avança um passo só, até o jogador faze
   await acionar(jogo, 'Desistir da compra');
 
   // No mesmo ponto da tela, Comprar vira Confirmar compra.
-  await acionar(jogo, 'Loja');
+  await abrirLoja(jogo);
   await acionar(jogo, COMPRAR);
   const p = await centro(jogo, 'Confirmar compra');
   await acionar(jogo, 'Cancelar');
@@ -397,17 +369,17 @@ test('abrir a loja encerra o destino e a seleção, e recomeçar no meio não co
   const contextual = jogo.locator('.contextual');
   await tocarNoKit();
   await expect(contextual).toHaveAttribute('aria-label', /, coluna 2, linha 1/);
-  await acionar(jogo, 'Loja');
+  await abrirLoja(jogo);
   await expect(contextual).toBeHidden();
   await acionar(jogo, COMPRAR);
   await recomecar();
   const inteira = { ...INICIO, kits: 3, desenhados: 3 };
   expect(await situacao(jogo)).toEqual(inteira);
-  await expect(jogo.locator('.loja')).toBeHidden();
+  await expect(jogo.locator('.vitrine')).toBeHidden();
 
   await teclar(jogo, 'b');
   await tocarNoKit();
-  await acionar(jogo, 'Loja');
+  await abrirLoja(jogo);
   await expect(contextual).toBeHidden();
   await acionar(jogo, 'Fechar a loja');
   expect(await situacao(jogo)).toEqual({ ...inteira, modo: 'construcao' });
@@ -494,8 +466,8 @@ for (const [width, height, projeto] of TAMANHOS) test(`em ${width} x ${height}, 
       const erros: string[] = [];
       const visiveis = (seletor: string) => [...document.querySelectorAll<HTMLElement>(seletor)]
         .filter((e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible');
-      const aberta = visiveis('.loja').length > 0;
-      const partes = visiveis(aberta ? '.vitrine' : '.dinheiro, .ajuda, .abrir-loja, .construir, .camera, .canto, .joystick, .recado');
+      const aberta = visiveis('.vitrine').length > 0;
+      const partes = visiveis(aberta ? '.vitrine' : '.dinheiro, .semana, .abrir-menu, .construir, .camera, .canto, .joystick, .recado');
       const caixas = partes.map((e) => ({ e: e.className, r: e.getBoundingClientRect() }));
       for (const [i, { e, r }] of caixas.entries()) {
         if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) erros.push(`${nome}: ${e} fora da tela`);
@@ -530,7 +502,7 @@ for (const [width, height, projeto] of TAMANHOS) test(`em ${width} x ${height}, 
     const nome = `R$ ${dinheiro / 100}`;
     await preparar(jogo, [], { dinheiro, estoque: { 'kit-basico': 5 }, tempo: 23 * 60_000 });
     await conferir(`${nome}, vazia`);
-    await acionar(jogo, 'Loja');
+    await abrirLoja(jogo);
     await conferir(`${nome}, consultando`);
     await acionar(jogo, COMPRAR);
     await conferir(`${nome}, confirmando`);
@@ -545,7 +517,7 @@ for (const [width, height, projeto] of TAMANHOS) test(`em ${width} x ${height}, 
       if (semSaldo) partida.dinheiro = 100_00;
       else partida.estoque['kit-basico'] = 0;
     }, dinheiro === 1000_00);
-    await acionar(jogo, 'Loja');
+    await abrirLoja(jogo);
     await conferir(`${nome}, bloqueada`);
   }
   expect(problemas).toEqual([]);
@@ -601,7 +573,7 @@ test.describe('teclado', () => {
 
     await teclar(jogo, 'l');
     await teclar(jogo, 'l');
-    expect(await foco()).toBe('Loja');
+    expect(await foco()).toBe('Menu');
     // Em um movimento, L não faz nada.
     await teclar(jogo, 'l');
     await teclar(jogo, 'Tab');
@@ -669,7 +641,7 @@ test.describe('teclado', () => {
       return (await situacao(jogo)).loja;
     };
     for (const button of ['left', 'right'] as const) {
-      await acionar(jogo, 'Loja');
+      await abrirLoja(jogo);
       await acionar(jogo, COMPRAR);
       expect([await fora(button), await fora(button)]).toEqual(['consultando', 'fechada']);
     }
@@ -679,7 +651,7 @@ test.describe('teclado', () => {
 
 test('dois dedos ao mesmo tempo em Confirmar compra e Cancelar valem por um', async ({ jogo, hasTouch }, info) => {
   test.skip(!hasTouch || info.project.name === 'celular-deitado');
-  await acionar(jogo, 'Loja');
+  await abrirLoja(jogo);
   await acionar(jogo, COMPRAR);
   await semProtecao(jogo);
   const confirmar = { ...await centro(jogo, 'Confirmar compra'), id: 1 };

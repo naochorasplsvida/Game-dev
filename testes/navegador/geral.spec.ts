@@ -24,16 +24,6 @@ test('botões da câmera aproximam, afastam, respeitam o limite e recentralizam'
   await expect(menos).toBeDisabled();
 });
 
-test('o painel de controles abre e fecha', async ({ jogo }) => {
-  const painel = jogo.locator('#controles');
-  const botao = jogo.getByRole('button', { name: 'Controles' });
-  await expect(painel).toBeHidden();
-  await botao.click();
-  await expect(painel).toBeVisible();
-  await botao.click();
-  await expect(painel).toBeHidden();
-});
-
 test('mudar o tamanho da tela reenquadra e nenhum controle fica cortado ou sobreposto', async ({ jogo }, info) => {
   test.skip(info.project.name === 'celular-deitado', 'o projeto celular já percorre os mesmos tamanhos');
   for (const [width, height] of [[1920, 950], [1024, 768], [844, 390], [640, 360], [390, 760], [320, 568]]) {
@@ -43,7 +33,7 @@ test('mudar o tamanho da tela reenquadra e nenhum controle fica cortado ou sobre
       .toBeCloseTo(width!, 0);
     await expect.poll(() => garagemInteiraVisivel(jogo)).toBe(true);
     const caixas = await jogo.evaluate(() =>
-      [...document.querySelectorAll('.dinheiro, .ajuda, .abrir-loja, .construir, .camera, .joystick')]
+      [...document.querySelectorAll('.dinheiro, .semana, .abrir-menu, .construir, .camera, .joystick')]
         .map((e) => e.getBoundingClientRect())
         .filter((r) => r.width > 0)
         .map((r) => ({ x: r.x, y: r.y, r: r.right, b: r.bottom })),
