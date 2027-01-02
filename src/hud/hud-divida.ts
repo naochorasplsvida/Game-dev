@@ -6,7 +6,7 @@ import { PRODUTOS } from '../regras/loja';
 import { formatarDinheiro, restante, type Partida } from '../regras/partida';
 import { prazoDaDivida } from '../regras/relogio';
 import type { Anuncio } from './anuncio';
-import { Janela, destacar } from './janela';
+import { Janela, destacar, escreverLinha } from './janela';
 import { ALERTA, CERTO, FECHAR, INFORMACAO, aoAcionar, aoTeclar, focar, icone } from './pecas';
 import './hud-divida.css';
 
@@ -372,11 +372,8 @@ export class HudDivida {
   }
 
   private escreverLinha(elemento: HTMLElement, linha: Linha | null): void {
-    elemento.hidden = !linha;
-    if (!linha) return;
-    const [tom, texto] = linha;
-    elemento.dataset.tom = tom;
-    elemento.innerHTML = `${ICONE[tom]}<span>${texto}</span>`;
+    if (linha) elemento.dataset.tom = linha[0];
+    escreverLinha(elemento, linha && `${ICONE[linha[0]]}<span>${linha[1]}</span>`);
   }
 
   private achar(seletor: string): HTMLElement {

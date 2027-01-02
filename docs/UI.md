@@ -44,7 +44,7 @@ A HUD fixa usa duas colunas embaixo. Nada da construção ocupa o topo, reservad
 
 | Elemento | Regra única |
 |---|---|
-| Botão Construir / Sair | `right: 12`, `bottom: 164`, 8 px acima dos controles de câmera, em todas as telas. Construir tem 46 × 46; Sair tem 84 × 46 e cresce para a esquerda |
+| Botão Construir / Sair | `right: 12`, `bottom: 164`, 8 px acima dos controles de câmera, em todas as telas. Só com até 290 de altura (página ampliada a 250%) ele vai para a esquerda do menu, em `top: 12`, `right: 66`. Construir tem 46 × 46; Sair tem 84 × 46 e cresce para a esquerda |
 | Painel de canto | `left: 12`, `bottom: 12`, no lugar do direcional. Largura fixa de 240 |
 | Painel de canto em tela baixa | Com `(orientation: landscape) and (max-height: 500px)`: largura de 126 e botões empilhados |
 | Controles de câmera, dinheiro, semana e menu | Não mudam. O menu some em movendo (seção 31) |
@@ -161,7 +161,8 @@ Calcule a cada quadro, depois da câmera, com o retângulo visível do móvel na
 - **Botões da HUD**, todos, aceitam o segundo dedo: dá para girar ou dar zoom com um dedo enquanto o outro segura o móvel. Confirmar e Cancelar encerram o arraste.
 - **Girar ou usar as setas com o móvel seguro**, tendo o arraste começado ou não, faz o ponteiro passar a segurá-lo no ponto em que está. O móvel não salta no movimento seguinte.
 - **Botão direito** durante o arraste cancela o movimento, e soltar o esquerdo depois não faz nada. Bloqueie o menu do navegador no canvas e na HUD.
-- **Dois toques seguidos em um botão que some** (Andar até, Cancelar, Fechar, Mover, Parar, Confirmar) valem por um. Por 400 ms, um toque na garagem a até 30 px de onde o botão foi acionado é ignorado; em qualquer outro ponto, continua valendo. Cada toque ignorado reinicia o prazo. Quando a tela inteira muda, vale a proteção da seção 22, que é o mesmo mecanismo.
+- **Dois toques seguidos em um botão que some** (Andar até, Cancelar, Fechar, Mover, Parar, Confirmar) valem por um. Por 400 ms, um toque na garagem a até 30 px de onde o botão foi acionado é ignorado; em qualquer outro ponto, continua valendo. Cada toque ignorado reinicia o prazo, até 1,2 s depois do primeiro. Quando a tela inteira muda, vale a proteção da seção 22, que é o mesmo mecanismo.
+- **Dois toques seguidos em Construir, em Sair ou no botão do menu** também valem por um, pela mesma regra: o botão continua no lugar, e o segundo desfaria o primeiro.
 - **Cursor do mouse na garagem:** `pointer` onde um clique escolhe algo (piso e móveis no modo normal; móveis em construção e selecionado), `grab` no resto e `grabbing` durante o arraste.
 - **Roda do mouse e botões de zoom** funcionam em todos os estados. Se o zoom mudar durante o arraste, o móvel continua sob o ponteiro.
 
@@ -602,7 +603,14 @@ Desde a Etapa 4A, a loja é um item do menu geral. O topo da HUD, o destaque com
 - o tempo do jogo para, incluindo a reposição;
 - perder o foco, esconder a aba ou girar o aparelho mantém a loja aberta e no mesmo estado. Recomeçar a cena a fecha.
 
-**Proteção contra toque duplo.** Ao abrir ou fechar a loja, mudar entre consultando e confirmando, ou entrar e sair de colocando e perguntando, ignore por **400 ms** todo clique, toque ou Enter nos botões da HUD e na garagem. Vale o instante em que o toque começou. **Cada toque, clique ou Enter ignorado reinicia os 400 ms:** quem aperta sem parar avança um passo só e precisa de uma pausa para o próximo. Sem isso, apertar Enter seguidamente compraria e colocaria o kit em cerca de 1 s. Sem a proteção, o segundo toque cairia em Fechar, em Confirmar compra ou em Desistir da compra, que surgem perto do mesmo lugar. Além disso, só confirmando aceita a compra, e a primeira aceita já muda o estado.
+**Proteção contra toque duplo.** Ao abrir ou fechar a loja, mudar entre consultando e confirmando, ou entrar e sair de colocando e perguntando, ignore por **400 ms** todo clique, toque ou Enter nos botões da HUD e na garagem. Vale o instante em que o toque começou. **Cada toque repetido reinicia os 400 ms:** quem aperta sem parar avança um passo só e precisa de uma pausa para o próximo. Repetido é o toque a até 30 px do último dado antes da mudança, e todo Enter. Sem isso, apertar Enter seguidamente compraria e colocaria o kit em cerca de 1 s. Sem a proteção, o segundo toque cairia em Fechar, em Confirmar compra ou em Desistir da compra, que surgem perto do mesmo lugar. Além disso, só confirmando aceita a compra, e a primeira aceita já muda o estado.
+
+Um toque em outro lugar não é repetição, e não pode se perder:
+
+| Onde | Em outro lugar | No mesmo lugar |
+|---|---|---|
+| Botões que avançam, pagam ou fecham | Ignorado só nos primeiros 400 ms, sem reiniciar | Ignorado até haver uma pausa de 400 ms |
+| Garagem, teclas de número, somas e Máximo, que se desfazem sem custo | Vale na hora | Ignorado até uma pausa de 400 ms ou 1,2 s depois da mudança, o que vier antes |
 
 ## 23. Painel da loja
 
@@ -937,7 +945,11 @@ Painel de 72 × 46, em `top: 12`, 8 à direita do dinheiro. Não é botão.
 | Última semana do prazo (12 ou 15, com dívida) | Triângulo de alerta antes do número. Em pausa, vale o ícone de pausa |
 
 - O painel não muda de tamanho entre os estados. Cabe até três algarismos com ícone.
-- "Em pausa" vale para todo motivo de pausa. É visto na construção; nas janelas grandes, fica atrás do fundo escuro. Ao voltar de outra aba, o tempo segue na hora.
+- "Em pausa" vale para todo motivo de pausa. É visto na construção; nas janelas grandes, fica atrás do fundo escuro.
+- **Fora do jogo, o tempo para:** outra aba, outro aplicativo, outra janela ou, no jogo incorporado, o resto da página. Só volta com um clique, um toque ou uma tecla no jogo; receber o foco de volta não basta, porque pode ser só passagem. Ficar sem mexer não para.
+- Enquanto isso, o lugar da dica mostra **"Clique no jogo para continuar"** ("Toque" no celular). Não aparece nas janelas grandes nem na construção, que já param o tempo, e espera a caminhada ou o recado que estiver ali acabar.
+- O clique, toque ou tecla que volta também vale como ação normal: nada se perde, e o que gasta dinheiro tem confirmação. Ao sair, teclas, direcional e arraste são soltos, e o tempo dos avisos para.
+- Ao abrir o jogo, o tempo corre mesmo sem foco. Dentro de outra página, só depois do primeiro toque no jogo é possível perceber que o jogador saiu.
 - O nome lido é "Semana 12" ou "Semana 12, em pausa". O progresso não é anunciado.
 - O dinheiro mantém as regras da seção 21. Em 320 px, com R$ 12.345.678,90, sobram 34 px até o menu.
 - Dinheiro, semana e menu contam como HUD fixa na posição da HUD contextual (seção 4).
@@ -968,7 +980,8 @@ Painel de 72 × 46, em `top: 12`, 8 à direita do dinheiro. Não é botão.
 | Duração | 12 s visível |
 | Toques | Só os botões recebem. O resto do cartão deixa o toque passar para a garagem |
 
-- O tempo do cartão para com o ponteiro sobre ele ou com o foco em um de seus botões.
+- O tempo do cartão para com o ponteiro sobre ele ou com o foco em um de seus botões, mas só enquanto nenhum outro aviso espera.
+- Com até 290 de altura, a dica some enquanto houver cartão, e o cartão, enquanto houver "Clique no jogo para continuar".
 - Quando ele some, nada se perde: ficam o triângulo na semana, a bolinha no menu e a segunda linha do item.
 - O cartão conta como HUD fixa para a HUD contextual. Se não houver outro lugar, ela fica por cima.
 - Nenhum aviso pausa o jogo, rouba o foco ou interrompe a caminhada. Esc não fecha o cartão.
@@ -979,6 +992,7 @@ Painel de 72 × 46, em `top: 12`, 8 à direita do dinheiro. Não é botão.
 - Se esperarem duas semanas novas, mostre só a última. Um cartão da dívida substitui outro mais antigo.
 - Abrir a janela da dívida descarta os cartões da dívida que esperam.
 - O recado curto (seção 26) fica embaixo e não entra na fila.
+- A pergunta do vencimento (seção 40) não espera cartão nenhum: o que estiver à vista sai.
 - Falência e nova partida esvaziam a fila.
 
 ## 34. Janela "Empréstimos e dívidas"
@@ -1169,6 +1183,7 @@ Ignore a repetição das três. Com a loja aberta, E não faz nada. Com a dívid
 - **Ordem do Tab:** Menu, itens do menu, botões do cartão, Construir, câmera, móveis, HUD contextual, painel de canto ou Parar.
 - O menu é uma lista de botões comuns, sem `role="menu"`: setas continuam a andar com o personagem.
 - As janelas são `role="dialog"`, com `aria-modal="true"` e o título como nome.
+- Uma linha escondida que descreve um botão fica vazia: o leitor de tela lê `aria-describedby` mesmo do que não aparece. Vale também para a loja.
 - O campo tem o rótulo "Quanto pagar, em reais", também em tela baixa, onde o texto some. `aria-describedby` aponta para a linha de baixo e `aria-invalid` acompanha os alertas. Teclas: "Vírgula" e "Apagar".
 - **Menos animação:** sem a preferência, menu, avisos e janelas surgem em 120 ms, só com opacidade. Com ela, sem transição.
 
@@ -1201,7 +1216,7 @@ Nas telas da seção 10 e em 768 × 1024:
 1. Nada é cortado nem se sobrepõe no topo, no menu, nos avisos e em cada estado da janela. Repetir com R$ 12.345.678,90 e com a semana 104 em pausa.
 2. Em 320 × 568 e 568 × 320, campo, motivo, teclas e Continuar aparecem juntos, sem rolar, e o teclado do aparelho não abre.
 3. O menu abre a loja, a dívida e Controles, e nada mais. Um toque na garagem só o fecha.
-4. Com o menu aberto o tempo anda. Na construção, nas janelas e com a aba escondida ele para, e a HUD mostra "Em pausa".
+4. Com o menu aberto o tempo anda. Na construção, nas janelas e fora do jogo (seção 32) ele para, e a HUD mostra "Em pausa".
 5. A semana vira sem soltar teclas, direcional, arraste de câmera nem caminhada.
 6. Semana e cartão aparecem em sequência. Um aviso adiado pelo menu ou por uma janela volta depois.
 7. O cartão não recebe toques fora dos botões e não cobre direcional nem câmera.
@@ -1341,6 +1356,7 @@ Os cartões `aviso-multa` e `aviso-falencia` deixam de existir. Entram ou mudam:
 | Lugar | Título | Texto |
 |---|---|---|
 | Cartão, automático ligado e com saldo | Pagamento automático ligado | No fim da semana 12, o jogo vai pagar R$ 950 e quitar a dívida. |
+| Cartão, uma compra tirou o saldo do automático | Pagamento automático sem saldo | Faltam R$ 50 para o jogo quitar a dívida no fim da semana 12. |
 | Cartão da multa, faltou saldo ao automático | Multa de R$ 47,50 | Faltaram R$ 370 para o pagamento automático. Pague R$ 997,50 até o fim da semana 15. |
 | Cartão da multa, automático barrado pela reserva | Multa de R$ 50 | O automático não pagou, para guardar R$ 300 do computador. Pague R$ 1.050 até o fim da semana 15. |
 | quitado, pelo automático | Dívida quitada! | O pagamento automático descontou R$ 950 no fim da semana 12. Agora tudo o que ganhar é seu. |
@@ -1351,7 +1367,9 @@ Se for a reserva que barrar o automático no fim da semana 15, a falência usa o
 
 Medido nas telas da seção 39: o cartão mais alto, o da reserva, tem 195 de altura em 320 × 568 e 176 em 568 × 320. O texto do automático em "Dívida quitada!" deixa a janela com 320 e 286, e o mais longo da falência, com 370 e 287. Nada é cortado nem rola.
 
-A bolinha do menu aparece também com o cartão da multa, mas não com o do automático ligado.
+O cartão do automático acompanha o saldo enquanto está à vista. Se uma compra na última semana tirar o saldo que ele usaria, o cartão "sem saldo" aparece mesmo que o primeiro já tenha sido fechado, com triângulo de alerta. Espera o móvel ser colocado e não aparece se a janela do vencimento ainda vai abrir.
+
+A bolinha do menu aparece também com o cartão da multa, mas não com os do automático.
 
 ### Fila e interrupções
 
@@ -1371,7 +1389,7 @@ A bolinha do menu aparece também com o cartão da multa, mas não com o do auto
 | Ir pagar | Título do resumo |
 | Fechar pergunta ou consequência | Nenhum elemento: não foi pelo menu que a janela abriu |
 
-- A proteção de 400 ms vale a cada troca de tela, e cada toque ignorado a reinicia.
+- A proteção de 400 ms vale a cada troca de tela, como na seção 22.
 - O pagamento e Encerrar partida só são aceitos uma vez. Depois do primeiro, a tela já é outra.
 - Cada tela é `role="dialog"`, com o título como nome e o texto em `aria-describedby`. Sem anúncio extra, a não ser "Pagamento automático ligado." e "Dívida quitada!".
 - O nome lido dos botões da consequência inclui a explicação.

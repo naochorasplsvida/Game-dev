@@ -168,7 +168,7 @@ body.com-ponteiro #hud :focus-visible { outline: none; }
 }
 .dica.sumir { opacity: 0; visibility: hidden; }
 .dica.na-hora { transition: none; }
-.com-aviso .dica { display: none; }
+:is(.com-aviso, .com-volta) .dica { display: none; }
 .dica-loja { white-space: normal; text-align: center; text-wrap: balance; animation: surgir 0.3s 0.4s backwards; } /* depois de a primeira dica esmaecer */
 .aviso { max-width: min(420px, 100vw - 24px); text-align: center; text-wrap: balance; white-space: normal; animation: surgir 0.12s; }
 

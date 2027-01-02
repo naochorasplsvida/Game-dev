@@ -26,74 +26,99 @@ export function focar(alvo: HTMLElement | null): void {
 /*
  * Proteção contra o toque repetido. Quando um botão some ou a tela muda, o toque
  * seguinte pode ainda ser para o que estava ali. Só há uma proteção por vez.
+ *
+ * Repetido é o toque no mesmo lugar do último antes da mudança, e toda tecla. Cada
+ * um renova o prazo: quem aperta sem parar só volta a agir depois de uma pausa. Um
+ * toque em outro lugar já é outra intenção, e no máximo espera o primeiro prazo.
  */
 
-/** Por quanto tempo vale, em ms, contado até o começo do toque. Cada toque ignorado o renova. */
+/** Por quanto tempo vale, em ms, contado até o começo do toque. */
 const PROTECAO = 400;
-/** Até onde, em pixels CSS, um toque ainda é do botão que acabou de ser acionado. */
+/** Até quando os repetidos renovam o prazo do que é fácil de desfazer: escolher um lugar ou um algarismo. */
+const LIMITE = 1200;
+/** Até onde, em pixels CSS, um toque ainda é no mesmo lugar. */
 const FOLGA = 30;
-/** `area` nula é a tela toda. */
-let protecao: { area: DOMRect | null; folga: number; instante: number } = {
-  area: null, folga: 0, instante: -Infinity,
-};
-/** Quando cada ponteiro encostou, pelo `timeStamp` do evento. */
-const comecos = new Map<number, number>();
+
+interface Protecao {
+  /** A tela toda mudou. Senão, só sumiu um botão, e os outros continuam valendo. */
+  tela: boolean;
+  /** O lugar do toque que ainda pode se repetir. Nulo se não houve toque. */
+  area: DOMRect | null;
+  folga: number;
+  inicio: number;
+  /** O último repetido, ou o início. */
+  renovada: number;
+}
+const proteger = (tela: boolean, area: DOMRect | null, folga: number, inicio = performance.now()): Protecao =>
+  ({ tela, area, folga, inicio, renovada: inicio });
+let protecao = proteger(false, null, 0, -Infinity);
+
+interface Comeco extends Vetor {
+  instante: number;
+}
+/** Quando e onde cada ponteiro encostou, pelo `timeStamp` do evento. */
+const comecos = new Map<number, Comeco>();
+let ultimo: Comeco | null = null;
 window.addEventListener('pointerdown', (e) => {
   if (e.isPrimary) comecos.clear();
-  comecos.set(e.pointerId, e.timeStamp);
+  ultimo = { x: e.clientX, y: e.clientY, instante: e.timeStamp };
+  comecos.set(e.pointerId, ultimo);
 }, { capture: true });
 
-/** A tela mudou: nenhum toque, clique ou Enter vale por um instante. */
+/** A tela mudou: por um instante, só vale o que claramente não é um toque repetido. */
 export function protegerTudo(): void {
-  protecao = { area: null, folga: 0, instante: performance.now() };
+  protecao = proteger(true, ultimo && new DOMRect(ultimo.x, ultimo.y), FOLGA);
 }
 
 /** Chamar antes de esconder um botão que o jogador não acionou, mas pode estar prestes a tocar. */
 export function vaiSumir(botao: HTMLElement): void {
-  protecao = { area: botao.getBoundingClientRect(), folga: 0, instante: performance.now() };
+  protecao = proteger(false, botao.getBoundingClientRect(), 0);
 }
 
 /** Acaba com a proteção. Só para os testes, no lugar de esperar que ela termine. */
 export function desproteger(): void {
-  protecao.instante = -Infinity;
+  protecao = proteger(false, null, 0, -Infinity);
 }
 
 /** Diz se a tela toda está protegida agora. Só consulta. */
 export function protegido(): boolean {
-  return protecao.area === null && performance.now() - protecao.instante < PROTECAO;
+  return protecao.tela && performance.now() - protecao.renovada < PROTECAO;
 }
 
 /**
  * Diz se um toque, clique ou Enter que começou em `comeco` deve ser ignorado.
- * Cada ignorado renova o prazo: quem aperta sem parar só volta a agir depois de
- * uma pausa. Na garagem, `ponto` é o lugar do toque, em pixels CSS.
+ * `ponto` é o lugar do toque, em pixels CSS; sem ele, é uma tecla. `reversivel` é
+ * o que se desfaz sem custo: a garagem, as teclas de número e o botão que liga e desliga.
  */
-export function deveIgnorar(comeco: number, ponto?: Vetor): boolean {
-  const { area, folga, instante } = protecao;
-  if (comeco - instante >= PROTECAO) return false;
-  if (area) {
-    if (!ponto) return false;
-    const dx = Math.max(area.left - ponto.x, ponto.x - area.right, 0);
-    const dy = Math.max(area.top - ponto.y, ponto.y - area.bottom, 0);
-    if (Math.hypot(dx, dy) > folga) return false;
-  }
-  protecao = { area, folga, instante: performance.now() };
+export function deveIgnorar(comeco: number, ponto?: Vetor, reversivel = false): boolean {
+  const { tela, area, folga, inicio, renovada } = protecao;
+  if (!tela && !reversivel) return false;
+  const repetido = !ponto || (area !== null && distancia(area, ponto) <= folga);
+  let fim = reversivel ? -Infinity : inicio + PROTECAO;
+  if (repetido) fim = reversivel ? Math.min(renovada + PROTECAO, inicio + LIMITE) : renovada + PROTECAO;
+  if (comeco >= fim) return false;
+  if (repetido) protecao.renovada = performance.now();
   return true;
 }
 
+const distancia = (area: DOMRect, { x, y }: Vetor): number => Math.hypot(
+  Math.max(area.left - x, x - area.right, 0),
+  Math.max(area.top - y, y - area.bottom, 0),
+);
+
 /**
  * Liga um botão da HUD. O navegador só gera clique para o primeiro dedo; o
- * segundo, usado enquanto o outro segura a garagem, é tratado aqui.
+ * segundo, usado enquanto o outro segura a garagem, é tratado aqui. `liga` é o
+ * botão que fica no lugar e desfaz o que fez: repetido, também é ignorado.
  */
-export function aoAcionar(botao: HTMLElement, acao: () => void): void {
+export function aoAcionar(botao: HTMLElement, acao: () => void, liga = false): void {
   const acionar = (e: MouseEvent): void => {
     // Pelo teclado, `detail` é zero e não há ponteiro nem lugar na tela.
     const comPonteiro = e.type === 'pointerup' || e.detail > 0;
     const comeco = comPonteiro ? comecos.get((e as PointerEvent).pointerId) : undefined;
-    if (deveIgnorar(comeco ?? e.timeStamp)) return;
-    if (comPonteiro) {
-      protecao = { area: new DOMRect(e.clientX, e.clientY), folga: FOLGA, instante: e.timeStamp };
-    }
+    const ponto = comPonteiro ? { x: e.clientX, y: e.clientY } : undefined;
+    if (deveIgnorar(comeco?.instante ?? e.timeStamp, ponto, liga)) return;
+    if (comPonteiro) protecao = proteger(false, new DOMRect(e.clientX, e.clientY), FOLGA, e.timeStamp);
     acao();
   };
   botao.addEventListener('click', acionar);
@@ -111,7 +136,7 @@ export function aoAcionar(botao: HTMLElement, acao: () => void): void {
  */
 export function aoTeclar(tecla: HTMLElement, acao: () => void): void {
   tecla.addEventListener('pointerdown', (e) => {
-    if (e.button === 0 && !deveIgnorar(e.timeStamp)) acao();
+    if (e.button === 0 && !deveIgnorar(e.timeStamp, { x: e.clientX, y: e.clientY }, true)) acao();
   });
   tecla.addEventListener('mousedown', (e) => e.preventDefault());
   tecla.addEventListener('click', (e) => {

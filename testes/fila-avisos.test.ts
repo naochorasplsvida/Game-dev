@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { FilaAvisos, daDivida, type Recado } from '../src/regras/fila-avisos';
 
 const semana = (n: number): Recado => ({ tipo: 'nova-semana', semana: n });
-const AVISO: Recado = { tipo: 'automatico-ligado', semana: 12, centavos: 1000_00 };
+const AVISO: Recado = { tipo: 'automatico-ligado', semana: 12, centavos: 1000_00, falta: 0 };
 const MULTA: Recado = { tipo: 'multa', multa: 50_00, restante: 1050_00, falha: null };
 
 it('mostra um por vez, na ordem, cada um pelo seu tempo', () => {
@@ -46,4 +46,31 @@ it('descarta os da dívida, inclusive o da vez, e mantém os outros', () => {
   fila.esvaziar();
   fila.avancar(0);
   expect(fila.atual).toBeNull();
+});
+
+it('o ponteiro só segura o aviso enquanto nenhum outro espera', () => {
+  const fila = new FilaAvisos();
+  fila.receber({ tipo: 'emprestimo' });
+  fila.avancar(0);
+  fila.avancar(60_000, true);
+  expect(fila.atual).toEqual({ tipo: 'emprestimo' });
+  fila.receber(semana(13));
+  fila.receber(MULTA);
+  fila.avancar(12_000, true);
+  expect(fila.atual).toEqual(semana(13));
+  fila.avancar(2500, true);
+  expect(fila.atual).toEqual(MULTA);
+});
+
+it('a pergunta do vencimento tira qualquer cartão e só espera o aviso da semana', () => {
+  const fila = new FilaAvisos();
+  fila.receber({ tipo: 'emprestimo' });
+  fila.avancar(0);
+  fila.receber(semana(12));
+  fila.receber({ tipo: 'ultima-semana' });
+  expect(fila.tem('ultima-semana')).toBe(true);
+  fila.avancar(0, true);
+  expect(fila.atual).toEqual(semana(12));
+  fila.avancar(2500, true);
+  expect(fila.atual).toEqual({ tipo: 'ultima-semana' });
 });

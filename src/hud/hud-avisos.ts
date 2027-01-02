@@ -1,7 +1,9 @@
 import { SEMANA_FALENCIA, type FalhaDoAutomatico } from '../regras/divida';
 import { FilaAvisos, daDivida, type Recado } from '../regras/fila-avisos';
 import { PRODUTOS } from '../regras/loja';
-import { EMPRESTIMO, formatarDinheiro } from '../regras/partida';
+import { faltaAoAutomatico } from '../regras/modo-divida';
+import { EMPRESTIMO, formatarDinheiro, restante, type Partida } from '../regras/partida';
+import { semanaAtual } from '../regras/relogio';
 import type { Anuncio } from './anuncio';
 import { ALERTA, FECHAR, INFORMACAO, aoAcionar, icone } from './pecas';
 import './hud-avisos.css';
@@ -36,6 +38,12 @@ function textos(recado: Cartao): { titulo?: string; texto: string } {
           + 'Agora você tem 3 meses para pagar essa dívida.',
       };
     case 'automatico-ligado':
+      if (recado.falta > 0) {
+        return {
+          titulo: 'Pagamento automático sem saldo',
+          texto: `Faltam ${formatarDinheiro(recado.falta)} para o jogo quitar a dívida no fim da semana ${recado.semana}.`,
+        };
+      }
       return {
         titulo: 'Pagamento automático ligado',
         texto: `No fim da semana ${recado.semana}, o jogo vai pagar ${formatarDinheiro(recado.centavos)} `
@@ -59,6 +67,8 @@ export class HudAvisos {
   private readonly cartao: HTMLElement;
   private escrito: Recado | null = null;
   private ponteiro: { x: number; y: number } | null = null;
+  /** O que `faltaAoAutomatico` dizia da última vez. */
+  private falta: number | null = null;
 
   constructor(
     raiz: HTMLElement,
@@ -86,6 +96,17 @@ export class HudAvisos {
     this.fila.receber(recado);
   }
 
+  /** O pagamento automático, com o saldo de agora. */
+  receberAutomatico(partida: Partida): void {
+    this.falta = faltaAoAutomatico(partida);
+    this.fila.receber({
+      tipo: 'automatico-ligado',
+      semana: semanaAtual(partida),
+      centavos: restante(partida.divida),
+      falta: this.falta ?? 0,
+    });
+  }
+
   /** O jogador foi ver a dívida, e os avisos dela não têm mais o que dizer. */
   descartarDivida(): void {
     this.fila.descartar(daDivida);
@@ -94,16 +115,30 @@ export class HudAvisos {
 
   esvaziar(): void {
     this.fila.esvaziar();
+    this.falta = null;
     this.mostrar(false);
   }
 
   /** Chamar a cada quadro. Se `livre` for falso, o da vez se esconde e guarda o tempo que resta. */
-  atualizar(ms: number, livre: boolean): void {
-    if (livre) this.fila.avancar(ms, this.segurado());
+  atualizar(partida: Partida, ms: number, livre: boolean): void {
+    if (livre) {
+      this.conferirAutomatico(partida);
+      this.fila.avancar(ms, this.segurado());
+    }
     if (this.fila.atual?.tipo === 'ultima-semana') {
       this.encerrar();
       this.vencer();
     } else this.mostrar(livre);
+  }
+
+  /** O cartão acompanha o saldo, e aparece se uma compra acabou de impedir o pagamento. */
+  private conferirAutomatico(partida: Partida): void {
+    const antes = this.falta;
+    this.falta = faltaAoAutomatico(partida);
+    // A janela do vencimento, se ainda vai abrir, já decide pelo saldo.
+    if (this.falta === null || this.falta === antes || this.fila.tem('ultima-semana')) return;
+    const impediu = antes === 0 && this.falta > 0;
+    if (impediu || this.fila.tem('automatico-ligado')) this.receberAutomatico(partida);
   }
 
   private encerrar(): void {
@@ -129,9 +164,9 @@ export class HudAvisos {
       return;
     }
     const { titulo, texto } = textos(recado);
-    const simbolos = { emprestimo: DINHEIRO, 'automatico-ligado': INFORMACAO, multa: ALERTA };
-    this.achar('.simbolo').innerHTML = simbolos[recado.tipo];
-    this.cartao.classList.toggle('alerta', recado.tipo === 'multa');
+    const alerta = recado.tipo === 'multa' || (recado.tipo === 'automatico-ligado' && recado.falta > 0);
+    this.achar('.simbolo').innerHTML = alerta ? ALERTA : recado.tipo === 'emprestimo' ? DINHEIRO : INFORMACAO;
+    this.cartao.classList.toggle('alerta', alerta);
     this.achar('h2').hidden = !titulo;
     this.achar('h2').textContent = titulo ?? '';
     this.achar('p').textContent = texto;
@@ -139,7 +174,7 @@ export class HudAvisos {
     this.anuncio.dizer(titulo ? `${titulo}. ${texto}` : texto);
   }
 
-  /** Quem está lendo, com o mouse sobre o cartão ou o foco nele, não o perde. */
+  /** Quem está lendo, com o mouse sobre o cartão ou o foco nele, não o perde enquanto não houver outro. */
   private segurado(): boolean {
     if (this.cartao.hidden) return false;
     if (this.cartao.contains(document.activeElement)) return true;

@@ -2,6 +2,7 @@ import '@fontsource/lexend/latin-500.css';
 import '@fontsource/lexend/latin-600.css';
 import Phaser from 'phaser';
 import { Joystick } from './entrada/joystick';
+import { Presenca } from './entrada/presenca';
 import { Teclado } from './entrada/teclado';
 import { CenaGaragem } from './garagem/cena-garagem';
 import { Hud } from './hud/hud';
@@ -17,11 +18,13 @@ const tamanho = (): [number, number] => [
   Math.max(1, Math.round(area.clientHeight * densidade())),
 ];
 
+const presenca = new Presenca(); // antes dos outros: uma janela aberta não deixa a tecla chegar a quem vem depois
 const hud = new Hud(raizHud);
 
 const cena = new CenaGaragem({
   teclado: new Teclado(),
   joystick: new Joystick(raizHud),
+  presenca,
   hud,
   densidade,
 });

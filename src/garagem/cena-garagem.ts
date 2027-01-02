@@ -13,6 +13,7 @@ import sombra from '../assets/sombra.png';
 import topo from '../assets/topo.png';
 import { ControleCamera, type Cenario, type Gestos } from '../entrada/controle-camera';
 import type { Joystick } from '../entrada/joystick';
+import type { Presenca } from '../entrada/presenca';
 import type { Teclado } from '../entrada/teclado';
 import type { Hud } from '../hud/hud';
 import { deveIgnorar, protegerTudo } from '../hud/pecas';
@@ -38,6 +39,7 @@ import { Personagem, QUADRO } from './personagem';
 export interface Dependencias {
   teclado: Teclado;
   joystick: Joystick;
+  presenca: Presenca;
   hud: Hud;
   densidade: () => number;
 }
@@ -183,7 +185,7 @@ export class CenaGaragem extends Phaser.Scene {
     this.camera.gestos = {
       aoTocar: (ponto, toque) => {
         const d = this.deps.densidade();
-        if (!deveIgnorar(toque.comeco, { x: ponto.x / d, y: ponto.y / d })) this.gestos.aoTocar?.(ponto, toque);
+        if (!deveIgnorar(toque.comeco, { x: ponto.x / d, y: ponto.y / d }, true)) this.gestos.aoTocar?.(ponto, toque);
       },
       aoCancelar: () => {
         if (!deveIgnorar(performance.now())) this.gestos.aoCancelar?.();
@@ -200,7 +202,8 @@ export class CenaGaragem extends Phaser.Scene {
   }
 
   override update(_tempo: number, delta: number): void {
-    this.relogio.pausar('segundo-plano', document.hidden);
+    const { ausente } = this.deps.presenca;
+    this.relogio.pausar('segundo-plano', ausente);
     this.relogio.pausar('janela', this.janelas.aberta !== undefined);
     this.relogio.pausar('construcao', this.construcao.modo.ativo);
     this.contar(this.relogio.avancar(delta)); // o tempo real, sem o limite do movimento
@@ -221,7 +224,9 @@ export class CenaGaragem extends Phaser.Scene {
       dt,
       andando: sozinho || comando.x !== 0 || comando.y !== 0,
       livre: this.andar.modo.estado.tipo === 'livre',
+      naJanela: this.janelas.aberta !== undefined,
       pausado: this.relogio.pausado,
+      ausente,
     });
   }
 

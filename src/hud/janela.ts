@@ -89,6 +89,15 @@ export class Janela {
   }
 }
 
+/**
+ * Escreve uma linha que descreve um botão, ou a esconde. Escondida, também fica
+ * vazia: por `aria-describedby`, o leitor de tela lê até o que não aparece.
+ */
+export function escreverLinha(linha: HTMLElement, html: string | null): void {
+  linha.hidden = html === null;
+  linha.innerHTML = html ?? '';
+}
+
 /** Acende de novo o destaque de uma linha que o jogador precisa ler. */
 export function destacar(linha: HTMLElement): void {
   linha.classList.remove('recusado');

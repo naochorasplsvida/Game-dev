@@ -26,7 +26,10 @@ export type Acontecimento =
 /** `recusou` é ter como quitar e escolher encerrar a partida. */
 export type CausaFalencia = 'prazo' | 'automatico-sem-saldo' | 'recusou';
 
-/** `janela` é qualquer janela grande, como a loja. `segundo-plano` é outra aba ou aplicativo à frente. */
+/**
+ * `janela` é qualquer janela grande, como a loja. `segundo-plano` é o jogador fora do
+ * jogo, em outra aba, aplicativo ou janela, até voltar a usar este (ver `Presenca`).
+ */
 export type MotivoPausa = 'janela' | 'construcao' | 'segundo-plano';
 
 /** Relógio do jogo. Só anda quando não há nenhum motivo de pausa. */

@@ -1,8 +1,8 @@
 import type { ControleCamera } from '../entrada/controle-camera';
 import { emCampoDeTexto } from '../entrada/teclado';
 import type { Margens } from '../regras/camera';
-import { formatarDinheiro, restante, type Partida } from '../regras/partida';
-import { semanaAtual, type Acontecimento } from '../regras/relogio';
+import { formatarDinheiro, type Partida } from '../regras/partida';
+import type { Acontecimento } from '../regras/relogio';
 import { Anuncio } from './anuncio';
 import { Aviso } from './aviso';
 import { BotoesMoveis } from './botoes-moveis';
@@ -90,7 +90,11 @@ const CAMERA_E_DICAS = `
     <span class="so-teclado">Clique no chão ou use WASD para andar</span>
     <span class="so-toque">Toque no chão para andar</span>
   </p>
-  <p class="painel recado dica-loja" hidden>Abra o menu e compre um computador na loja</p>`;
+  <p class="painel recado dica-loja" hidden>Abra o menu e compre um computador na loja</p>
+  <p class="painel recado volta" hidden>
+    <span class="so-teclado">Clique no jogo para continuar</span>
+    <span class="so-toque">Toque no jogo para continuar</span>
+  </p>`;
 
 const DURACAO_DESTAQUE = 1000;
 
@@ -109,7 +113,11 @@ export interface Quadro {
   andando: boolean;
   /** Não há destino escolhido, nem o personagem está indo até um. */
   livre: boolean;
+  /** Uma janela grande cobre a garagem. */
+  naJanela: boolean;
   pausado: boolean;
+  /** O jogador saiu do jogo e ainda não voltou a usá-lo. */
+  ausente: boolean;
 }
 
 /** Interface em HTML sobre o canvas. Só mostra o estado e repassa ações. */
@@ -212,9 +220,7 @@ export class Hud {
 
   /** Última semana, com o pagamento automático ligado e saldo para ele. */
   avisarAutomatico(partida: Partida): void {
-    this.avisos.receber({
-      tipo: 'automatico-ligado', semana: semanaAtual(partida), centavos: restante(partida.divida),
-    });
+    this.avisos.receberAutomatico(partida);
   }
 
   /** O jogador viu a situação da dívida, e os avisos sobre ela já cumpriram o papel. */
@@ -256,21 +262,27 @@ export class Hud {
   }
 
   /** Chamar a cada quadro. */
-  atualizar(partida: Partida, { dt, andando, livre, pausado }: Quadro): void {
+  atualizar(partida: Partida, { dt, andando, livre, naJanela, pausado, ausente }: Quadro): void {
     if (partida.dinheiro !== this.dinheiro) this.destacarDinheiro(partida.dinheiro);
     const vazia = partida.objetos.length === 0;
     this.raiz.classList.toggle('garagem-vazia', vazia);
     const dica = this.achar('.dica').classList;
     if (andando) dica.add('sumir');
     const construindo = this.raiz.classList.contains('construindo');
-    const naJanela = [this.loja, this.divida, this.falencia].some(({ janela }) => janela.aberta);
     const ocupado = !livre || this.contextual.aberta || construindo || naJanela;
     if (andando || ocupado) this.aviso.esconder();
-    this.achar('.dica-loja').hidden = !vazia || ocupado || !dica.contains('sumir') || this.aviso.visivel;
+    // Nas janelas e na construção o tempo para de qualquer jeito, e voltar não o soltaria.
+    const pedirVolta = ausente && !andando && !construindo && !naJanela && !this.aviso.visivel;
+    this.achar('.volta').hidden = !pedirVolta;
+    this.raiz.classList.toggle('com-volta', pedirVolta);
+    this.achar('.dica-loja').hidden =
+      !vazia || ocupado || !dica.contains('sumir') || this.aviso.visivel || pedirVolta;
     this.semana.atualizar(partida, pausado);
     this.menu.atualizar(partida);
     const controles = !this.achar('#controles').hidden;
-    this.avisos.atualizar(dt * 1000, !construindo && !naJanela && !controles && !this.menu.aberto);
+    // Ninguém está lendo enquanto o jogador está fora.
+    const ms = ausente ? 0 : dt * 1000;
+    this.avisos.atualizar(partida, ms, !construindo && !naJanela && !controles && !this.menu.aberto);
     if (!this.camera) return;
     // `aria-disabled` em vez de `disabled`, que tiraria o foco de quem usa o teclado.
     this.aproximar.setAttribute('aria-disabled', String(!this.camera.podeAproximar));

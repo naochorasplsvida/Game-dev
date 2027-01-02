@@ -45,6 +45,10 @@
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 700px) {
   body.toque .cartao { left: 158px; width: calc(100vw - 158px - 66px); translate: none; }
 }
+/* Com a página muito ampliada, o cartão chega ao lugar da dica. */
+@media (max-height: 290px) {
+  .cartao:not([hidden]) ~ .dica, .com-volta .cartao { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .central, .cartao { animation: none; }
 }

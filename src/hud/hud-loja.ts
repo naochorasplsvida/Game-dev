@@ -1,11 +1,11 @@
 import kitBasico from '../assets/kit-basico.png';
 import { CATALOGO, type TipoObjeto } from '../regras/construcao';
-import { ESTOQUE_MAXIMO, PRODUTOS, recusaDe, type Produto } from '../regras/loja';
+import { ESTOQUE_MAXIMO, PRODUTOS, recusaDe, type Produto, type Recusa } from '../regras/loja';
 import { LISTA, type EstadoLoja } from '../regras/modo-loja';
 import { formatarDinheiro, type Partida } from '../regras/partida';
 import { semanaDaReposicao } from '../regras/relogio';
 import type { Anuncio } from './anuncio';
-import { Janela, destacar } from './janela';
+import { Janela, destacar, escreverLinha } from './janela';
 import { ALERTA, CERTO, FECHAR, aoAcionar, focar } from './pecas';
 import './hud-loja.css';
 
@@ -48,8 +48,8 @@ const MODELO = `
       <div class="lista rola">${lista()}</div>
     </div>
     <footer>
-      <p class="motivo" id="motivo-loja">${ALERTA}<span></span></p>
-      <p class="depois" id="depois-loja">Saldo depois da compra: <strong></strong></p>
+      <p class="motivo" id="motivo-loja"></p>
+      <p class="depois" id="depois-loja"></p>
       <button class="botao primario" type="button" data-acao="comprar" aria-describedby="motivo-loja"></button>
       <button class="botao" type="button" data-acao="cancelar">Cancelar</button>
       <button class="botao primario" type="button" data-acao="confirmar" aria-describedby="depois-loja">Confirmar compra</button>
@@ -60,6 +60,10 @@ const MODELO = `
 function enumerar([primeiro, ...outros]: readonly string[]): string {
   return new Intl.ListFormat('pt-BR').format([primeiro!, ...outros.map((c) => c.toLowerCase())]);
 }
+
+const textoDaRecusa = (recusa: Recusa, tipo: TipoObjeto, partida: Partida): string => (recusa === 'sem-estoque'
+  ? `Esgotado. Mais unidades na semana ${semanaDaReposicao(partida)}`
+  : `Faltam ${formatarDinheiro(PRODUTOS[tipo].preco - partida.dinheiro)}`);
 
 export interface AcoesLoja {
   fechar(): void;
@@ -93,8 +97,11 @@ export class HudLoja {
     this.preencher(estado.produto, partida);
     const confirmando = estado.tipo === 'confirmando';
     const recusa = recusaDe(partida, estado.produto);
-    this.achar('.motivo').hidden = confirmando || !recusa;
-    this.achar('.depois').hidden = !confirmando;
+    escreverLinha(this.achar('.motivo'), !confirmando && recusa
+      ? `${ALERTA}<span>${textoDaRecusa(recusa, estado.produto, partida)}</span>` : null);
+    escreverLinha(this.achar('.depois'), confirmando
+      ? `Saldo depois da compra: <strong>${formatarDinheiro(partida.dinheiro - PRODUTOS[estado.produto].preco)}</strong>`
+      : null);
     this.achar('[data-acao=comprar]').hidden = confirmando;
     this.achar('[data-acao=comprar]').setAttribute('aria-disabled', String(recusa !== null));
     this.achar('[data-acao=cancelar]').hidden = !confirmando;
@@ -128,11 +135,6 @@ export class HudLoja {
     escrever('.tamanho', `${colunas} × ${linhas} quadrados do piso`);
     this.achar('.previa i').style.backgroundImage = `url(${ARTE[tipo]})`;
 
-    const recusa = recusaDe(partida, tipo);
-    escrever('.motivo span', recusa === 'sem-estoque'
-      ? `Esgotado. Mais unidades na semana ${semanaDaReposicao(partida)}`
-      : `Faltam ${formatarDinheiro(preco - partida.dinheiro)}`);
-    escrever('.depois strong', formatarDinheiro(partida.dinheiro - preco));
     const comprar = this.achar('[data-acao=comprar]');
     comprar.textContent = `Comprar por ${formatarDinheiro(preco)}`;
     comprar.setAttribute('aria-label', `Comprar ${nome} por ${formatarDinheiro(preco)}`);

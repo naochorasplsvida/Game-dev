@@ -15,7 +15,7 @@
 | 1. Protótipo jogável | Garagem, personagem, oito direções, colisão com paredes, câmera, HUD básica | Concluída |
 | 2. Interação e construção | Modo de construção, seleção, HUD contextual, grade, posicionamento, validade, rotação, reposicionamento, colisão com objetos; "Andar até" | Concluída |
 | 3. Economia e loja | R$ 1.000 do empréstimo, loja, kit básico, confirmação, saldo, estoque e reposição | Concluída |
-| 4. Calendário, finanças e renda | Semanas de 5 minutos, notificações, pausa, pagamentos, multa, prazo extra, falência; trabalhos rápidos; criar jogo | A fazer |
+| 4. Calendário, finanças e renda | Semanas de 5 minutos, notificações, pausa, pagamentos, multa, prazo extra, falência; trabalhos rápidos; criar jogo | 4A concluída; 4B e 4C a fazer |
 | 5. Salvamento | Automático, manual, três espaços, criar, carregar, excluir, renomear | A fazer |
 | 6. Integração e otimização | Verificação geral em computador e celular, correções | A fazer |
 
@@ -84,6 +84,8 @@ Pronto quando: a partida começa sem kit, com R$ 1.000 e dívida de R$ 1.000; s�
 2. Calendário, pagamentos, multa, prazo extra, falência e nova partida (`programador`)
 
 Pronto quando: o menu geral abre a loja e a dívida, e só mostra seções que funcionam; a semana muda a cada 5 minutos sem travar os controles; pagamentos atualizam os valores e recusam excesso; a multa de 5% entra uma só vez; a falência nunca ocorre com a dívida quitada; "Nova partida" recomeça sem recarregar.
+
+Concluída. Falta testar em aparelho real, Safari, Firefox e leitor de tela real. Sem renda até a 4B, a partida normal não pode ser quitada depois de comprar o computador. Com a página ampliada a 300%, o cartão da multa ainda cobre a câmera.
 
 **Etapa 4B. Trabalhos rápidos e habilidades**
 1. Regras da reputação (`game-designer`), valores simulados (`balanceamento`), telas (`ui-ux`), animações do personagem (sentar, digitar, mouse, coçar a cabeça, pensar, levantar) e do monitor, nas quatro rotações (`designer-2d`) e código (`programador`)

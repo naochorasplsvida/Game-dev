@@ -4,7 +4,7 @@ import type { Retangulo, Vetor } from '../regras/geometria';
 import { ALERTA, aoAcionar, focar } from './pecas';
 import './hud-contextual.css';
 
-const FIXOS = '.dinheiro, .semana, .abrir-menu, .construir, .camera, .canto, .joystick';
+const FIXOS = '.dinheiro, .semana, .abrir-menu, .construir, .camera, .canto, .joystick, .volta';
 const TELA_BAIXA = '(orientation: landscape) and (max-height: 500px)';
 
 /** Área livre usada quando a HUD não cabe em nenhum lado do alvo. Em tela baixa, quem abre informa. */

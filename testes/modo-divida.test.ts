@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ModoDivida, avisoDoVencimento, digitar, impedimento, motivoDoValor, paraCampo, somar, type Tecla,
+  ModoDivida, avisoDoVencimento, digitar, faltaAoAutomatico, impedimento, motivoDoValor, paraCampo, somar, type Tecla,
 } from '../src/regras/modo-divida';
 import { criarPartida, type Partida } from '../src/regras/partida';
 import { SEMANA, passarTempo, prazoDaDivida } from '../src/regras/relogio';
@@ -256,4 +256,17 @@ it('o prazo conta a semana em curso e muda depois da multa', () => {
   expect(em(13)).toEqual({ semana: 15, faltam: 3 });
   expect(em(15)).toEqual({ semana: 15, faltam: 1 });
   expect(em(12, { divida: { total: 1000_00, multa: 0, pago: 1000_00, automatico: false } })).toBeNull();
+});
+
+it('o que falta ao automático acompanha o saldo, só na última semana e com ele ligado', () => {
+  const divida = { total: 1000_00, multa: 0, pago: 50_00, automatico: true };
+  const partida = iniciar({ tempo: 11 * SEMANA, dinheiro: 1200_00, divida });
+  expect(faltaAoAutomatico(partida)).toBe(0);
+  partida.dinheiro = 900_00;
+  expect(faltaAoAutomatico(partida)).toBe(50_00);
+  expect(faltaAoAutomatico({ ...partida, tempo: 11 * SEMANA - 1 })).toBeNull();
+  expect(faltaAoAutomatico({ ...partida, divida: { ...divida, automatico: false } })).toBeNull();
+  expect(faltaAoAutomatico({ ...partida, divida: { ...divida, pago: 1000_00 } })).toBeNull();
+  // Sem computador, a reserva dele não conta como saldo.
+  expect(faltaAoAutomatico({ ...partida, dinheiro: 1200_00, objetos: [] })).toBe(50_00);
 });

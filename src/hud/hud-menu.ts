@@ -47,7 +47,7 @@ export class HudMenu {
     this.prazo = this.lista.querySelector('[data-secao=divida] small')!;
     this.fechar();
     this.avisar(false);
-    aoAcionar(this.botao, () => this.alternar());
+    aoAcionar(this.botao, () => this.alternar(), true); // o segundo toque desfaria o primeiro
     for (const botao of this.lista.querySelectorAll<HTMLElement>('.secao')) {
       aoAcionar(botao, () => {
         this.fechar();

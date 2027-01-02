@@ -314,6 +314,32 @@ test('tocar ou apertar Enter sem parar avança um passo só, até o jogador faze
   expect(await situacao(jogo)).toMatchObject({ modo: 'movendo', dinheiro: 700_00 });
 });
 
+test('depois de fechar a loja, tocar no chão vale na hora, e no mesmo lugar logo volta a valer', async ({ jogo, hasTouch }) => {
+  const modo = () => jogo.evaluate(() => window.__jogo.cena.andar.modo.estado.tipo);
+  const chao = await jogo.evaluate(() => {
+    const r = window.__jogo.cena.camera.paraTela({ x: 400, y: 250, largura: 0, altura: 0 });
+    const d = Math.min(devicePixelRatio, 3);
+    return { x: r.x / d, y: r.y / d };
+  });
+  const toque = await toqueRapido(jogo, hasTouch);
+  await abrirLoja(jogo);
+  await acionar(jogo, 'Fechar a loja');
+  await toque(chao);
+  expect(await modo()).toBe('destino');
+  await teclar(jogo, 'Escape');
+
+  // O último toque foi ali, e a loja abre e fecha pelo teclado.
+  await teclar(jogo, 'l');
+  await teclar(jogo, 'l');
+  await toque(chao);
+  expect(await modo()).toBe('livre');
+  for (let i = 0; i < 6; i++) {
+    await jogo.waitForTimeout(250);
+    await toque(chao);
+  }
+  expect(await modo()).not.toBe('livre');
+});
+
 test('abrir a loja solta a câmera e o direcional que estavam na mão', async ({ jogo, hasTouch }) => {
   const parado = async (mover: () => Promise<unknown>) => {
     const antes = await estado(jogo);

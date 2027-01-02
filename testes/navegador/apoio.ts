@@ -41,14 +41,8 @@ export const test = base.extend<{ jogo: Page; comKit: boolean }>({
     await page.goto('/');
     await page.waitForFunction(() => window.__jogo?.cena?.camera !== undefined);
     await page.evaluate(desenharMenos);
-    if (comKit) await page.evaluate(async () => {
-      const { cena } = window.__jogo;
-      const { camera, partida } = cena;
-      const objetos = [{ id: 1, tipo: 'kit-basico', coluna: 1, linha: 0, rotacao: 'sul' } as const];
-      // Com algum tempo passado, para não ser o começo de uma partida, com os seus avisos.
-      cena.scene.restart({ partida: { ...partida, objetos, tempo: 1 } });
-      while (cena.camera === camera) await new Promise(requestAnimationFrame);
-    });
+    // Com algum tempo passado, para não ser o começo de uma partida, com os seus avisos.
+    if (comKit) await preparar(page, [[1, 0, 'sul']], { tempo: 1 });
     await use(page);
     expect(erros).toEqual([]);
   },
@@ -145,14 +139,17 @@ export async function garagemInteiraVisivel(page: Page): Promise<boolean> {
 
 export type Kit = [coluna: number, linha: number, rotacao: Rotacao];
 
-/** Recomeça com a partida já no ponto que interessa ao teste. */
+/**
+ * Recomeça com a partida já no ponto que interessa ao teste, e espera a cena nova
+ * ser desenhada: antes disso, a câmera do Phaser não converte pontos da tela.
+ */
 export const preparar = (page: Page, kits: Kit[] = [], mudancas: Partial<Partida> = {}) =>
   page.evaluate(async ({ kits, mudancas }) => {
     const { cena } = window.__jogo;
     const antiga = cena.loja;
     const objetos = kits.map(([coluna, linha, rotacao], i) => ({ id: i + 1, tipo: 'kit-basico' as const, coluna, linha, rotacao }));
     cena.scene.restart({ partida: { ...cena.partida, ...mudancas, objetos } });
-    while (cena.loja === antiga) await new Promise(requestAnimationFrame);
+    while (cena.loja === antiga || cena.cameras.main.worldView.width === 0) await new Promise(requestAnimationFrame);
   }, { kits, mudancas });
 
 /** Faz passar `ms` de jogo na hora, pelo mesmo `update` de cada quadro, para não esperar um aviso sumir. */

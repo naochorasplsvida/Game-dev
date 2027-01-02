@@ -99,7 +99,7 @@ export class HudConstrucao {
     this.botao = this.achar('.construir');
     this.canto = this.achar('.canto');
 
-    aoAcionar(this.botao, () => this.acoes?.alternar());
+    aoAcionar(this.botao, () => this.acoes?.alternar(), true); // o segundo toque desfaria o primeiro
     aoAcionar(this.achar('[data-acao=girar]'), () => this.acoes?.girar());
     aoAcionar(this.achar('[data-acao=cancelar]'), () => this.acoes?.voltar());
     aoAcionar(this.achar('[data-acao=confirmar]'), () => this.acoes?.confirmar());

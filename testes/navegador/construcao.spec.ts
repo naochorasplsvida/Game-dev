@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { dedos, estado, expect, garagemInteiraVisivel, semQuadros, tempoDeJogo, test } from './apoio';
+import { dedos, estado, expect, garagemInteiraVisivel, seguidos, semProtecao, semQuadros, tempoDeJogo, test } from './apoio';
 
 type Ponto = { x: number; y: number };
 
@@ -77,6 +77,16 @@ async function arrastar(page: Page, colunas: number, linhas: number, comDedo: bo
 }
 
 const INICIO = [1, 0, 'sul'];
+
+test('toque duplo em Construir entra ou sai uma vez só', async ({ jogo, hasTouch }) => {
+  const b = (await botao(jogo, 'Construir').boundingBox())!;
+  const p = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  for (const depois of ['construcao', 'normal']) {
+    await semProtecao(jogo);
+    await seguidos(jogo, hasTouch, p, p);
+    expect(await modo(jogo)).toBe(depois);
+  }
+});
 
 test('seleciona, arrasta, gira e confirma, sem mexer na câmera', async ({ jogo, hasTouch }) => {
   const antes = await estado(jogo);

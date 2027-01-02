@@ -2,7 +2,9 @@ import {
   ligarAutomatico, maximoParaPagar, pagar, recusaDeQuitar, recusaDoPagamento, type RecusaPagamento,
 } from './divida';
 import { lerDinheiro, restante, type Partida } from './partida';
-import { encerrarPartida, pagarNaUltimaChance, semanaAtual, type Acontecimento } from './relogio';
+import {
+  encerrarPartida, pagarNaUltimaChance, prazoDaDivida, semanaAtual, type Acontecimento,
+} from './relogio';
 
 export type EstadoDivida =
   | { tipo: 'fechada' }
@@ -48,6 +50,12 @@ export function avisoDoVencimento(partida: Partida): 'pergunta' | 'consequencia'
   if (restante(partida.divida) === 0) return null;
   if (recusaDeQuitar(partida) !== null) return 'consequencia';
   return partida.divida.automatico ? 'automatico' : 'pergunta';
+}
+
+/** Na última semana, quanto falta para o automático quitar com o saldo de agora. Nulo fora dela ou desligado. */
+export function faltaAoAutomatico(partida: Partida): number | null {
+  if (!partida.divida.automatico || prazoDaDivida(partida)?.faltam !== 1) return null;
+  return restante(partida.divida) - maximoParaPagar(partida);
 }
 
 /** As quatro telas que o jogo abre sem o jogador pedir. */

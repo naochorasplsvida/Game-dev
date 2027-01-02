@@ -123,6 +123,7 @@
   /* Não pagar e Voltar no mesmo lugar, longe de Encerrar partida. */
   .debito footer .botao:is([data-tela~='ultima-chance'], [data-tela='encerrando']) { flex-basis: 150px; padding: 0 8px; }
   #hud .com-teclas { grid-template: 'topo topo' auto 'meio teclas' minmax(0, 1fr) 'pe teclas' auto / minmax(0, 1fr) 236px; }
+  #linha-valor { margin: 4px 0; }
   .com-teclas label { display: none; }
   .com-teclas .campo { height: 46px; }
   .com-teclas .teclas { align-content: center; padding: 8px var(--lado) 8px 0; }
