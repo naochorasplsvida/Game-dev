@@ -7,11 +7,10 @@ import { formatarDinheiro, restante, type Partida } from '../regras/partida';
 import { prazoDaDivida } from '../regras/relogio';
 import type { Anuncio } from './anuncio';
 import { Janela, destacar, escreverLinha } from './janela';
-import { ALERTA, CERTO, FECHAR, INFORMACAO, aoAcionar, aoTeclar, focar, icone } from './pecas';
+import { ALERTA, CERTO, FECHAR, INFORMACAO, aoAcionar, aoTeclar, deParaHtml, focar, icone } from './pecas';
 import './hud-divida.css';
 
 const TROFEU = icone('<path d="M7.5 4h9v6a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 5.5H4.2c0 3 1 4.8 3.7 5M16.5 5.5h3.3c0 3-1 4.8-3.7 5M12 14.5V18M8.5 20.5c0-1.7 1.2-2.5 3.5-2.5s3.5.8 3.5 2.5z"/>');
-const SETA = icone('<path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5"/>');
 const APAGAR = icone('<path d="M9 5.5h11a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9L3 12z"/><path d="m11.5 9.5 5 5M16.5 9.5l-5 5"/>');
 const TITULO = 'Empréstimos e dívidas';
 
@@ -94,8 +93,6 @@ const MODELO = `
   </section>`;
 
 const PRECO = formatarDinheiro(PRODUTOS['kit-basico'].preco);
-const deParaHtml = (antes: number, depois: number): string =>
-  `${formatarDinheiro(antes)} <span class="oculto">passa a</span>${SETA} ${formatarDinheiro(depois)}`;
 
 /** Uma linha de informação, de alerta ou de certo, conforme o ícone. */
 type Tom = 'informacao' | 'alerta' | 'certo';

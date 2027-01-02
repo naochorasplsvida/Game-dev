@@ -1,5 +1,6 @@
 import { CATALOGO, type Objeto } from '../regras/construcao';
 import type { Vetor } from '../regras/geometria';
+import { formatarDinheiro } from '../regras/partida';
 
 /** Peças usadas por mais de uma parte da HUD. */
 
@@ -10,6 +11,16 @@ export const FECHAR = icone('<path d="M6 6l12 12M18 6 6 18"/>');
 export const ALERTA = icone('<path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/>');
 export const CERTO = icone('<path d="m5 12.5 4.5 4.5L19 7.5"/>');
 export const INFORMACAO = icone('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.1"/>');
+
+const SETA = icone('<path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5"/>');
+export const CARRO = icone('<path d="M4 16.5V12l2-5.5h12l2 5.5v4.5zM4 12h16"/><path d="M6.5 16.5V19M17.5 16.5V19M7.5 14.3v.1M16.5 14.3v.1"/>');
+
+/** O texto do botão que só fecha a HUD ao lado do chão, do computador ou do carro. */
+export const SAIR = 'Sair';
+
+/** De um saldo para outro. */
+export const deParaHtml = (antes: number, depois: number): string =>
+  `${formatarDinheiro(antes)} <span class="oculto">passa a</span>${SETA} ${formatarDinheiro(depois)}`;
 
 export const nomeDe = (o: Objeto): string => CATALOGO[o.tipo].nome;
 

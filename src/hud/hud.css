@@ -169,7 +169,7 @@ body.com-ponteiro #hud :focus-visible { outline: none; }
 .dica.sumir { opacity: 0; visibility: hidden; }
 .dica.na-hora { transition: none; }
 :is(.com-aviso, .com-volta) .dica { display: none; }
-.dica-loja { white-space: normal; text-align: center; text-wrap: balance; animation: surgir 0.3s 0.4s backwards; } /* depois de a primeira dica esmaecer */
+:is(.dica-loja, .dica-computador) { white-space: normal; text-align: center; text-wrap: balance; animation: surgir 0.3s 0.4s backwards; } /* depois de a primeira dica esmaecer */
 .aviso { max-width: min(420px, 100vw - 24px); text-align: center; text-wrap: balance; white-space: normal; animation: surgir 0.12s; }
 
 body.toque .so-teclado, body:not(.toque) .so-toque { display: none !important; }
@@ -199,11 +199,11 @@ body.toque .joystick { display: grid; }
 /* Na vertical a dica fica acima do direcional, ao lado do botão Construir; na horizontal cabe no meio. */
 @media (orientation: portrait) {
   body.toque .recado { bottom: 164px; left: var(--margem); padding: 11px 14px; translate: none; }
-  body.toque :is(.aviso, .dica-loja) { max-width: 242px; text-align: left; }
+  body.toque :is(.aviso, .dica-loja, .dica-computador) { max-width: 242px; text-align: left; }
 }
 
 @media (orientation: landscape) {
-  body.toque :is(.aviso, .dica-loja) { max-width: min(420px, 100vw - 320px); } /* ao lado do direcional */
+  body.toque :is(.aviso, .dica-loja, .dica-computador) { max-width: min(420px, 100vw - 320px); } /* ao lado do direcional */
 }
 @media (prefers-reduced-motion: reduce) {
   .recado { animation: none; }

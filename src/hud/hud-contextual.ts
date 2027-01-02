@@ -4,7 +4,7 @@ import type { Retangulo, Vetor } from '../regras/geometria';
 import { ALERTA, aoAcionar, focar } from './pecas';
 import './hud-contextual.css';
 
-const FIXOS = '.dinheiro, .semana, .abrir-menu, .construir, .camera, .canto, .joystick, .volta';
+const FIXOS = '.dinheiro, .semana, .abrir-menu, .construir, .camera, .canto, .expediente, .joystick, .volta';
 const TELA_BAIXA = '(orientation: landscape) and (max-height: 500px)';
 
 /** Área livre usada quando a HUD não cabe em nenhum lado do alvo. Em tela baixa, quem abre informa. */
@@ -15,7 +15,9 @@ export interface BotaoContextual {
   icone: string;
   titulo?: string;
   primario?: boolean;
-  acao: () => void;
+  /** Ainda não funciona: aparece apagado, com este motivo embaixo, e acionar não faz nada. */
+  bloqueio?: string;
+  acao?: () => void;
 }
 
 export interface ConteudoContextual {
@@ -23,6 +25,8 @@ export interface ConteudoContextual {
   nome: string;
   aviso?: string;
   botoes: readonly BotaoContextual[];
+  /** Um embaixo do outro, para três ou mais caberem em telas estreitas. */
+  emColuna?: boolean;
   /** Botão direito sobre a HUD, que vale o mesmo que sobre a garagem. */
   aoCancelar: () => void;
   /**
@@ -56,17 +60,23 @@ export class HudContextual {
     }, { capture: true });
   }
 
-  abrir({ nome, aviso, botoes, aoCancelar, desviar }: ConteudoContextual): void {
+  abrir({ nome, aviso, botoes, emColuna = false, aoCancelar, desviar }: ConteudoContextual): void {
     this.aoCancelar = aoCancelar;
     this.desviar = desviar;
     this.elemento.setAttribute('aria-label', nome);
+    this.elemento.classList.toggle('coluna', emColuna);
     this.elemento.replaceChildren(...botoes.map((b) => {
       const botao = document.createElement('button');
       botao.type = 'button';
       botao.className = b.primario ? 'botao primario' : 'botao';
       botao.innerHTML = b.icone + b.texto;
       if (b.titulo) botao.title = b.titulo;
-      aoAcionar(botao, b.acao);
+      if (b.bloqueio) {
+        // Continua no Tab, para quem usa o teclado também saber que existe.
+        botao.setAttribute('aria-disabled', 'true');
+        botao.innerHTML = `${b.icone}<span>${b.texto}<span class="oculto">.</span><small>${b.bloqueio}</small></span>`;
+      }
+      aoAcionar(botao, () => b.acao?.());
       return botao;
     }));
     if (aviso) {

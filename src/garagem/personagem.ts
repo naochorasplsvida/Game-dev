@@ -62,6 +62,12 @@ export class Personagem {
     this.mostrar(andou, Math.hypot(v.x, v.y));
   }
 
+  /** Enquanto ele está sentado, quem o desenha é o computador. */
+  esconder(sim: boolean): void {
+    this.sprite.setVisible(!sim);
+    this.sombra.setVisible(!sim);
+  }
+
   private mostrar(andando: boolean, intensidade: number): void {
     const { linha, espelhar } = LINHAS[this.orientacao.atual];
     this.sprite.setFlipX(espelhar);

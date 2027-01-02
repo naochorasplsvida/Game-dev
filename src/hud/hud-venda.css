@@ -1,0 +1,5 @@
+.venda .meio { padding: 12px var(--lado) 14px; }
+.venda .meio p { margin-bottom: 12px; font-size: 15px; line-height: 21px; }
+.venda dl { font-size: 15px; line-height: 24px; }
+.venda dd { text-align: right; font-variant-numeric: tabular-nums; }
+.venda dd svg { width: 16px; height: 16px; margin: 0 2px; color: var(--apoio); vertical-align: -3px; }

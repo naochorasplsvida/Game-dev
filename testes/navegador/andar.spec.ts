@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { Rotacao } from '../../src/regras/construcao';
 import type { Andar } from '../../src/garagem/andar';
-import { dedos, estado, expect, seguidos, semQuadros, tempoDeJogo, test, toqueRapido } from './apoio';
+import { aceito, dedos, estado, expect, preparar, seguidos, semProtecao, semQuadros, tempoDeJogo, test, toqueRapido } from './apoio';
 
 declare global {
   interface Window {
@@ -82,6 +82,9 @@ async function andarAte(page: Page, mundo: Ponto, comDedo: boolean) {
   await expect(botao(page, 'Parar')).toBeVisible();
 }
 
+/** Vai ao computador, como quem aceitou ou continua um trabalho. */
+const irAoComputador = (page: Page) => page.evaluate(() => window.__jogo.cena.andar.irAoComputador(1));
+
 /** Nada de "Andar até" na tela nem no piso. */
 async function semRastro(page: Page) {
   expect(await modo(page)).toBe('livre');
@@ -137,19 +140,20 @@ test('no piso, contorna o kit e para exatamente na marca', async ({ jogo, hasTou
   expect((await estado(jogo)).vista).toEqual(vista);
 });
 
-test('no kit, para na frente e virado para ele, nas quatro rotações', async ({ jogo, hasTouch }) => {
+test('no computador, para ao lado da cadeira, nas quatro rotações', async ({ jogo, hasTouch }) => {
   const casos: [Rotacao, Ponto, Ponto, string][] = [
-    ['sul', { x: 272, y: 208 }, { x: 350, y: 120 }, 'norte'],
-    ['oeste', { x: 208, y: 176 }, { x: 272, y: 240 }, 'leste'],
-    ['norte', { x: 272, y: 112 }, { x: 350, y: 180 }, 'sul'],
-    ['leste', { x: 304, y: 176 }, { x: 240, y: 240 }, 'oeste'],
+    ['sul', { x: 250, y: 176 }, { x: 350, y: 120 }, 'leste'],
+    ['oeste', { x: 239, y: 194 }, { x: 272, y: 240 }, 'norte'],
+    ['norte', { x: 250, y: 144 }, { x: 350, y: 180 }, 'leste'],
+    ['leste', { x: 273, y: 194 }, { x: 240, y: 240 }, 'norte'],
   ];
-  for (const [rotacao, frente, inicio, direcao] of casos) {
+  for (const [rotacao, lugar, inicio, direcao] of casos) {
     await recomecar(jogo, [[7, 4, rotacao]], inicio);
-    // Toca atrás ou ao lado, na mesa: o destino é sempre a frente.
-    await andarAte(jogo, { x: rotacao === 'oeste' ? 280 : 236, y: 172 }, hasTouch);
+    await tocar(jogo, { x: rotacao === 'oeste' ? 280 : 236, y: 172 }, hasTouch); // as opções abrem ao tocar em qualquer parte
+    await expect(botao(jogo, 'Trabalhos rápidos')).toBeVisible();
+    await irAoComputador(jogo);
     await ateChegar(jogo);
-    expect(await pes(jogo), rotacao).toEqual(frente);
+    expect(await pes(jogo), rotacao).toEqual(lugar);
     await expect.poll(async () => (await estado(jogo)).direcao).toBe(direcao);
     await semRastro(jogo);
   }
@@ -158,7 +162,7 @@ test('no kit, para na frente e virado para ele, nas quatro rotações', async ({
   await expect(kit).toBeFocused();
   await expect(kit).toHaveCSS('outline-style', 'none');
   await jogo.keyboard.press('Enter');
-  await expect(botao(jogo, 'Andar até')).toHaveCSS('outline-style', 'solid');
+  await expect(botao(jogo, 'Trabalhos rápidos')).toHaveCSS('outline-style', 'solid');
 });
 
 test('arrastar e dar zoom não abrem a HUD nem param a caminhada', async ({ jogo, hasTouch }) => {
@@ -205,7 +209,7 @@ test('cada forma de cancelar e de parar', async ({ jogo, hasTouch }) => {
   const clicar = (nome: string) => () => botao(jogo, nome).click();
   const fora = () => tocar(jogo, foraDaGaragem(jogo), hasTouch);
 
-  for (const cancelar of hasTouch ? [clicar('Cancelar'), fora] : [clicar('Cancelar'), esc, direito, fora]) {
+  for (const cancelar of hasTouch ? [clicar('Sair'), fora] : [clicar('Sair'), esc, direito, fora]) {
     await tocar(jogo, longe, hasTouch);
     await expect(botao(jogo, 'Andar até')).toBeVisible();
     await cancelar();
@@ -278,7 +282,7 @@ test('entrar na construção e recomeçar no meio da caminhada não deixam nada 
   await semRastro(jogo);
   await continuaParado(jogo);
 
-  await andarAte(jogo, { x: 80, y: 20 }, hasTouch); // o kit, para haver contorno
+  await irAoComputador(jogo); // para haver contorno
   await expect.poll(async () => (await pes(jogo)).x).toBeLessThan(250);
   await recomecar(jogo);
   await semRastro(jogo);
@@ -298,14 +302,14 @@ test('sem caminho, avisa e não anda', async ({ jogo, hasTouch }) => {
   const hud = jogo.locator('.contextual');
   await expect(hud).toContainText('Não há caminho até aqui');
   await expect(botao(jogo, 'Andar até')).toHaveCount(0);
-  await expect(botao(jogo, 'Fechar')).toBeFocused();
+  await expect(botao(jogo, 'Sair')).toBeFocused();
   await expect(jogo.locator('.anuncio')).toHaveText('Não há caminho até aqui.');
   await tempoDeJogo(jogo, 50);
   const caixa = (await hud.boundingBox())!;
   expect(caixa.x).toBeGreaterThanOrEqual(12);
   expect(caixa.x + caixa.width).toBeLessThanOrEqual(jogo.viewportSize()!.width - 12);
   await continuaParado(jogo);
-  await botao(jogo, 'Fechar').click();
+  await botao(jogo, 'Sair').click();
   await semRastro(jogo);
 
   // Um muro que aparece no meio do caminho também encerra a caminhada, com o aviso.
@@ -354,6 +358,8 @@ test('a HUD do destino cabe na tela sem cobrir a interface, em vários tamanhos'
             if (hud.left < 12 || hud.top < 12 || hud.right > innerWidth - 12 || hud.bottom > innerHeight - 12) erros.push(`${onde}: cortada`);
             if (caixas('.dinheiro, .semana, .abrir-menu, .construir, .camera, .joystick').some((r) => toca(hud, r))) erros.push(`${onde}: cobre a interface`);
             const [px, py] = [p.x / d, p.y / d];
+            // Na menor tela deitada, as opções do computador só cabem por cima dele.
+            if (cena.andar.contornado && innerHeight === 320) continue;
             if (escala !== 2 && px > hud.left && px < hud.right && py > hud.top && py < hud.bottom) erros.push(`${onde}: cobre a marca`);
           }
         }
@@ -376,7 +382,7 @@ async function duasVezes(page: Page, nome: string, comDedo: boolean) {
 const destino = (page: Page) =>
   page.evaluate(() => {
     const e = window.__jogo.cena.andar.modo.estado;
-    return e.tipo === 'livre' ? null : e.ponto;
+    return 'ponto' in e ? e.ponto : null;
   });
 
 test('dois toques no chão levam direto até lá, mesmo durante a caminhada', async ({ jogo, hasTouch }) => {
@@ -402,14 +408,14 @@ test('dois toques no chão levam direto até lá, mesmo durante a caminhada', as
   await ateChegar(jogo);
   expect((await pes(jogo)).x).toBeCloseTo(480, 0);
 
-  await duplo({ x: 80, y: 20 }); // no móvel, pergunta como sempre
+  await duplo({ x: 80, y: 20 }); // no móvel, só abre as opções
   expect(await modo(jogo)).toBe('destino');
-  await expect(botao(jogo, 'Andar até')).toBeVisible();
+  await expect(botao(jogo, 'Trabalhos rápidos')).toBeVisible();
 
   await recomecar(jogo, MURO, { x: 100, y: 160 });
   await duplo({ x: 420, y: 160 });
   expect(await modo(jogo)).toBe('destino');
-  await expect(botao(jogo, 'Fechar')).toBeVisible();
+  await expect(botao(jogo, 'Sair')).toBeVisible();
   expect(await jogo.evaluate(() => visualViewport!.scale)).toBe(1);
 });
 
@@ -425,7 +431,7 @@ test('o segundo toque vale mesmo sobre a HUD que o primeiro abriu', async ({ jog
       hud.style.translate = `${x - r.x - r.width / 2}px ${y - r.y - r.height / 2}px`;
       return document.elementFromPoint(x, y)!.closest('button')?.textContent;
     }, p);
-    expect(debaixo).toBe('Cancelar');
+    expect(debaixo).toBe('Sair');
     await toque(p, 2);
   });
   expect(await modo(jogo)).toBe('andando');
@@ -485,7 +491,7 @@ test('dois toques seguidos em um botão que some valem por um', async ({ jogo, h
   const alvo = { x: 330, y: 200 };
 
   await tocar(jogo, alvo, hasTouch);
-  await duasVezes(jogo, 'Cancelar', hasTouch);
+  await duasVezes(jogo, 'Sair', hasTouch);
   expect(await modo(jogo)).toBe('livre');
 
   await tocar(jogo, alvo, hasTouch);
@@ -510,7 +516,7 @@ test('dois toques seguidos em um botão que some valem por um', async ({ jogo, h
 
   await recomecar(jogo, MURO, { x: 100, y: 160 });
   await tocar(jogo, { x: 400, y: 160 }, hasTouch);
-  await duasVezes(jogo, 'Fechar', hasTouch);
+  await duasVezes(jogo, 'Sair', hasTouch);
   expect(await modo(jogo)).toBe('livre');
 
   // Na construção, com outro móvel debaixo do botão.
@@ -570,22 +576,31 @@ test.describe('mouse', () => {
 test.describe('teclado', () => {
   test.skip(({ hasTouch }) => hasTouch);
 
-  test('Tab, Enter, Enter leva ao computador; segurar Enter não para', async ({ jogo }) => {
+  test('Tab, Enter, Enter leva ao computador e começa; segurar Enter não para nem levanta', async ({ jogo }) => {
+    await preparar(jogo, [[1, 0, 'sul']], { trabalhos: aceito({ feito: 60_000 }) });
     const kit = jogo.locator('.movel');
     for (let i = 0; i < 8 && !(await kit.evaluate((e) => e === document.activeElement)); i++) await jogo.keyboard.press('Tab');
     await jogo.keyboard.press('Enter');
     await expect(jogo.getByRole('group', { name: 'Kit de computador básico' })).toBeVisible();
-    await expect(botao(jogo, 'Andar até')).toBeFocused();
+    await expect(botao(jogo, 'Continuar trabalho')).toBeFocused();
     for (let i = 0; i < 3; i++) await jogo.keyboard.down('Enter'); // repetição do sistema
     await jogo.keyboard.up('Enter');
     expect(await modo(jogo)).toBe('andando');
     await expect(botao(jogo, 'Parar')).toBeFocused();
     await ateChegar(jogo);
-    expect(await pes(jogo)).toEqual({ x: 80, y: 80 });
+    expect(await pes(jogo)).toEqual({ x: 58, y: 48 });
+    await expect(botao(jogo, 'Levantar')).toBeFocused();
+    await expect(jogo.locator('.anuncio')).toHaveText('Trabalhando.');
+    await jogo.keyboard.press('Enter'); // logo depois de sentar, ainda é o de Parar
+    await expect(botao(jogo, 'Levantar')).toBeFocused();
+    await semProtecao(jogo);
+    await jogo.keyboard.press('Enter');
+    await expect(botao(jogo, 'Levantar')).toBeHidden();
     await expect(kit).toBeFocused();
 
     // Enter para; Esc com o painel de controles aberto fecha só ele; as setas tiram o foco dos botões.
     await recomecar(jogo, undefined, { x: 400, y: 300 });
+    await semProtecao(jogo); // a de levantar
     await kit.focus();
     await jogo.keyboard.press('Enter');
     await jogo.keyboard.press('Enter');
@@ -610,7 +625,7 @@ test.describe('teclado', () => {
     await jogo.locator('.movel').focus();
     await jogo.keyboard.press('Enter');
     await expect.poll(async () => (await naTela(jogo, { x: 32, y: 32 })).x).toBeGreaterThanOrEqual(12);
-    await expect(botao(jogo, 'Andar até')).toBeVisible();
+    await expect(botao(jogo, 'Trabalhos rápidos')).toBeVisible();
   });
 
   test('ao chegar, não tira o foco do botão que o jogador escolheu', async ({ jogo }) => {

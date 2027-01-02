@@ -9,11 +9,11 @@ type Desenho = Phaser.GameObjects.Sprite | Phaser.GameObjects.Image;
 
 /** Contorno do que está selecionado, feito com cópias da silhueta atrás do desenho. */
 export class Contorno {
-  /** Onde há desenho em cada quadro, em pixels do quadro. */
+  /** Onde há desenho em cada quadro, em pixels do quadro, linha a linha. */
   readonly caixas: readonly Retangulo[];
   private readonly imagens: Phaser.GameObjects.Image[];
 
-  /** `quadro` é o tamanho de cada um dos quadros, lado a lado na textura. */
+  /** `quadro` é o tamanho de cada um dos quadros da textura. */
   constructor(
     cena: Phaser.Scene,
     textura: string,
@@ -54,16 +54,20 @@ function criarSilhueta(
 ): Retangulo[] {
   const fonte = textures.get(textura).getSourceImage() as HTMLImageElement;
   if (textures.exists(silhueta)) textures.remove(silhueta);
-  const nova = textures.createCanvas(silhueta, fonte.width, altura)!;
+  const nova = textures.createCanvas(silhueta, fonte.width, fonte.height)!;
   const ctx = nova.getContext();
   ctx.drawImage(fonte, 0, 0);
-  const imagem = ctx.getImageData(0, 0, fonte.width, altura);
-  const caixas = Array.from({ length: fonte.width / largura }, (_, i) => {
-    nova.add(i, 0, i * largura, 0, largura, altura);
+  const imagem = ctx.getImageData(0, 0, fonte.width, fonte.height);
+  const colunas = Math.floor(fonte.width / largura);
+  const linhas = Math.floor(fonte.height / altura);
+  const caixas = Array.from({ length: colunas * linhas }, (_, i) => {
+    const esquerda = (i % colunas) * largura;
+    const topo = Math.floor(i / colunas) * altura;
+    nova.add(i, 0, esquerda, topo, largura, altura);
     let [x0, y0, x1, y1] = [largura, altura, 0, 0];
     for (let y = 0; y < altura; y++) {
       for (let x = 0; x < largura; x++) {
-        const p = (y * fonte.width + i * largura + x) * 4;
+        const p = ((topo + y) * fonte.width + esquerda + x) * 4;
         const cheio = imagem.data[p + 3]! > 200;
         imagem.data.fill(cheio ? 255 : 0, p, p + 4);
         if (!cheio) continue;

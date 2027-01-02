@@ -1,5 +1,5 @@
-import { areaDoCarro, solidoDoCarro } from './carro';
-import { direcaoDe, type Direcao } from './direcao';
+import { areaDoCarro, frenteDoCarro, solidoDoCarro } from './carro';
+import type { Direcao } from './direcao';
 import { CELULA, areaPiso, paredes, type Garagem } from './garagem';
 import type { Retangulo, Vetor } from './geometria';
 import { criarMalha, noMaisProximo, posicaoDoNo, separarRegioes } from './malha';
@@ -23,6 +23,8 @@ export interface Modelo extends Tamanho {
   solidos: Record<Rotacao, readonly Retangulo[]>;
   /** Linha do piso que separa quem passa atrás de quem passa na frente, a partir do topo da área. */
   base: Record<Rotacao, number>;
+  /** Ao lado da cadeira, onde ficam os pés antes de sentar e depois de levantar, e para onde olha. */
+  uso: Record<Rotacao, Vetor & { direcao: Direcao }>;
 }
 
 /** Medidas com a frente, o lado onde a pessoa usa, voltada para o sul. */
@@ -41,6 +43,13 @@ export const CATALOGO = {
     },
     // De lado, quem passa ao sul da cadeira fica na frente dela.
     base: { sul: 38, oeste: 58, norte: 64, leste: 58 },
+    // A coluna 0 de src/assets/kit-trabalhando.png o mostra exatamente ali.
+    uso: {
+      sul: { x: 26, y: 48, direcao: 'leste' },
+      oeste: { x: 15, y: 66, direcao: 'norte' },
+      norte: { x: 26, y: 16, direcao: 'leste' },
+      leste: { x: 49, y: 66, direcao: 'norte' },
+    },
   },
 } satisfies Record<string, Modelo>;
 export type TipoObjeto = keyof typeof CATALOGO;
@@ -99,8 +108,8 @@ export function solidosDe(o: Objeto): Retangulo[] {
   return CATALOGO[o.tipo].solidos[o.rotacao].map((s) => ({ ...s, x: x + s.x, y: y + s.y }));
 }
 
-/** Onde ficam os pés de quem usa o objeto: no meio da célula em frente ao centro dele. */
-export function pontoDeUso(o: Objeto): Vetor {
+/** O meio da célula em frente ao centro do objeto, que precisa ficar livre. */
+export function frenteDe(o: Objeto): Vetor {
   const { x, y, largura, altura } = retanguloDe(o);
   const s = SENTIDO[o.rotacao];
   return {
@@ -109,11 +118,15 @@ export function pontoDeUso(o: Objeto): Vetor {
   };
 }
 
-/** Para onde olha quem está usando o objeto. */
-export function direcaoDeUso(o: Objeto): Direcao {
-  const { x, y } = SENTIDO[o.rotacao];
-  return direcaoDe({ x: -x, y: -y });
+/** Onde ficam os pés de quem vai usar o objeto. */
+export function pontoDeUso(o: Objeto): Vetor {
+  const { x, y } = retanguloDe(o);
+  const uso = CATALOGO[o.tipo].uso[o.rotacao];
+  return { x: x + uso.x, y: y + uso.y };
 }
+
+/** Para onde olha quem está em `pontoDeUso`. */
+export const direcaoDeUso = (o: Objeto): Direcao => CATALOGO[o.tipo].uso[o.rotacao].direcao;
 
 /**
  * Gira 90 graus em sentido horário, com o centro o mais perto possível de onde
@@ -159,7 +172,9 @@ export function analisarPiso(g: Garagem, objetos: readonly Objeto[]) {
   /** Diz se o corpo cabe no ponto e dali alcança o resto do piso. */
   const alcancavel = (p: Vetor): boolean =>
     !encontrarColisao(p, obstaculos) && doNo[noMaisProximo(malha, p)] === principal;
-  return { obstaculos, malha, doNo, principal, alcancavel };
+  /** Diz se a frente do objeto está livre e se dá para chegar ao lugar de quem o usa. */
+  const acessivel = (o: Objeto): boolean => alcancavel(frenteDe(o)) && alcancavel(pontoDeUso(o));
+  return { obstaculos, malha, doNo, principal, alcancavel, acessivel };
 }
 export type Piso = ReturnType<typeof analisarPiso>;
 
@@ -182,9 +197,9 @@ export function validarPosicao(objeto: Objeto, objetos: readonly Objeto[], g: Ga
   if (outros.some((o) => sobrepoe(r, retanguloDe(o)))) return 'ocupado';
 
   const todos = [...outros, objeto];
-  const { malha, doNo, principal, alcancavel } = analisarPiso(g, todos);
-  if (!alcancavel(pontoDeUso(objeto))) return 'sem-acesso';
-  if (!outros.every((o) => alcancavel(pontoDeUso(o)))) return 'bloqueia-outro';
+  const { malha, doNo, principal, acessivel } = analisarPiso(g, todos);
+  if (!acessivel(objeto)) return 'sem-acesso';
+  if (!outros.every(acessivel)) return 'bloqueia-outro';
   const areas = areasOcupadas(g, todos);
   const dividido = doNo.some(
     (regiao, no) =>
@@ -196,13 +211,14 @@ export function validarPosicao(objeto: Objeto, objetos: readonly Objeto[], g: Ga
 /** Os outros objetos cuja frente fica sem acesso com `objeto` onde está. */
 export function bloqueadosPor(objeto: Objeto, objetos: readonly Objeto[], g: Garagem): Objeto[] {
   const outros = objetos.filter((o) => o.id !== objeto.id);
-  const { alcancavel } = analisarPiso(g, [...outros, objeto]);
-  return outros.filter((o) => !alcancavel(pontoDeUso(o)));
+  const { acessivel } = analisarPiso(g, [...outros, objeto]);
+  return outros.filter((o) => !acessivel(o));
 }
 
 /**
  * Lugar para um objeto novo: o válido mais perto do personagem, de preferência
- * sem cobri-lo e de frente para o sul, onde se vê melhor. Se não houver nenhum
+ * sem cobri-lo, fora da frente do carro, para não tampá-lo, e de frente para o
+ * sul, onde se vê melhor. Se não houver nenhum
  * em toda a garagem, `temLugar` é falso e o objeto fica só perto dele.
  */
 export function sugerirLugar(
@@ -224,7 +240,10 @@ export function sugerirLugar(
       return { objeto, distancia: distancia(objeto) };
     }).sort((a, b) => a.distancia - b.distancia);
   });
-  const valido = lugares.find(({ objeto }) => validarPosicao(objeto, objetos, g) === 'valido');
+  const naFrente = ({ objeto }: { objeto: Objeto }): boolean =>
+    g.carro !== null && sobrepoe(retanguloDe(objeto), frenteDoCarro(g.carro, g));
+  const serve = ({ objeto }: { objeto: Objeto }): boolean => validarPosicao(objeto, objetos, g) === 'valido';
+  const valido = lugares.find((l) => !naFrente(l) && serve(l)) ?? lugares.find((l) => naFrente(l) && serve(l));
   return { objeto: (valido ?? lugares[0]!).objeto, temLugar: valido !== undefined };
 }
 

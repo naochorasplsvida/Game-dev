@@ -231,7 +231,9 @@ describe('pagamento automático', () => {
     ligarAutomatico(partida, true);
     expect(passarTempo(partida, 12 * SEMANA).at(-1)).toMatchObject({ tipo: 'multa', falha: { motivo: 'reserva' } });
     expect(partida.dinheiro).toBe(1299_99);
-    expect(passarTempo(partida, 3 * SEMANA).at(-1)).toEqual({ tipo: 'falencia', causa: 'prazo' });
+    // No último prazo, guardar seria pior do que quitar.
+    expect(passarTempo(partida, 3 * SEMANA).slice(-3)).toEqual(pagouSozinho(1050_00, 15));
+    expect(partida).toMatchObject({ dinheiro: 249_99, falida: false });
     const bastante = iniciar({ dinheiro: 1300_00 });
     ligarAutomatico(bastante, true);
     passarTempo(bastante, 12 * SEMANA);
@@ -318,8 +320,8 @@ describe('última chance', () => {
     expect(partida.falida).toBe(false);
   });
 
-  it('só existe se o pagamento couber: a reserva do computador vale aqui também', () => {
-    for (const [dinheiro, causa] of [[1349_99, 'falencia'], [1350_00, undefined]] as const) {
+  it('existe para quem tem como quitar, mesmo que não sobre para um computador', () => {
+    for (const [dinheiro, causa] of [[1049_99, 'falencia'], [1050_00, undefined]] as const) {
       const partida = iniciar({ dinheiro });
       expect(passarTempo(partida, 15 * SEMANA).at(-1)?.tipo).toBe(causa ?? 'ultima-semana');
       expect(partida.ultimaChance === null).toBe(causa !== undefined);
@@ -412,7 +414,7 @@ it('em partidas longas sorteadas, dinheiro, dívida e acontecimentos sempre fech
         const falta = divida - pago;
         const semana: Acontecimento = { tipo: 'nova-semana', semana: n + 1 };
         const guardado = partida.objetos.length > 0 ? 0 : 300_00 - (partida.compraPendente ? 300_00 : 0);
-        const cabe = partida.dinheiro - falta >= guardado;
+        const cabe = partida.dinheiro - falta >= (n === 15 ? 0 : guardado);
         if (falta > 0 && automatico && cabe && (n === 12 || n === 15)) {
           pago += falta;
           previstos.push({ tipo: 'pagamento-automatico', centavos: falta, semana: n }, { tipo: 'quitacao' }, semana);
@@ -472,7 +474,7 @@ it('em partidas longas sorteadas, dinheiro, dívida e acontecimentos sempre fech
         const valor = base + Math.floor(ate() * 3) - 1;
         const sobra = partida.dinheiro - valor + (partida.compraPendente ? 300_00 : 0);
         const aceita = !parada && valor > 0 && valor <= falta && valor <= partida.dinheiro
-          && (kits > 0 || sobra >= 300_00);
+          && (kits > 0 || sobra >= 300_00 || (correu >= 14 * 300_000 && partida.dinheiro >= falta));
         const { recusa, acontecimentos } = pagar(partida, valor);
         expect(recusa === null, `${recusa} ${valor}`).toBe(aceita);
         contar(recusa ? `pagamento: ${recusa}` : 'pagou');
@@ -543,8 +545,8 @@ it('em partidas longas sorteadas, dinheiro, dívida e acontecimentos sempre fech
       expect(partida.divida).toEqual({ total: divida, multa: divida - 1000_00, pago, automatico });
       expect(partida.tempo).toBe(correu);
       expect(partida.falida).toBe(falida);
-      // Nunca sem saída: tem um computador ou como comprar um.
-      expect(kits > 0 || partida.dinheiro >= 300_00).toBe(true);
+      // Nunca sem saída: tem um computador ou como comprar um, a não ser para escapar da falência.
+      expect(kits > 0 || partida.dinheiro >= 300_00 || (correu >= 14 * 300_000 && partida.dinheiro >= divida - pago)).toBe(true);
     }
     expect(new Set(unicos).size).toBe(unicos.length);
     expect(falida && unicos.includes('quitacao')).toBe(false);

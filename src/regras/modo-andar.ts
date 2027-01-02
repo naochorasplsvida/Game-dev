@@ -15,7 +15,9 @@ interface Escolha {
 export type EstadoAndar =
   | { tipo: 'livre' }
   | ({ tipo: 'destino'; haCaminho: boolean } & Escolha)
-  | ({ tipo: 'andando' } & Escolha);
+  | ({ tipo: 'andando' } & Escolha)
+  /** As opções do carro estão abertas. Não é preciso ir até ele. */
+  | { tipo: 'carro' };
 
 /** Estados de "Andar até". Não fazem parte da partida, que só guarda onde o personagem está. */
 export class ModoAndar {
@@ -25,6 +27,11 @@ export class ModoAndar {
 
   constructor(private readonly partida: Partida) {}
 
+  /** O móvel escolhido, ou aonde o personagem está indo. */
+  get alvo(): Objeto | null {
+    return 'objeto' in this.estado ? this.estado.objeto : null;
+  }
+
   /** Toque no piso, na parede ou fora da garagem. */
   escolherPonto(toque: Vetor): void {
     const ponto = pontoAlcancavel(this.piso(), this.partida.personagem, toque);
@@ -32,17 +39,43 @@ export class ModoAndar {
       this.escolher({ objeto: null, ponto }, true);
     } else if (contem(areaPiso(this.partida.garagem), toque)) {
       this.escolher({ objeto: null, ponto: toque }, false);
-    } else if (this.estado.tipo === 'destino') {
+    } else if (this.estado.tipo !== 'andando') {
       this.encerrar();
     }
   }
 
   escolherObjeto(id: number): void {
-    if (this.estado.tipo !== 'livre' && this.estado.objeto?.id === id) return;
+    if (this.alvo?.id === id) return;
     const objeto = this.partida.objetos.find((o) => o.id === id);
     if (!objeto) return;
     const ponto = pontoDeUso(objeto);
     this.escolher({ objeto, ponto }, encontrarRota(this.piso(), this.partida.personagem, ponto) !== null);
+  }
+
+  escolherCarro(): void {
+    if (!this.partida.garagem.carro || this.estado.tipo === 'carro') return;
+    this.caminhada = null;
+    this.estado = { tipo: 'carro' };
+  }
+
+  /**
+   * Põe o personagem a caminho de um computador: o pedido ou, se não houver pedido
+   * nem caminho até ele, o mais perto que dê para alcançar. Falso se não houver nenhum.
+   */
+  irAoComputador(pedido: number | null): boolean {
+    const { personagem, objetos } = this.partida;
+    const distancia = (o: Objeto): number => {
+      const p = pontoDeUso(o);
+      return o.id === pedido ? -1 : Math.hypot(p.x - personagem.x, p.y - personagem.y);
+    };
+    const computadores = objetos.filter((o) => o.tipo === 'kit-basico').sort((a, b) => distancia(a) - distancia(b));
+    const piso = this.piso();
+    const alvo = computadores.find((o) => encontrarRota(piso, personagem, pontoDeUso(o)) !== null);
+    const escolhido = alvo ?? computadores[0];
+    if (!escolhido) return false;
+    this.escolherObjeto(escolhido.id);
+    this.andar();
+    return alvo !== undefined;
   }
 
   andar(): void {

@@ -3,18 +3,28 @@ import type { Retangulo } from '../regras/geometria';
 import { aoAcionar, nomeLido } from './pecas';
 import './botoes-moveis.css';
 
-/** Um botão invisível sobre cada móvel, para escolher com Tab e Enter. */
+export const NOME_DO_CARRO = 'Carro antigo';
+
+/** Um botão invisível sobre cada móvel e sobre o carro, para escolher com Tab e Enter. */
 export class BotoesMoveis {
   private readonly elemento = document.createElement('div');
   private aoEscolher: (id: number) => void = () => {};
+  private aoEscolherCarro: () => void = () => {};
+  readonly carro = document.createElement('button');
 
   constructor(raiz: HTMLElement) {
     this.elemento.className = 'moveis';
-    raiz.append(this.elemento);
+    this.carro.type = 'button';
+    this.carro.className = 'sobre-carro';
+    this.carro.hidden = true;
+    this.carro.setAttribute('aria-label', NOME_DO_CARRO);
+    aoAcionar(this.carro, () => this.aoEscolherCarro());
+    raiz.append(this.elemento, this.carro);
   }
 
-  ligar(aoEscolher: (id: number) => void): void {
+  ligar(aoEscolher: (id: number) => void, aoEscolherCarro: () => void): void {
     this.aoEscolher = aoEscolher;
+    this.aoEscolherCarro = aoEscolherCarro;
   }
 
   listar(objetos: readonly Objeto[], desativar: boolean): void {
@@ -28,15 +38,18 @@ export class BotoesMoveis {
     }
   }
 
-  /** Chamar a cada quadro, com as áreas dos móveis na tela em pixels CSS. */
-  posicionar(moveis: readonly { id: number; area: Retangulo }[]): void {
-    for (const { id, area } of moveis) {
-      const botao = this.botao(id);
-      if (!botao) continue;
-      botao.style.translate = `${Math.round(area.x)}px ${Math.round(area.y)}px`;
-      botao.style.width = `${Math.round(area.largura)}px`;
-      botao.style.height = `${Math.round(area.altura)}px`;
-    }
+  /** Chamar a cada quadro, com as áreas na tela em pixels CSS. Nulo se o carro não pode ser escolhido. */
+  posicionar(moveis: readonly { id: number; area: Retangulo }[], carro: Retangulo | null): void {
+    for (const { id, area } of moveis) this.sobrepor(this.botao(id), area);
+    this.carro.hidden = carro === null;
+    if (carro) this.sobrepor(this.carro, carro);
+  }
+
+  private sobrepor(botao: HTMLElement | null, area: Retangulo): void {
+    if (!botao) return;
+    botao.style.translate = `${Math.round(area.x)}px ${Math.round(area.y)}px`;
+    botao.style.width = `${Math.round(area.largura)}px`;
+    botao.style.height = `${Math.round(area.altura)}px`;
   }
 
   /** O nome que o leitor de tela lê, diferente para cada móvel. */

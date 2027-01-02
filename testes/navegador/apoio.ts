@@ -2,6 +2,7 @@ import { expect, test as base, type Page } from '@playwright/test';
 import type { CenaGaragem } from '../../src/garagem/cena-garagem';
 import type { Rotacao } from '../../src/regras/construcao';
 import type { Partida } from '../../src/regras/partida';
+import type { TrabalhoAtual, Trabalhos } from '../../src/regras/trabalhos';
 
 declare global {
   interface Window {
@@ -144,13 +145,22 @@ export type Kit = [coluna: number, linha: number, rotacao: Rotacao];
  * ser desenhada: antes disso, a câmera do Phaser não converte pontos da tela.
  */
 export const preparar = (page: Page, kits: Kit[] = [], mudancas: Partial<Partida> = {}) =>
-  page.evaluate(async ({ kits, mudancas }) => {
+  page.evaluate(async ({ kits, mudancas, trabalhos }) => {
     const { cena } = window.__jogo;
     const antiga = cena.loja;
     const objetos = kits.map(([coluna, linha, rotacao], i) => ({ id: i + 1, tipo: 'kit-basico' as const, coluna, linha, rotacao }));
-    cena.scene.restart({ partida: { ...cena.partida, ...mudancas, objetos } });
+    cena.scene.restart({ partida: { ...cena.partida, trabalhos, ...mudancas, objetos } });
     while (cena.loja === antiga || cena.cameras.main.worldView.width === 0) await new Promise(requestAnimationFrame);
-  }, { kits, mudancas });
+  }, { kits, mudancas, trabalhos: semOfertas() }); // sem sorteios, a não ser que o teste os peça
+
+/** Sem nada na lista, e sem nada a caminho dela. */
+export const semOfertas = (): Trabalhos =>
+  ({ semente: 1, proximaOferta: Number.MAX_SAFE_INTEGER, ultimoId: 9, ofertas: [], atual: null });
+/** Um trabalho de R$ 60 e 6 minutos já aceito, em pausa, com 3 semanas de prazo. */
+export const aceito = (mudancas: Partial<TrabalhoAtual> = {}): Trabalhos => ({
+  ...semOfertas(),
+  atual: { trabalho: 'mecanica-luta', paga: 60_00, total: 360_000, vence: 900_000, feito: 0, trabalhando: null, ...mudancas },
+});
 
 /** Faz passar `ms` de jogo na hora, pelo mesmo `update` de cada quadro, para não esperar um aviso sumir. */
 export const passar = (page: Page, ms: number) =>

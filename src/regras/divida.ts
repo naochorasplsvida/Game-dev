@@ -1,6 +1,6 @@
 import { PRODUTOS } from './loja';
 import { restante, type Partida } from './partida';
-import type { Acontecimento } from './relogio';
+import { semanaAtual, type Acontecimento } from './relogio';
 
 /** A multa entra quando esta semana termina com dívida. */
 export const SEMANA_MULTA = 12;
@@ -26,8 +26,11 @@ export type RecusaPagamento =
 /**
  * O que precisa sobrar depois de pagar. Uma compra ainda sem lugar conta pelo
  * que devolve: o jogador a coloca e tem o computador, ou desiste e tem o dinheiro.
+ * Na última semana, quem tem como quitar não guarda nada: a falência seria pior.
  */
-function reserva({ objetos, compraPendente }: Partida): number {
+function reserva(partida: Partida): number {
+  const { objetos, compraPendente, dinheiro, divida } = partida;
+  if (semanaAtual(partida) >= SEMANA_FALENCIA && dinheiro >= restante(divida)) return 0;
   if (objetos.some((o) => o.tipo === 'kit-basico')) return 0;
   return Math.max(0, PRODUTOS['kit-basico'].preco - (compraPendente?.preco ?? 0));
 }

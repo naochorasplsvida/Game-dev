@@ -1,0 +1,53 @@
+@media (min-width: 700px) and (min-height: 501px) {
+  #hud .trabalhos { width: 520px; }
+}
+.trabalhos .meio { padding: 12px var(--lado) 14px; }
+.trabalhos .ofertas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 8px; }
+.oferta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  gap: 2px 12px;
+  width: 100%;
+  min-height: 76px;
+  padding: 10px 12px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.07);
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.oferta.atual { margin-bottom: 12px; border-color: var(--destaque); }
+.oferta:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
+.oferta .nome { font-weight: 600; line-height: 20px; }
+.oferta .paga { font-weight: 600; line-height: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.oferta:not(.atual) .paga { color: #7ddba3; }
+.oferta .apoio { grid-column: 1 / -1; color: var(--apoio); font-size: 13px; line-height: 18px; }
+.oferta + .motivo { margin: -4px 0 12px; font-size: 14px; }
+.andamento { grid-column: 1 / -1; height: 8px; margin: 4px 0; border-radius: 4px; background: rgb(255 255 255 / 0.14); overflow: hidden; }
+.andamento i { display: block; height: 100%; border-radius: 4px; background: var(--destaque); }
+
+.trabalhos .vazia { padding: 20px 0; text-align: center; }
+.trabalhos .vazia h3 { font-size: 16px; line-height: 24px; }
+.trabalhos .vazia p { color: var(--apoio); font-size: 14px; }
+
+.trabalhos .descricao { margin-bottom: 10px; font-size: 15px; line-height: 21px; }
+.trabalhos .conteudo > .andamento { margin-bottom: 10px; }
+.trabalhos .conteudo > .motivo { margin-bottom: 8px; }
+.trabalhos dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 28px; font-size: 15px; line-height: 22px; }
+.trabalhos dl div { display: flex; justify-content: space-between; gap: 14px; }
+.trabalhos dt { white-space: nowrap; }
+.trabalhos dd { text-align: right; font-variant-numeric: tabular-nums; }
+.trabalhos dl strong { color: var(--texto); font-weight: 600; }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .trabalhos { width: min(720px, 100% - 16px); }
+  .trabalhos .ofertas, .trabalhos dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .trabalhos dl { font-size: 14px; }
+  .trabalhos footer { padding: 8px var(--lado); }
+}
+@media (hover: hover) {
+  .oferta:hover { background: rgb(255 255 255 / 0.12); }
+}

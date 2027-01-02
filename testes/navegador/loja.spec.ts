@@ -451,15 +451,15 @@ test('com vários móveis, cada motivo aparece no caso certo e dá para andar at
   await acionar(jogo, 'Confirmar');
   await expect(botao(jogo, 'Kit de computador básico, coluna 10, linha 1')).toBeAttached();
 
-  // Escolhe o terceiro, e não o primeiro, e chega à frente dele.
+  // Escolhe o terceiro, e não o primeiro, e chega ao lado da cadeira dele.
   await semProtecao(jogo);
   await botao(jogo, 'Kit de computador básico, coluna 10, linha 1').dispatchEvent('click');
-  await acionar(jogo, 'Andar até');
+  await jogo.evaluate(() => window.__jogo.cena.andar.irAoComputador(window.__jogo.cena.andar.contornado!.id));
   await jogo.evaluate(() => {
     const { cena } = window.__jogo;
     for (let i = 0; i < 2000 && cena.andar.modo.estado.tipo === 'andando'; i++) cena.update(0, 1000 / 60);
   });
-  expect(await estado(jogo)).toMatchObject({ x: 10.5 * 32, y: 2.5 * 32, direcao: 'norte' });
+  expect(await estado(jogo)).toMatchObject({ x: 9 * 32 + 26, y: 48, direcao: 'leste' });
 
   // Garagem lotada: a compra não tem onde ficar, e desistir continua à mão.
   const lotada = await jogo.evaluate(() => {

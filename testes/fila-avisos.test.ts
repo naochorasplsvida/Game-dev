@@ -62,6 +62,25 @@ it('o ponteiro só segura o aviso enquanto nenhum outro espera', () => {
   expect(fila.atual).toEqual(MULTA);
 });
 
+it('o resultado de um trabalho não se perde com a pergunta do vencimento: vem depois dela', () => {
+  const entregue: Recado = { tipo: 'trabalho-entregue', trabalho: 'mecanica-luta', recebido: 60_00 };
+  const novo = (oferta: number): Recado => ({ tipo: 'trabalho-novo', oferta, trabalho: 'mecanica-luta' });
+  const fila = new FilaAvisos();
+  fila.receber(novo(1));
+  fila.receber(novo(2));
+  fila.avancar(0);
+  expect(fila.atual).toEqual(novo(2)); // o novo toma o lugar do que esperava
+  fila.receber(entregue);
+  fila.receber(semana(12));
+  fila.receber({ tipo: 'ultima-semana' });
+  const vistos: unknown[] = [];
+  for (fila.avancar(0); fila.atual; fila.avancar(12_000)) vistos.push(fila.atual);
+  expect(vistos).toEqual([semana(12), { tipo: 'ultima-semana' }, entregue]);
+  fila.receber(entregue);
+  fila.descartar(daDivida);
+  expect(fila.tem('trabalho-entregue')).toBe(true);
+});
+
 it('a pergunta do vencimento tira qualquer cartão e só espera o aviso da semana', () => {
   const fila = new FilaAvisos();
   fila.receber({ tipo: 'emprestimo' });

@@ -512,9 +512,9 @@ def desenhar_teclado_e_mouse(t, frente):
     if frente in ("sul", "norte"):
         sul = frente == "sul"
         x, y = 43, y0 + (34 if sul else 14)
-        px, py = (89, y0 + 21) if sul else (25, y0 + 3)
+        px, py = (85, y0 + 21) if sul else (29, y0 + 3)    # encostado no teclado
         pl, pa = 14, 12
-        mx, my, ml, ma = px + 4, py + 2, 5, 7
+        mx, my, ml, ma = px + (3 if sul else 6), py + 2, 5, 7
         t.ret(x + 1, y + 1, 43, 1, MADEIRA_S)
         caixa(t, x, y, 42, 9, 2, CORES_BASE)
         for i in range(13):
@@ -524,9 +524,9 @@ def desenhar_teclado_e_mouse(t, frente):
     else:
         leste = frente == "leste"
         x, y = (58 if leste else 60), y0 + (68 if leste else 70)
-        px, py = (57 if leste else 60), y0 + (7 if leste else 74)
+        px, py = (57 if leste else 60), y0 + (10 if leste else 70)
         pl, pa = 11, 14
-        mx, my, ml, ma = px + 2, py + 4, 7, 5
+        mx, my, ml, ma = px + 2, py + (7 if leste else 2), 7, 5
         t.ret(x + 1, y + 1, 10, 1, MADEIRA_S)
         caixa(t, x, y, 9, 42, 2, CORES_BASE)
         for i in range(13):
@@ -802,8 +802,8 @@ BRACOS = {
         "parado": (((56, 105), (49, 103), (49, 96)), ((72, 105), (79, 103), (79, 96))),
         "digitar-1": (((56, 105), (49, 102), (51, 93)), None),
         "digitar-2": (None, ((72, 105), (79, 102), (77, 93))),
-        "mouse-1": (None, ((74, 105), (85, 102), (94, 95))),
-        "mouse-2": (None, ((74, 105), (85, 101), (96, 93))),
+        "mouse-1": (None, ((74, 105), (83, 103), (89, 95))),
+        "mouse-2": (None, ((74, 105), (84, 102), (91, 93))),
         "cocar-1": (None, ((72, 105), (80, 98), (73, 90))),
         "cocar-2": (None, ((72, 105), (80, 96), (71, 87))),
         "pensar": (None, ((72, 105), (79, 105), (73, 99))),
@@ -812,8 +812,8 @@ BRACOS = {
         "parado": (((56, 74), (46, 82), (44, 93)), ((72, 74), (81, 82), (84, 93))),
         "digitar-1": (((56, 74), (45, 80), (43, 90)), None),
         "digitar-2": (None, ((72, 74), (82, 80), (85, 90))),
-        "mouse-1": (((55, 74), (44, 83), (33, 96)), None),
-        "mouse-2": (((55, 74), (44, 82), (31, 94)), None),
+        "mouse-1": (((55, 74), (45, 82), (38, 96)), None),
+        "mouse-2": (((55, 74), (44, 81), (36, 94)), None),
         "cocar-1": (((56, 74), (48, 68), (54, 60)), None),
         "cocar-2": (((56, 74), (48, 66), (56, 57)), None),
         "pensar": (None, ((72, 75), (74, 78), (67, 71))),
@@ -822,8 +822,8 @@ BRACOS = {
         "parado": (((78, 74), (72, 78), (67, 75)), ((81, 75), (76, 83), (67, 83))),
         "digitar-1": (((78, 74), (72, 76), (66, 72)), None),
         "digitar-2": (None, ((81, 75), (76, 82), (66, 80))),
-        "mouse-1": (((78, 71), (71, 61), (65, 49)), None),
-        "mouse-2": (((78, 71), (71, 60), (63, 47)), None),
+        "mouse-1": (((78, 72), (71, 65), (65, 56)), None),
+        "mouse-2": (((78, 72), (71, 64), (63, 54)), None),
         "cocar-1": (None, ((81, 76), (91, 69), (85, 60))),
         "cocar-2": (None, ((81, 76), (91, 67), (83, 57))),
         "pensar": (None, ((81, 75), (77, 83), (72, 74))),
@@ -833,8 +833,8 @@ BRACOS["oeste"] = {
     pose: tuple(b and tuple((127 - x, y) for x, y in b) for b in bracos)
     for pose, bracos in BRACOS["leste"].items()
 }
-BRACOS["oeste"]["mouse-1"] = (None, ((48, 82), (52, 93), (62, 104)))
-BRACOS["oeste"]["mouse-2"] = (None, ((48, 82), (53, 94), (64, 106)))
+BRACOS["oeste"]["mouse-1"] = (None, ((48, 82), (53, 91), (62, 99)))
+BRACOS["oeste"]["mouse-2"] = (None, ((48, 82), (54, 91), (64, 101)))
 
 
 def desenhar_braco(tela, pontos, atras):

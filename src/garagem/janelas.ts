@@ -2,7 +2,7 @@ import { emCampoDeTexto } from '../entrada/teclado';
 import type { Janela } from '../hud/janela';
 import { deveIgnorar, protegerTudo } from '../hud/pecas';
 
-/** Uma janela que cobre a garagem: a loja, a dívida ou a falência. */
+/** Uma janela que cobre a garagem, como a loja. */
 export interface JanelaGrande {
   readonly aberta: boolean;
   readonly janela: Janela;
@@ -43,9 +43,9 @@ export class Janelas {
   }
 
   /** A pedido do jogador. Não faz nada se ele estiver em outra janela ou movendo um móvel. */
-  abrir(janela: JanelaGrande): void {
+  abrir(janela: JanelaGrande, abrir?: () => void): void {
     if (this.aberta || !this.amb.podeAbrir()) return;
-    this.impor(janela);
+    this.impor(janela, abrir);
   }
 
   /** Fecha o que estiver aberto e abre esta, ou a tela dela que `abrir` mostrar. */

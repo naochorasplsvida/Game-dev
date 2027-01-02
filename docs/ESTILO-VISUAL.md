@@ -73,6 +73,7 @@ Coordenadas dentro de cada quadro de 128 × 144. No script são `ASSENTO`, `TELA
 - **Assento** é o centro da cadeira no piso, onde vai a linha dos pés (y = 43) do quadro do personagem. O assento fica 10 px acima do piso e o tampo da mesa, 14 px.
 - **Tela:** fica para dentro da moldura, então de lado e por trás o vidro não é desenhado. `kit-basico.png` sai com o monitor desligado: vidro escuro com reflexo e luzes apagadas. Ligada, ela aparece nas folhas da seção "Trabalhando no computador".
 - **Sem fios** em nenhuma vista.
+- **Mouse:** o mousepad encosta no teclado, à direita da pessoa, para a mão alcançar sem esticar o braço.
 - Mesa, tela, assento e encosto têm funções próprias no script, para o personagem ser desenhado entre eles.
 
 **Etapa 4B, decisão do dono:** a animação da tela (código, jogo em teste) só aparece quando a frente do monitor está visível, ou seja, na frente sul. Em qualquer rotação, um painel acima do computador mostra só o progresso do trabalho rápido ou do jogo. Sem ninguém usando, a tela fica desligada.

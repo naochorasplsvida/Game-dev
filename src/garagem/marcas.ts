@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { areaDoCarro } from '../regras/carro';
-import { pontoDeUso, retanguloDe, type Objeto, type Rotacao } from '../regras/construcao';
+import { frenteDe, retanguloDe, type Objeto, type Rotacao } from '../regras/construcao';
 import { CELULA, areaPiso, type Garagem } from '../regras/garagem';
 import type { Retangulo } from '../regras/geometria';
 import type { EstadoConstrucao } from '../regras/modo-construcao';
@@ -57,7 +57,7 @@ export class Marcas {
 
   /** Célula em frente ao móvel, com uma seta apontando para ele. */
   private frente(o: Objeto, semAcesso: boolean): void {
-    const uso = pontoDeUso(o);
+    const uso = frenteDe(o);
     const celula = { x: uso.x - CELULA / 2, y: uso.y - CELULA / 2, largura: CELULA, altura: CELULA };
     if (semAcesso) this.area(celula, VERMELHO, true);
     else this.moldura(celula, CLARO);

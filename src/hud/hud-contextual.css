@@ -36,6 +36,14 @@
 }
 .contextual p span { max-width: 124px; } /* duas linhas, para caber em 320 px */
 
+/* Quase opaca: em telas pequenas, a mais alta pode ficar por cima do computador e do progresso. */
+#hud .contextual.coluna { flex-direction: column; background: rgb(33 27 45 / 0.96); }
+.contextual.coluna .botao { justify-content: flex-start; text-align: left; }
+.contextual.coluna p { min-height: 46px; }
+.contextual .botao[aria-disabled='true'] { color: rgb(247 239 226 / 0.55); }
+.contextual small { display: block; font-size: 12px; line-height: 14px; }
+.contextual .botao > span { line-height: 18px; }
+
 @media (prefers-reduced-motion: reduce) {
   .contextual { animation: none; }
 }

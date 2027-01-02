@@ -4,6 +4,7 @@ import exterior from '../assets/exterior.png';
 import ferramentas from '../assets/ferramentas.png';
 import janela from '../assets/janela.png';
 import kitBasico from '../assets/kit-basico.png';
+import kitTrabalhando from '../assets/kit-trabalhando.png';
 import mancha from '../assets/mancha.png';
 import parede from '../assets/parede.png';
 import personagem from '../assets/personagem.png';
@@ -11,34 +12,40 @@ import piso from '../assets/piso.png';
 import portao from '../assets/portao.png';
 import quadroLuz from '../assets/quadro-luz.png';
 import sombra from '../assets/sombra.png';
+import telaMonitor from '../assets/tela-monitor.png';
 import topo from '../assets/topo.png';
 import { ControleCamera, type Cenario, type Gestos } from '../entrada/controle-camera';
 import type { Joystick } from '../entrada/joystick';
 import type { Presenca } from '../entrada/presenca';
 import type { Teclado } from '../entrada/teclado';
 import type { Hud } from '../hud/hud';
-import { deveIgnorar, protegerTudo } from '../hud/pecas';
+import { deveIgnorar, focar, protegerTudo } from '../hud/pecas';
 import type { Margens } from '../regras/camera';
-import { retirarCarro } from '../regras/carro';
+import { PRECO_DO_CARRO } from '../regras/carro';
 import { obstaculosDe } from '../regras/construcao';
 import { areaPiso, areaTotal } from '../regras/garagem';
 import type { Retangulo, Vetor } from '../regras/geometria';
 import { desistirDaCompra } from '../regras/loja';
 import { avisoDoVencimento } from '../regras/modo-divida';
-import { criarPartida, type Partida } from '../regras/partida';
+import { criarPartida, formatarDinheiro, type Partida } from '../regras/partida';
 import { Relogio, type Acontecimento } from '../regras/relogio';
 import { sortearSemente } from '../regras/sorteio';
+import { andamento } from '../regras/trabalhos';
 import { Andar } from './andar';
 import { CAMADA } from './camadas';
 import { DesenhoCarro } from './carro';
 import { Construcao } from './construcao';
-import { Divida } from './divida';
 import { desenharGaragem } from './desenho';
+import { QUADRO_TELA } from './desenho-trabalho';
+import { Divida } from './divida';
+import { Expediente } from './expediente';
 import { Janelas, type JanelaGrande } from './janelas';
 import { Loja } from './loja';
 import { Moveis, QUADRO_KIT } from './moveis';
 import { NaTela } from './na-tela';
 import { Personagem, QUADRO } from './personagem';
+import { Trabalhos } from './trabalhos';
+import { VendaCarro } from './venda-carro';
 
 export interface Dependencias {
   teclado: Teclado;
@@ -59,10 +66,11 @@ export class CenaGaragem extends Phaser.Scene {
   andar!: Andar;
   loja!: Loja;
   divida!: Divida;
+  trabalhos!: Trabalhos;
+  expediente!: Expediente;
   moveis!: Moveis;
+  private vendaCarro!: VendaCarro;
   private carro!: DesenhoCarro;
-  /** Ainda não há como selecionar o carro: falta a HUD com as opções dele. */
-  carroSelecionado = false;
   private janelas!: Janelas;
   private falencia!: JanelaGrande;
   private relogio!: Relogio;
@@ -99,6 +107,14 @@ export class CenaGaragem extends Phaser.Scene {
     this.load.spritesheet('kit-basico', kitBasico, {
       frameWidth: QUADRO_KIT.largura,
       frameHeight: QUADRO_KIT.altura,
+    });
+    this.load.spritesheet('kit-trabalhando', kitTrabalhando, {
+      frameWidth: QUADRO_KIT.largura,
+      frameHeight: QUADRO_KIT.altura,
+    });
+    this.load.spritesheet('tela-monitor', telaMonitor, {
+      frameWidth: QUADRO_TELA.largura,
+      frameHeight: QUADRO_TELA.altura,
     });
   }
 
@@ -138,11 +154,31 @@ export class CenaGaragem extends Phaser.Scene {
       naTela: this.naTela,
       contextual: hud.contextual,
     };
+    this.expediente = new Expediente({
+      cena: this,
+      partida: this.partida,
+      moveis: this.moveis,
+      naTela: this.naTela,
+      personagem: this.personagem,
+      hud: hud.expediente,
+      botoes: hud.moveis,
+    });
     this.andar = new Andar({
       ...comum,
       personagem: this.personagem,
+      carro: this.carro,
       hud: hud.andar,
+      botoes: hud.moveis,
       comando: () => this.comando(),
+      progressoDe: (computador) => this.expediente.progressoDe(computador),
+      aoPartir: (computador) => this.expediente.partir(computador),
+      aoChegar: (computador) => {
+        this.guardarPersonagem(); // a regra confere se ele está no lugar
+        this.expediente.sentar(computador);
+      },
+      aoLevantar: () => this.expediente.levantar(true),
+      aoAbrirTrabalhos: (computador) => this.abrirTrabalhos(computador),
+      aoVenderCarro: () => this.janelas.abrir(this.vendaCarro),
     });
     this.construcao = new Construcao({
       ...comum,
@@ -169,8 +205,29 @@ export class CenaGaragem extends Phaser.Scene {
       aoLigarAutomatico: () => hud.recado('Pagamento automático ligado.'),
       aoAcontecer: (acontecimentos) => this.contar(acontecimentos),
     });
+    this.trabalhos = new Trabalhos({
+      partida: this.partida,
+      hud: hud.trabalhos,
+      aoVer: () => hud.trabalhosVistos(),
+      aoTrabalhar: (computador, aceitou) => this.irTrabalhar(computador, aceitou),
+      aoFechar: (computador) => {
+        if (computador !== null) focar(hud.moveis.botao(computador));
+      },
+    });
+    this.vendaCarro = new VendaCarro({
+      partida: this.partida,
+      hud: hud.venda,
+      aoVender: () => {
+        this.atualizarObstaculos(); // o lugar dele fica livre na hora
+        hud.recado(
+          `Carro vendido por ${formatarDinheiro(PRECO_DO_CARRO)}.`,
+          `Carro vendido. Saldo: ${formatarDinheiro(this.partida.dinheiro)}.`,
+        );
+      },
+      aoFicar: () => focar(hud.moveis.carro),
+    });
     this.falencia = this.janelaFalencia();
-    this.janelas = new Janelas([this.loja, this.divida, this.falencia], {
+    this.janelas = new Janelas([this.loja, this.divida, this.trabalhos, this.vendaCarro, this.falencia], {
       podeAbrir: () => this.construcao.modo.estado.tipo !== 'movendo',
       aoAbrir: () => {
         this.andar.interromper();
@@ -184,6 +241,11 @@ export class CenaGaragem extends Phaser.Scene {
     hud.ligar({
       abrirLoja: () => this.janelas.abrir(this.loja),
       abrirDivida: () => this.janelas.abrir(this.divida),
+      abrirTrabalhos: () => this.abrirTrabalhos(null),
+      abrirConta: (conta) => this.janelas.abrir(this.trabalhos, () => {
+        this.trabalhos.vindoDe(null);
+        this.trabalhos.abrirConta(conta);
+      }),
       vencer: () => {
         const aviso = avisoDoVencimento(this.partida);
         if (aviso === 'automatico') hud.avisarAutomatico(this.partida);
@@ -201,7 +263,7 @@ export class CenaGaragem extends Phaser.Scene {
       clicavel: (ponto) => this.gestos.clicavel?.(ponto) ?? false,
       capturarArraste: (inicio, comMouse) => this.gestos.capturarArraste?.(inicio, comMouse) ?? null,
     };
-    hud.moveis.ligar((id) => this.quemManda.selecionar(id));
+    hud.moveis.ligar((id) => this.quemManda.selecionar(id), () => this.andar.selecionarCarro());
     hud.ligarCamera(this.camera);
     hud.mostrarPartida(this.partida);
     this.scale.on(Phaser.Scale.Events.RESIZE, this.aoRedimensionar, this);
@@ -218,29 +280,49 @@ export class CenaGaragem extends Phaser.Scene {
     this.exigirResposta();
     const dt = Math.min(delta / 1000, DT_MAXIMO);
     const comando = this.comando();
+    const comandado = comando.x !== 0 || comando.y !== 0;
+    if (comandado) this.expediente.levantar();
     const sozinho = this.andar.atualizar(dt, this.obstaculos);
     if (!sozinho) this.personagem.atualizar(comando, dt, this.obstaculos);
-    this.partida.personagem = {
-      ...this.personagem.posicao,
-      direcao: this.personagem.orientacao.atual,
-    };
+    this.expediente.atualizar(
+      this.relogio.pausado ? 0 : delta, comandado || sozinho || this.construcao.modo.ativo,
+    );
+    this.guardarPersonagem();
     this.construcao.atualizar(dt);
     this.camera.atualizar(dt);
     this.aplicarCamera();
     this.desenharMarcas(dt);
     this.deps.hud.atualizar(this.partida, {
       dt,
-      andando: sozinho || comando.x !== 0 || comando.y !== 0,
-      livre: this.andar.modo.estado.tipo === 'livre',
+      andando: sozinho || comandado,
+      livre: this.andar.modo.estado.tipo === 'livre' && !andamento(this.partida)?.trabalhando,
       naJanela: this.janelas.aberta !== undefined,
       pausado: this.relogio.pausado,
       ausente,
     });
   }
 
-  /** O carro sai, e o lugar dele fica livre na hora. */
-  retirarCarro(): void {
-    if (retirarCarro(this.partida)) this.atualizarObstaculos();
+  private guardarPersonagem(): void {
+    this.partida.personagem = {
+      ...this.personagem.posicao,
+      direcao: this.personagem.orientacao.atual,
+    };
+  }
+
+  /** De qualquer lugar da garagem. `computador` é nulo se o pedido veio de um aviso. */
+  private abrirTrabalhos(computador: number | null): void {
+    this.trabalhos.vindoDe(computador);
+    this.janelas.abrir(this.trabalhos);
+  }
+
+  /** Com um trabalho aceito, o personagem vai sozinho ao computador e começa ao chegar. */
+  private irTrabalhar(computador: number | null, aceitou: boolean): void {
+    if (this.partida.trabalhos.atual?.trabalhando) {
+      if (computador !== null) focar(this.deps.hud.moveis.botao(computador));
+      return;
+    }
+    this.andar.irAoComputador(computador);
+    if (aceitou) this.deps.hud.dizer('Trabalho aceito.');
   }
 
   private atualizarObstaculos(): void {
@@ -307,11 +389,13 @@ export class CenaGaragem extends Phaser.Scene {
   private desenharMarcas(dt: number): void {
     this.construcao.desenhar();
     this.carro.mostrar(this.partida.garagem.carro, this.construcao.modo.estado.tipo === 'movendo');
-    this.carro.contornar(this.carroSelecionado, this.naTela.px * 2);
+    this.carro.contornar(this.andar.modo.estado.tipo === 'carro', this.naTela.px * 2);
+    this.expediente.desenhar();
     this.andar.desenhar(dt);
     this.moveis.contornar(this.quemManda.contornado, this.naTela.px * 2);
     this.deps.hud.moveis.posicionar(
       this.partida.objetos.map((o) => ({ id: o.id, area: this.naTela.areaCss(this.moveis.area(o)) })),
+      this.partida.garagem.carro && !this.construcao.modo.ativo ? this.naTela.areaCss(this.carro.area()) : null,
     );
   }
 

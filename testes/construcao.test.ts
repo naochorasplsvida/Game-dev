@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ROTACOES, bloqueadosPor, celulasDe, girar, obstaculosDe, pontoDeUso, posicaoLivre, retanguloDe, solidosDe,
+  ROTACOES, bloqueadosPor, celulasDe, frenteDe, girar, obstaculosDe, pontoDeUso, posicaoLivre, retanguloDe, solidosDe,
   validarPosicao,
   type Objeto, type Rotacao,
 } from '../src/regras/construcao';
@@ -28,11 +28,13 @@ describe('área ocupada', () => {
     ]);
   });
 
-  it('o ponto de uso fica na célula em frente ao meio, do lado da frente', () => {
-    expect(pontoDeUso(kit(4, 3, 'sul'))).toEqual({ x: 176, y: 176 });
-    expect(pontoDeUso(kit(4, 3, 'norte'))).toEqual({ x: 176, y: 80 });
-    expect(pontoDeUso(kit(4, 3, 'oeste'))).toEqual({ x: 112, y: 144 });
-    expect(pontoDeUso(kit(4, 3, 'leste'))).toEqual({ x: 208, y: 144 });
+  it('a frente é a célula em frente ao meio; quem usa fica em pé ao lado da cadeira', () => {
+    expect(ROTACOES.map((r) => frenteDe(kit(4, 3, r)))).toEqual([
+      { x: 176, y: 176 }, { x: 112, y: 144 }, { x: 176, y: 80 }, { x: 208, y: 144 },
+    ]);
+    expect(ROTACOES.map((r) => pontoDeUso(kit(4, 3, r)))).toEqual([
+      { x: 154, y: 144 }, { x: 143, y: 162 }, { x: 154, y: 112 }, { x: 177, y: 162 },
+    ]);
   });
 });
 
@@ -193,18 +195,20 @@ describe('validarPosicao', () => {
   });
 
   it('aceita fechar só o canto ao lado de uma cadeira, que não faz falta como piso', () => {
-    const deCima = kit(0, 1, 'sul');
-    const deBaixo = kit(0, 3, 'leste');
+    const deCima = kit(13, 1, 'sul');
+    const deBaixo = kit(14, 3, 'oeste');
     const { tamanhos } = separarRegioes(criarMalha(G, obstaculosDe(G, [deCima, deBaixo])));
     expect(tamanhos).toHaveLength(2);
     expect(validarPosicao(deBaixo, [deCima], G)).toBe('valido');
+    // Do outro lado é onde se fica em pé para sentar.
+    expect(validarPosicao(kit(0, 3, 'leste'), [kit(0, 1, 'sul')], G)).toBe('bloqueia-outro');
   });
 
   it('recusa dividir a garagem em duas', () => {
     const estreita = { colunas: 9, linhas: 5, carro: null };
-    const parede = kit(3, 0, 'leste');
+    const parede = kit(4, 0, 'oeste');
     expect(validarPosicao(kit(3, 3, 'norte'), [parede], estreita)).toBe('bloqueia-passagem');
-    expect(validarPosicao(kit(6, 3, 'norte'), [parede], estreita)).toBe('valido');
+    expect(validarPosicao(kit(0, 3, 'norte'), [parede], estreita)).toBe('valido');
   });
 });
 

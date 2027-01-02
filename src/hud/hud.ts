@@ -3,6 +3,7 @@ import { emCampoDeTexto } from '../entrada/teclado';
 import type { Margens } from '../regras/camera';
 import { formatarDinheiro, type Partida } from '../regras/partida';
 import type { Acontecimento } from '../regras/relogio';
+import type { ContaVencida } from '../regras/trabalhos';
 import { Anuncio } from './anuncio';
 import { Aviso } from './aviso';
 import { BotoesMoveis } from './botoes-moveis';
@@ -11,10 +12,13 @@ import { HudAvisos } from './hud-avisos';
 import { HudConstrucao } from './hud-construcao';
 import { HudContextual } from './hud-contextual';
 import { HudDivida } from './hud-divida';
+import { HudExpediente } from './hud-expediente';
 import { HudFalencia } from './hud-falencia';
 import { HudLoja } from './hud-loja';
 import { HudMenu } from './hud-menu';
 import { HudSemana } from './hud-semana';
+import { HudTrabalhos } from './hud-trabalhos';
+import { HudVenda } from './hud-venda';
 import { FECHAR, aoAcionar, focar, icone } from './pecas';
 import './hud.css';
 
@@ -40,9 +44,11 @@ const CONTROLES = `
     </header>
     <dl class="so-teclado">
       <dt>Andar</dt><dd>WASD ou setas</dd>
-      <dt>Andar até um lugar</dt><dd>Clique no chão ou no móvel</dd>
+      <dt>Andar até um lugar</dt><dd>Clique no chão</dd>
       <dt>Ir direto</dt><dd>Clique duplo no chão</dd>
       <dt>Parar</dt><dd>Esc ou botão direito</dd>
+      <dt>Trabalhar</dt><dd>Clique no computador</dd>
+      <dt>Levantar</dt><dd>Esc, WASD ou setas</dd>
       <dt>Mover a câmera</dt><dd>Arraste com o mouse</dd>
       <dt>Zoom</dt><dd>Roda do mouse ou + −</dd>
       <dt>Ver a garagem toda</dt><dd>C</dd>
@@ -53,9 +59,11 @@ const CONTROLES = `
     </dl>
     <dl class="so-toque">
       <dt>Andar</dt><dd>Direcional na tela</dd>
-      <dt>Andar até um lugar</dt><dd>Toque no chão ou no móvel</dd>
+      <dt>Andar até um lugar</dt><dd>Toque no chão</dd>
       <dt>Ir direto</dt><dd>Toque duplo no chão</dd>
       <dt>Parar</dt><dd>Botão Parar</dd>
+      <dt>Trabalhar</dt><dd>Toque no computador</dd>
+      <dt>Levantar</dt><dd>Botão Levantar</dd>
       <dt>Mover a câmera</dt><dd>Arraste com um dedo</dd>
       <dt>Zoom</dt><dd>Pinça com dois dedos</dd>
       <dt>Ver a garagem toda</dt><dd>Botão de enquadrar</dd>
@@ -91,6 +99,10 @@ const CAMERA_E_DICAS = `
     <span class="so-toque">Toque no chão para andar</span>
   </p>
   <p class="painel recado dica-loja" hidden>Abra o menu e compre um computador na loja</p>
+  <p class="painel recado dica-computador" hidden>
+    <span class="so-teclado">Clique no computador para trabalhar</span>
+    <span class="so-toque">Toque no computador para trabalhar</span>
+  </p>
   <p class="painel recado volta" hidden>
     <span class="so-teclado">Clique no jogo para continuar</span>
     <span class="so-toque">Toque no jogo para continuar</span>
@@ -102,6 +114,8 @@ const DURACAO_DESTAQUE = 1000;
 export interface AcoesHud {
   abrirLoja(): void;
   abrirDivida(): void;
+  abrirTrabalhos(): void;
+  abrirConta(conta: ContaVencida): void;
   /** Mostra a última semana do prazo, com a garagem já livre. */
   vencer(): void;
 }
@@ -111,7 +125,7 @@ export interface Quadro {
   /** Em segundos. */
   dt: number;
   andando: boolean;
-  /** Não há destino escolhido, nem o personagem está indo até um. */
+  /** Nada escolhido na garagem, e o personagem não está indo a lugar nenhum nem trabalhando. */
   livre: boolean;
   /** Uma janela grande cobre a garagem. */
   naJanela: boolean;
@@ -129,6 +143,9 @@ export class Hud {
   readonly loja: HudLoja;
   readonly divida: HudDivida;
   readonly falencia: HudFalencia;
+  readonly expediente: HudExpediente;
+  readonly trabalhos: HudTrabalhos;
+  readonly venda: HudVenda;
   private readonly aviso: Aviso;
   private readonly menu: HudMenu;
   private readonly semana: HudSemana;
@@ -136,6 +153,8 @@ export class Hud {
   private readonly anuncio: Anuncio;
   private acoes: AcoesHud | null = null;
   private dinheiro = 0;
+  /** Já aceitou um trabalho nesta partida, e não precisa mais da dica. */
+  private jaTrabalhou = false;
   private esperaDestaque = 0;
   private camera: ControleCamera | null = null;
   private readonly aproximar: HTMLButtonElement;
@@ -153,17 +172,23 @@ export class Hud {
     raiz.insertAdjacentHTML('beforeend', CONTROLES);
     this.anuncio = new Anuncio(raiz);
     const { anuncio } = this;
-    this.avisos = new HudAvisos(
-      raiz, anuncio, () => this.acoes?.abrirDivida(), () => this.acoes?.vencer(),
-    );
+    this.avisos = new HudAvisos(raiz, anuncio, {
+      verDivida: () => this.acoes?.abrirDivida(),
+      verTrabalhos: () => this.acoes?.abrirTrabalhos(),
+      verConta: (conta) => this.acoes?.abrirConta(conta),
+      vencer: () => this.acoes?.vencer(),
+    });
     raiz.insertAdjacentHTML('beforeend', CAMERA_E_DICAS);
     this.moveis = new BotoesMoveis(raiz);
     this.contextual = new HudContextual(raiz);
     this.andar = new HudAndar(raiz, this.contextual, this.moveis, anuncio);
     this.aviso = new Aviso(raiz);
     this.construcao = new HudConstrucao(raiz, this.contextual, this.moveis, anuncio, this.aviso);
+    this.expediente = new HudExpediente(raiz, anuncio);
     this.loja = new HudLoja(raiz, anuncio);
     this.divida = new HudDivida(raiz, anuncio);
+    this.trabalhos = new HudTrabalhos(raiz, anuncio);
+    this.venda = new HudVenda(raiz);
     this.falencia = new HudFalencia(raiz);
     this.aproximar = this.achar('[data-acao=aproximar]');
     this.afastar = this.achar('[data-acao=afastar]');
@@ -202,6 +227,7 @@ export class Hud {
     this.menu.avisar(false);
     this.anuncio.dizer('');
     (document.activeElement as HTMLElement | null)?.blur();
+    this.jaTrabalhou = false;
     this.escreverDinheiro(partida.dinheiro);
     window.clearTimeout(this.esperaDestaque);
     this.achar('.dinheiro').classList.remove('mudou');
@@ -214,6 +240,7 @@ export class Hud {
   contar(acontecimentos: readonly Acontecimento[]): void {
     for (const a of acontecimentos) {
       if (a.tipo === 'nova-semana' || a.tipo === 'ultima-semana' || a.tipo === 'multa') this.avisos.receber(a);
+      if (a.tipo === 'trabalho-entregue' || a.tipo === 'prazo-vencido' || a.tipo === 'trabalho-novo') this.avisos.receber(a);
       if (a.tipo === 'multa') this.menu.avisar(true);
     }
   }
@@ -235,9 +262,19 @@ export class Hud {
     this.menu.avisar(true);
   }
 
-  /** Recado curto na garagem. */
-  recado(texto: string): void {
+  /** O jogador abriu a lista, e o aviso de trabalho novo não tem mais o que dizer. */
+  trabalhosVistos(): void {
+    this.avisos.descartarTrabalhoNovo();
+  }
+
+  /** Recado curto na garagem. `lido` é o do leitor de tela, se for outro. */
+  recado(texto: string, lido = texto): void {
     this.aviso.mostrar(texto);
+    this.dizer(lido);
+  }
+
+  /** Só para o leitor de tela. */
+  dizer(texto: string): void {
     this.anuncio.dizer(texto);
   }
 
@@ -275,8 +312,10 @@ export class Hud {
     const pedirVolta = ausente && !andando && !construindo && !naJanela && !this.aviso.visivel;
     this.achar('.volta').hidden = !pedirVolta;
     this.raiz.classList.toggle('com-volta', pedirVolta);
-    this.achar('.dica-loja').hidden =
-      !vazia || ocupado || !dica.contains('sumir') || this.aviso.visivel || pedirVolta;
+    const semDica = ocupado || !dica.contains('sumir') || this.aviso.visivel || pedirVolta;
+    this.achar('.dica-loja').hidden = !vazia || semDica;
+    if (partida.trabalhos.atual) this.jaTrabalhou = true;
+    this.achar('.dica-computador').hidden = vazia || this.jaTrabalhou || semDica;
     this.semana.atualizar(partida, pausado);
     this.menu.atualizar(partida);
     const controles = !this.achar('#controles').hidden;

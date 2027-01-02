@@ -1,4 +1,4 @@
-import { CELULA } from './garagem';
+import { CELULA, areaPiso, type Garagem } from './garagem';
 import type { Retangulo } from './geometria';
 import type { Partida } from './partida';
 
@@ -9,6 +9,9 @@ export interface Carro {
 }
 
 export const CARRO_INICIAL: Readonly<Carro> = { coluna: 6, linha: 0 };
+
+/** O que a venda paga, em centavos. */
+export const PRECO_DO_CARRO = 450_00;
 
 export const MODELO_CARRO = {
   colunas: 4,
@@ -36,9 +39,26 @@ export function solidoDoCarro(carro: Carro): Retangulo {
   return { ...solido, x: x + solido.x, y: y + solido.y };
 }
 
-/** Tira o carro da garagem e libera o lugar. Diz se havia um. Ainda não mexe no dinheiro. */
-export function retirarCarro(partida: Partida): boolean {
-  if (!partida.garagem.carro) return false;
+/** O piso entre o carro e a parede da frente. */
+export function frenteDoCarro(carro: Carro, g: Garagem): Retangulo {
+  const { x, y, largura, altura } = areaDoCarro(carro);
+  return { x, y: y + altura, largura, altura: areaPiso(g).altura - y - altura };
+}
+
+export type RecusaVenda = 'falida' | 'ultima-chance' | 'sem-carro';
+
+/** Por que o carro não pode ser vendido agora, ou nulo se pode. */
+export function recusaDeVender({ falida, ultimaChance, garagem }: Partida): RecusaVenda | null {
+  if (falida) return 'falida';
+  if (ultimaChance) return 'ultima-chance';
+  return garagem.carro ? null : 'sem-carro';
+}
+
+/** Paga o carro e libera o lugar dele, uma vez só. Se recusar, nada muda. */
+export function venderCarro(partida: Partida): RecusaVenda | null {
+  const recusa = recusaDeVender(partida);
+  if (recusa) return recusa;
   partida.garagem.carro = null;
-  return true;
+  partida.dinheiro += PRECO_DO_CARRO;
+  return null;
 }

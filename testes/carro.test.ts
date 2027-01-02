@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaDoCarro, retirarCarro, solidoDoCarro } from '../src/regras/carro';
+import { PRECO_DO_CARRO, areaDoCarro, frenteDoCarro, recusaDeVender, solidoDoCarro, venderCarro } from '../src/regras/carro';
 import {
   ROTACOES, analisarPiso, celulasDe, obstaculosDe, pontoDeUso, posicaoLivre, retanguloDe, sugerirLugar, validarPosicao,
   type Objeto,
@@ -9,7 +9,7 @@ import { comprar } from '../src/regras/loja';
 import { ModoAndar } from '../src/regras/modo-andar';
 import { ModoConstrucao } from '../src/regras/modo-construcao';
 import { encontrarColisao, mover } from '../src/regras/movimento';
-import { maximoParaPagar } from '../src/regras/divida';
+import { maximoParaPagar, pagar } from '../src/regras/divida';
 import { criarPartida } from '../src/regras/partida';
 import { encontrarRota } from '../src/regras/rota';
 
@@ -57,20 +57,47 @@ describe('carro na garagem', () => {
     expect(validarPosicao(kit(4, 1, 'leste'), [], garagem)).toBe('sem-acesso');
   });
 
-  it('ao retirar, o lugar fica livre na hora, uma vez só, sem mexer no resto', () => {
+  it('a venda paga uma vez só e libera o lugar na hora, sem mexer no resto', () => {
     const partida = criarPartida();
     const antes = structuredClone(partida);
     expect(validarPosicao(kit(7, 1), [], partida.garagem)).toBe('no-carro');
-    expect(retirarCarro(partida)).toBe(true);
-    expect(retirarCarro(partida)).toBe(false);
-    expect(partida).toEqual({ ...antes, garagem: { ...antes.garagem, carro: null } });
+    expect(venderCarro(partida)).toBeNull();
+    expect(venderCarro(partida)).toBe('sem-carro');
+    expect(partida).toEqual({ ...antes, dinheiro: 1000_00 + PRECO_DO_CARRO, garagem: { ...antes.garagem, carro: null } });
     expect(validarPosicao(kit(7, 1), [], partida.garagem)).toBe('valido');
     expect(encontrarColisao({ x: 256, y: 80 }, obstaculosDe(partida.garagem, []))).toBeUndefined();
     expect(criarPartida().garagem.carro).not.toBeNull();
   });
 
-  it('não conta como computador: a reserva do primeiro kit continua', () => {
-    expect(maximoParaPagar(criarPartida())).toBe(700_00);
+  it('não se vende depois da falência nem na última chance', () => {
+    const falida = { ...criarPartida(), falida: true };
+    const ultima = { ...criarPartida(), ultimaChance: { sobra: 0 } };
+    for (const partida of [falida, ultima]) {
+      const antes = structuredClone(partida);
+      expect(venderCarro(partida)).toBe(recusaDeVender(partida));
+      expect(partida).toEqual(antes);
+      expect(recusaDeVender(partida)).not.toBeNull();
+    }
+  });
+
+  it('não conta como computador, e com o dinheiro da venda dá para quitar e ainda comprar um', () => {
+    const partida = criarPartida();
+    expect(maximoParaPagar(partida)).toBe(700_00);
+    venderCarro(partida);
+    expect(maximoParaPagar(partida)).toBe(1000_00);
+    expect(pagar(partida, 1000_00).recusa).toBeNull();
+    expect(comprar(partida, 'kit-basico')).toBeNull();
+  });
+
+  it('a compra não tampa a frente dele se houver lugar ao lado', () => {
+    const { garagem, personagem } = criarPartida();
+    const r = retanguloDe(sugerirLugar({ id: 1, tipo: 'kit-basico' }, personagem, [], garagem).objeto);
+    const frente = frenteDoCarro(garagem.carro!, garagem);
+    expect(frente).toEqual({ x: 192, y: 160, largura: 128, altura: 160 });
+    expect(r.x + r.largura <= frente.x || r.x >= frente.x + frente.largura).toBe(true);
+    // Sem lado, vale a frente.
+    const estreita = { colunas: 4, linhas: 10, carro: { coluna: 0, linha: 0 } };
+    expect(sugerirLugar({ id: 1, tipo: 'kit-basico' }, { x: 64, y: 300 }, [], estreita)).toMatchObject({ temLugar: true });
   });
 
   it('a compra sempre acha lugar fora dele, de qualquer ponto, e o personagem chega ao kit e dá a volta', () => {

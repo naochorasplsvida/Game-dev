@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Caminhada } from '../src/regras/caminhada';
 import {
-  ROTACOES, analisarPiso, direcaoDeUso, pontoDeUso, validarPosicao, type Objeto, type Piso, type Rotacao,
+  ROTACOES, analisarPiso, direcaoDeUso, frenteDe, pontoDeUso, validarPosicao, type Objeto, type Piso, type Rotacao,
 } from '../src/regras/construcao';
 import { GARAGEM_INICIAL, centro } from '../src/regras/garagem';
 import type { Vetor } from '../src/regras/geometria';
@@ -86,12 +86,13 @@ describe('encontrarRota', () => {
     expect(encontrarRota(piso, centro(G), { x: 400, y: 281.5 })).toEqual([{ x: 400, y: 281.5 }]);
   });
 
-  it('contorna o kit até a frente do computador, nas quatro rotações', () => {
+  it('contorna o kit até o lado da cadeira, nas quatro rotações', () => {
     for (const rotacao of ROTACOES) {
       const o = kit(7, 4, rotacao);
       const piso = analisarPiso(G, [o]);
       const uso = pontoDeUso(o);
-      const atras = { x: 2 * 256 - uso.x, y: 2 * 160 - uso.y };
+      const frente = frenteDe(o);
+      const atras = { x: 2 * 256 - frente.x, y: 2 * 160 - frente.y };
       const rota = encontrarRota(piso, atras, uso)!;
       expect(rota.length).toBeGreaterThan(1);
       expect(rota.at(-1)).toEqual(uso);
@@ -234,7 +235,7 @@ describe('ModoAndar', () => {
       expect(modo.estado.tipo).toBe('livre');
       expect(partida.personagem).toMatchObject(pontoDeUso(o));
     }
-    expect(ROTACOES.map((r) => direcaoDeUso(kit(0, 0, r)))).toEqual(['norte', 'leste', 'sul', 'oeste']);
+    expect(ROTACOES.map((r) => direcaoDeUso(kit(0, 0, r)))).toEqual(['leste', 'norte', 'leste', 'norte']);
   });
 
   it('o toque vai até uma célula de distância; mais longe avisa ou não é destino', () => {
@@ -266,6 +267,40 @@ describe('ModoAndar', () => {
     quadro();
     modo.encerrar();
     expect(quadro()).toBeNull();
+  });
+
+  it('vai ao computador pedido; sem pedido, ou sem caminho até ele, vai ao mais perto', () => {
+    const [longe, perto] = [{ ...kit(12, 4), id: 1 }, { ...kit(1, 4), id: 2 }];
+    const { modo, partida, ateParar } = iniciar([longe, perto], { x: 60, y: 60 });
+    expect(modo.irAoComputador(1)).toBe(true);
+    expect(modo.alvo).toEqual(longe);
+    modo.encerrar();
+    expect(modo.irAoComputador(null)).toBe(true);
+    expect(modo.alvo).toEqual(perto);
+    expect(ateParar()).toBe('chegou');
+    expect(partida.personagem).toMatchObject(pontoDeUso(perto));
+
+    // O pedido está do outro lado de um muro, e o outro, deste.
+    const fechado = iniciar([...muro(), { ...kit(12, 4), id: 91 }, { ...kit(1, 4), id: 92 }], { x: 60, y: 60 }).modo;
+    expect(fechado.irAoComputador(91)).toBe(true);
+    expect(fechado.alvo!.id).toBe(92);
+    expect(iniciar([]).modo.irAoComputador(null)).toBe(false);
+  });
+
+  it('o carro tem opções, mas não é destino; vendido, não é mais alvo', () => {
+    const { modo, partida } = iniciar();
+    partida.garagem = { ...partida.garagem, carro: { coluna: 6, linha: 0 } };
+    modo.escolherPonto({ x: 30, y: 30 });
+    modo.andar();
+    modo.escolherCarro();
+    expect([modo.estado, modo.alvo]).toEqual([{ tipo: 'carro' }, null]);
+    modo.andar();
+    expect(modo.estado.tipo).toBe('carro');
+    modo.escolherPonto({ x: -300, y: 0 });
+    expect(modo.estado.tipo).toBe('livre');
+    partida.garagem.carro = null;
+    modo.escolherCarro();
+    expect(modo.estado.tipo).toBe('livre');
   });
 
   it('já no destino, chega na hora', () => {

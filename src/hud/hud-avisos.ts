@@ -1,9 +1,11 @@
+import { TRABALHOS } from '../regras/catalogo-trabalhos';
 import { SEMANA_FALENCIA, type FalhaDoAutomatico } from '../regras/divida';
-import { FilaAvisos, daDivida, type Recado } from '../regras/fila-avisos';
+import { FilaAvisos, daDivida, trabalhoNovo, type Recado } from '../regras/fila-avisos';
 import { PRODUTOS } from '../regras/loja';
 import { faltaAoAutomatico } from '../regras/modo-divida';
 import { EMPRESTIMO, formatarDinheiro, restante, type Partida } from '../regras/partida';
 import { semanaAtual } from '../regras/relogio';
+import type { ContaVencida } from '../regras/trabalhos';
 import type { Anuncio } from './anuncio';
 import { ALERTA, FECHAR, INFORMACAO, aoAcionar, icone } from './pecas';
 import './hud-avisos.css';
@@ -17,10 +19,19 @@ const MODELO = `
     <div>
       <h2></h2>
       <p></p>
-      <button class="botao" type="button" data-acao="ver-divida">Ver a dívida</button>
+      <button class="botao" type="button" data-acao="ver"></button>
     </div>
     <button class="botao" type="button" data-acao="fechar-aviso" aria-label="Fechar aviso" title="Fechar aviso">${FECHAR}</button>
   </section>`;
+
+/** O que os botões dos cartões abrem. */
+export interface AcoesAvisos {
+  verDivida(): void;
+  verTrabalhos(): void;
+  verConta(conta: ContaVencida): void;
+  /** Chegou a vez da última semana do prazo, e a garagem está livre para a janela. */
+  vencer(): void;
+}
 
 type Cartao = Exclude<Recado, { tipo: 'nova-semana' | 'ultima-semana' }>;
 
@@ -28,6 +39,8 @@ type Cartao = Exclude<Recado, { tipo: 'nova-semana' | 'ultima-semana' }>;
 const motivoDaFalha = (falha: NonNullable<FalhaDoAutomatico>): string => (falha.motivo === 'saldo'
   ? `Faltaram ${formatarDinheiro(falha.faltou)} para o pagamento automático.`
   : `O automático não pagou, para guardar ${formatarDinheiro(PRODUTOS['kit-basico'].preco)} do computador.`);
+
+const nomeDo = ({ trabalho }: { trabalho: keyof typeof TRABALHOS }): string => TRABALHOS[trabalho].nome;
 
 /** O que cada cartão diz. O título é opcional. */
 function textos(recado: Cartao): { titulo?: string; texto: string } {
@@ -57,6 +70,18 @@ function textos(recado: Cartao): { titulo?: string; texto: string } {
           : `O prazo venceu. Agora faltam ${formatarDinheiro(recado.restante)}, `
             + `e você tem até o fim da semana ${SEMANA_FALENCIA} para pagar.`,
       };
+    case 'trabalho-entregue':
+      return { titulo: `Trabalho entregue: ${formatarDinheiro(recado.recebido)}`, texto: `${nomeDo(recado)}.` };
+    case 'prazo-vencido':
+      return {
+        titulo: recado.recebido > 0 ? `O prazo acabou: ${formatarDinheiro(recado.recebido)}` : 'O prazo acabou sem pagamento',
+        texto: `${nomeDo(recado)} estava ${recado.pronto}% pronto.`,
+      };
+    case 'trabalho-novo':
+      return {
+        titulo: 'Trabalho novo',
+        texto: `Chegou um pedido: ${nomeDo(recado)}, ${formatarDinheiro(TRABALHOS[recado.trabalho].paga)}.`,
+      };
   }
 }
 
@@ -73,17 +98,16 @@ export class HudAvisos {
   constructor(
     raiz: HTMLElement,
     private readonly anuncio: Anuncio,
-    verDivida: () => void,
-    /** Chegou a vez da última semana do prazo, e a garagem está livre para a janela. */
-    private readonly vencer: () => void,
+    private readonly acoes: AcoesAvisos,
   ) {
     raiz.insertAdjacentHTML('beforeend', MODELO);
     this.central = raiz.querySelector('.central')!;
     this.cartao = raiz.querySelector('.cartao')!;
     aoAcionar(this.achar('[data-acao=fechar-aviso]'), () => this.encerrar());
-    aoAcionar(this.achar('[data-acao=ver-divida]'), () => {
+    aoAcionar(this.achar('[data-acao=ver]'), () => {
+      const acao = this.fila.atual && this.botao(this.fila.atual)?.acao;
       this.encerrar();
-      verDivida();
+      acao?.();
     });
     // O cartão deixa o ponteiro passar para a garagem, então não há eventos dele.
     window.addEventListener('pointermove', (e) => {
@@ -113,6 +137,12 @@ export class HudAvisos {
     this.mostrar(false);
   }
 
+  /** O jogador abriu a lista de trabalhos. */
+  descartarTrabalhoNovo(): void {
+    this.fila.descartar(trabalhoNovo);
+    this.mostrar(false);
+  }
+
   esvaziar(): void {
     this.fila.esvaziar();
     this.falta = null;
@@ -127,7 +157,7 @@ export class HudAvisos {
     }
     if (this.fila.atual?.tipo === 'ultima-semana') {
       this.encerrar();
-      this.vencer();
+      this.acoes.vencer();
     } else this.mostrar(livre);
   }
 
@@ -164,14 +194,26 @@ export class HudAvisos {
       return;
     }
     const { titulo, texto } = textos(recado);
-    const alerta = recado.tipo === 'multa' || (recado.tipo === 'automatico-ligado' && recado.falta > 0);
-    this.achar('.simbolo').innerHTML = alerta ? ALERTA : recado.tipo === 'emprestimo' ? DINHEIRO : INFORMACAO;
+    const alerta = recado.tipo === 'multa' || recado.tipo === 'prazo-vencido' || (recado.tipo === 'automatico-ligado' && recado.falta > 0);
+    this.achar('.simbolo').innerHTML = alerta ? ALERTA
+      : recado.tipo === 'emprestimo' || recado.tipo === 'trabalho-entregue' ? DINHEIRO : INFORMACAO;
     this.cartao.classList.toggle('alerta', alerta);
     this.achar('h2').hidden = !titulo;
     this.achar('h2').textContent = titulo ?? '';
     this.achar('p').textContent = texto;
-    this.achar('[data-acao=ver-divida]').hidden = !daDivida(recado);
+    const botao = this.botao(recado);
+    this.achar('[data-acao=ver]').hidden = !botao;
+    this.achar('[data-acao=ver]').textContent = botao?.texto ?? '';
     this.anuncio.dizer(titulo ? `${titulo}. ${texto}` : texto);
+  }
+
+  private botao(recado: Recado): { texto: string; acao: () => void } | null {
+    if (daDivida(recado)) return { texto: 'Ver a dívida', acao: this.acoes.verDivida };
+    if (recado.tipo === 'prazo-vencido') return { texto: 'Ver a conta', acao: () => this.acoes.verConta(recado) };
+    if (recado.tipo === 'trabalho-entregue' || trabalhoNovo(recado)) {
+      return { texto: 'Ver trabalhos', acao: this.acoes.verTrabalhos };
+    }
+    return null;
   }
 
   /** Quem está lendo, com o mouse sobre o cartão ou o foco nele, não o perde enquanto não houver outro. */

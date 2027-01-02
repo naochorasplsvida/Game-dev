@@ -161,7 +161,7 @@ Calcule a cada quadro, depois da câmera, com o retângulo visível do móvel na
 - **Botões da HUD**, todos, aceitam o segundo dedo: dá para girar ou dar zoom com um dedo enquanto o outro segura o móvel. Confirmar e Cancelar encerram o arraste.
 - **Girar ou usar as setas com o móvel seguro**, tendo o arraste começado ou não, faz o ponteiro passar a segurá-lo no ponto em que está. O móvel não salta no movimento seguinte.
 - **Botão direito** durante o arraste cancela o movimento, e soltar o esquerdo depois não faz nada. Bloqueie o menu do navegador no canvas e na HUD.
-- **Dois toques seguidos em um botão que some** (Andar até, Cancelar, Fechar, Mover, Parar, Confirmar) valem por um. Por 400 ms, um toque na garagem a até 30 px de onde o botão foi acionado é ignorado; em qualquer outro ponto, continua valendo. Cada toque ignorado reinicia o prazo, até 1,2 s depois do primeiro. Quando a tela inteira muda, vale a proteção da seção 22, que é o mesmo mecanismo.
+- **Dois toques seguidos em um botão que some** (Andar até, Sair, Fechar, Mover, Parar, Confirmar) valem por um. Por 400 ms, um toque na garagem a até 30 px de onde o botão foi acionado é ignorado; em qualquer outro ponto, continua valendo. Cada toque ignorado reinicia o prazo, até 1,2 s depois do primeiro. Quando a tela inteira muda, vale a proteção da seção 22, que é o mesmo mecanismo.
 - **Dois toques seguidos em Construir, em Sair ou no botão do menu** também valem por um, pela mesma regra: o botão continua no lugar, e o segundo desfaria o primeiro.
 - **Cursor do mouse na garagem:** `pointer` onde um clique escolhe algo (piso e móveis no modo normal; móveis em construção e selecionado), `grab` no resto e `grabbing` durante o arraste.
 - **Roda do mouse e botões de zoom** funcionam em todos os estados. Se o zoom mudar durante o arraste, o móvel continua sob o ponteiro.
@@ -171,6 +171,8 @@ Calcule a cada quadro, depois da câmera, com o retângulo visível do móvel na
 **Limite do arraste.** O móvel pode passar da parede, para o motivo "Fora da garagem" fazer sentido, mas mantém ao menos uma coluna e uma linha sobre o piso. Vale também para o teclado.
 
 **Borda da tela.** Com o móvel sendo arrastado e o ponteiro a menos de 40 px (toque) ou 24 px (mouse) da borda, a câmera anda para aquele lado e o móvel acompanha o ponteiro. A velocidade vai de 0 a 480 px/s conforme se aproxima da borda. Só acontece se o piso continuar para fora da tela daquele lado; com a garagem inteira visível, a câmera nunca anda sozinha. Para ao soltar.
+
+**Acesso ao computador.** Uma posição só vale se o personagem alcançar a frente do computador e o lugar ao lado da cadeira em que ele se senta, em todos os computadores. O lugar sugerido para um kit novo evita a frente do carro, para não tampar os faróis; só a usa se não houver outro.
 
 ## 6. Indicações na garagem
 
@@ -185,7 +187,7 @@ Desenhadas no piso, abaixo do móvel. Linhas com espessura em px de tela, sem mu
 | Base inválida | movendo | Preenchimento `#ff9d94` a 35% com **listras diagonais**, contorno **tracejado** de 2 px `#ff9d94` com 2 px `#241b2e` por fora |
 | Faixas | movendo | Colunas e linhas da base estendidas até as paredes, branco a 10% |
 | Lugar anterior | movendo, fora da posição original | Contorno pontilhado de 1 px `#f7efe2` |
-| Frente | movendo | Célula de uso (em volta de `pontoDeUso`) com contorno e uma seta apontando para o móvel, em `#f7efe2` com borda `#241b2e`. Listrada como a base inválida quando o motivo é falta de acesso |
+| Frente | movendo | Célula da frente (`frenteDe`) com contorno e uma seta apontando para o móvel, em `#f7efe2` com borda `#241b2e`. Listrada como a base inválida quando o motivo é falta de acesso |
 
 O contorno escuro é obrigatório: verde e vermelho sozinhos não têm contraste suficiente sobre o piso cinza.
 
@@ -327,7 +329,7 @@ Existe um estado por vez.
 | Estado | O que aparece |
 |---|---|
 | **livre** | HUD atual. O jogador anda com teclas ou direcional |
-| **destino** | Marca no piso e HUD contextual com Andar até e Cancelar. O personagem está parado |
+| **destino** | Marca no piso e HUD contextual com Andar até e Sair. O personagem está parado |
 | **andando** | Marca no piso e botão Parar. Sem HUD contextual |
 
 | De | Ação | Para |
@@ -358,7 +360,7 @@ Ordem de decisão:
 
 | Onde tocou | Destino |
 |---|---|
-| **Móvel** (área de toque da seção 5) | `pontoDeUso`: a frente do computador, mesmo tocando atrás ou ao lado dele |
+| **Computador** ou **carro** (área de toque da seção 5) | Não é destino: abre as opções dele (seções 41 e 43). Ao trabalhar, o personagem vai a `pontoDeUso`, ao lado da cadeira |
 | **Personagem** | Não é alvo. Vale o que está atrás dele: móvel ou piso |
 | **Piso** | O ponto tocado, onde ficarão os pés. Não encaixa na grade |
 | **Parede ou fora da garagem** | Nenhum, salvo a tolerância abaixo |
@@ -391,8 +393,8 @@ Mesma aparência da seção 3: botões com altura 46, espaço interno de 4, vão
 
 | Caso | Conteúdo |
 |---|---|
-| Há caminho | **Andar até** (primário, ícone de alfinete de mapa) e **Cancelar** (ícone X). Cerca de 255 × 56 |
-| Não há caminho | Ícone de alerta e "Não há caminho até aqui", 14/18 em `#ff9d94`, em duas linhas (largura máxima do texto de 124, para a HUD caber em 320 px), e o botão **Fechar**. A marca do piso não aparece |
+| Há caminho | **Andar até** (primário, ícone de alfinete de mapa) e **Sair** (ícone X) |
+| Não há caminho | Ícone de alerta e "Não há caminho até aqui", 14/18 em `#ff9d94`, em duas linhas (largura máxima do texto de 124, para a HUD caber em 320 px), e o botão **Sair**. A marca do piso não aparece |
 
 **Posição:** regras da seção 4, com estas diferenças:
 
@@ -402,7 +404,7 @@ Mesma aparência da seção 3: botões com altura 46, espaço interno de 4, vão
 - Se nenhum lado servir, em tela baixa a área livre é: esquerda 158, topo 66, direita 66, base 12. No padrão, a da seção 4.
 - Se a referência sair da tela, a HUD some e volta com ela, como na seção 4. O destino continua escolhido.
 
-**Etapa 4.** O clique no computador mostrará também outras opções. Por isso a HUD deve aceitar uma lista de botões por alvo e calcular a posição pelo tamanho real. Não crie agora opções, espaço vazio nem título.
+O computador e o carro usam a mesma HUD, com os botões deles.
 
 **Celular em pé (320 × 568), destino e andando**
 
@@ -411,7 +413,7 @@ Mesma aparência da seção 3: botões com altura 46, espaço interno de 4, vão
 | [R$ 1.000]                 (=) |   | [R$ 1.000]                 (=) |
 | +----------------------------+ |   | +----------------------------+ |
 | | [kit]                      | |   | | [kit]                      | |
-| |  [ Andar até | x Cancelar ]| |   | |                            | |
+| |  [ Andar até |   x Sair   ]| |   | |                            | |
 | |            ( O )           | |   | |      P ->  ( O )           | |
 | |                 P          | |   | |                            | |
 | +----------------------------+ |   | +----------------------------+ |
@@ -441,8 +443,8 @@ No computador é igual ao celular deitado, sem o direcional. `P` é o personagem
 
 | Indicação | Quando | Aparência |
 |---|---|---|
-| Marca do destino | destino, andando | Anel achatado no piso, centrado no ponto dos pés. Largura: o maior entre 28 px de tela e 24 px do mundo; altura: 60% dela. Linha de 2 px `#f7efe2` com 2 px `#241b2e` por dentro e por fora. Fica na camada das marcas, abaixo de móveis e personagem |
-| Contorno do móvel | destino e andando, se o alvo for um móvel | O mesmo do estado selecionado (seção 6). Mostra o alvo mesmo que o móvel esconda a marca |
+| Marca do destino | destino e andando, no piso | Anel achatado no piso, centrado no ponto dos pés. Largura: o maior entre 28 px de tela e 24 px do mundo; altura: 60% dela. Linha de 2 px `#f7efe2` com 2 px `#241b2e` por dentro e por fora. Fica na camada das marcas, abaixo de móveis e personagem |
+| Contorno do móvel | destino e andando, se o alvo for um móvel | O mesmo do estado selecionado (seção 6), no lugar da marca, que ficaria meio escondida pela cadeira |
 
 - Ao surgir, a marca encolhe de 1,4 para o tamanho normal em 120 ms.
 - O caminho não é desenhado: a garagem é pequena e a marca já mostra aonde ele vai.
@@ -483,7 +485,7 @@ O destino não faz parte da `Partida`: ao recomeçar, o personagem está parado 
 |---|---|---|
 | Tab, Shift+Tab | Todos | Percorre botões e móveis |
 | Enter ou Espaço | Foco em um móvel | Abre a HUD dele |
-| Enter ou Espaço | Foco em Andar até, Cancelar ou Parar | Aciona o botão |
+| Enter ou Espaço | Foco em Andar até, Sair ou Parar | Aciona o botão |
 | WASD ou setas | destino, andando | Assume o controle na hora |
 | Esc | destino, andando | Cancela ou para |
 
@@ -492,10 +494,10 @@ O destino não faz parte da `Partida`: ao recomeçar, o personagem está parado 
 
 | Momento | Foco (com `preventScroll`) |
 |---|---|
-| Abrir a HUD ou trocar o destino | Andar até, ou Fechar se não houver caminho |
+| Abrir a HUD ou trocar o destino | Andar até, ou Sair se não houver caminho |
 | Andar até | Parar |
-| Cancelar, parar ou chegar, alvo móvel | Botão do móvel |
-| Cancelar, parar ou chegar, alvo no piso | Nenhum elemento |
+| Sair, parar ou chegar, alvo móvel | Botão do móvel |
+| Sair, parar ou chegar, alvo no piso | Nenhum elemento |
 | WASD, setas ou direcional | Nenhum elemento |
 | Jogador levou o foco para outro botão durante a caminhada | Não mexa ao chegar |
 
@@ -512,10 +514,10 @@ Ordem do Tab: a da seção 38.
 | Lugar | Teclado | Toque |
 |---|---|---|
 | Dica inicial | Clique no chão ou use WASD para andar | Toque no chão para andar |
-| HUD contextual | Andar até, Cancelar | igual |
-| HUD sem caminho | Não há caminho até aqui / Fechar | igual |
+| HUD contextual | Andar até, Sair | igual |
+| HUD sem caminho | Não há caminho até aqui / Sair | igual |
 | Botão da caminhada | Parar | igual |
-| `title` dos botões | Andar até (Enter), Cancelar (Esc), Fechar (Esc), Parar (Esc) | sem uso |
+| `title` dos botões | Andar até (Enter), Sair (Esc), Parar (Esc) | sem uso |
 
 **Só para leitor de tela**
 
@@ -528,13 +530,13 @@ Ordem do Tab: a da seção 38.
 | Parar por botão, Esc ou botão direito | Parou. |
 | Sem caminho | Não há caminho até aqui. |
 
-Cancelar a HUD ou assumir com WASD não anuncia nada.
+Sair da HUD ou assumir com WASD não anuncia nada.
 
 **Painel Controles.** Na primeira seção, logo depois de "Andar", entram três linhas:
 
 | | Teclado | Toque |
 |---|---|---|
-| Andar até um lugar | Clique no chão ou no móvel | Toque no chão ou no móvel |
+| Andar até um lugar | Clique no chão | Toque no chão |
 | Ir direto | Clique duplo no chão | Toque duplo no chão |
 | Parar | Esc ou botão direito | Botão Parar |
 
@@ -561,7 +563,7 @@ Nas mesmas telas da seção 10:
 
 O projeto dessas telas está nas seções 42 a 51.
 
-- **O computador deixa de ter "Andar até"** quando mostrar "Trabalhos rápidos" e "Criar jogo". Até lá continua, porque é a única opção dele. No chão, nada muda.
+- **O computador não tem "Andar até".** Tem "Trabalhos rápidos" e "Criar jogo", este apagado até a Etapa 4C. No chão, nada muda.
 - **O painel acima do computador mostra só o progresso** do trabalho rápido ou da criação do jogo.
 
 # Loja (Etapa 3)
@@ -1367,6 +1369,8 @@ Os cartões `aviso-multa` e `aviso-falencia` deixam de existir. Entram ou mudam:
 | Falência, faltou saldo ao automático | Falência | Faltou saldo para o pagamento automático. O prazo acabou e sua empresa fechou as portas. |
 | Falência, depois de Encerrar partida | Falência | A dívida não foi paga. Sua empresa fechou as portas. |
 
+**Na semana 15, a reserva não vale para quem tem a dívida inteira.** O automático, Quitar tudo e a última chance aceitam, para ninguém falir tendo o dinheiro. Antes disso, e para pagar só uma parte, ela continua.
+
 Se for a reserva que barrar o automático no fim da semana 15, a falência usa o texto normal da seção 37. Quem quita na última chance lê "terminou na semana 15".
 
 Medido nas telas da seção 39: o cartão mais alto, o da reserva, tem 195 de altura em 320 × 568 e 176 em 568 × 320. O texto do automático em "Dívida quitada!" deixa a janela com 320 e 286, e o mais longo da falência, com 370 e 287. Nada é cortado nem rola.
@@ -1422,14 +1426,9 @@ Tocar no carro, ou Tab até ele e Enter, abre a HUD contextual (seção 13), com
 | Botão | Situação |
 |---|---|
 | **Vender carro** (ícone de carro) | Abre a confirmação. Sem destaque: não é o que se espera que todos façam |
-| **Fechar** (ícone X) | Provisório, no lugar de "Sair", até o dono dizer o que ele faz |
+| **Sair** (ícone X) | Só fecha a HUD |
 
-**"Sair", pendente com o dono.** Não crie o botão antes da resposta.
-
-| Se quiser dizer | Como fica |
-|---|---|
-| Fechar o menu | "Sair" toma o lugar de "Fechar", igual em tudo. Nada mais muda |
-| Sair da garagem de carro | "Sair" é uma ação nova, e "Fechar" continua como terceiro botão, só com o ícone X. Antes, falta definir aonde ele vai, o que acontece lá, se o tempo corre e o que ocorre com um trabalho em andamento |
+**"Sair" é o mesmo texto nas HUDs do carro, do computador e do chão.** O "Sair" da construção não confunde: fica no painel de canto e só existe naquele modo, em que essas três HUDs não aparecem. Lá, a HUD do móvel selecionado continua com "Fechar", para não haver dois "Sair" na mesma tela.
 
 - **Distância:** vender não exige ir até o carro, como comprar não exige ir à loja. O personagem não anda.
 - **Abre e fecha** como a HUD de destino: tocar no carro durante a caminhada para o personagem; Esc, botão direito, toque em outro lugar, WASD e direcional a fecham. Toque duplo no carro vale por um.
@@ -1446,23 +1445,23 @@ Tocar no carro, ou Tab até ele e Enter, abre a HUD contextual (seção 13), com
 | carro não pode ser comprado de |
 | novo. O lugar dele fica livre  |
 | para móveis.                   |
-| Você recebe  R$ 400            |
-| Seu saldo    R$ 700 > R$ 1.100 |
+| Você recebe  R$ 450            |
+| Seu saldo    R$ 700 > R$ 1.150 |
 |--------------------------------|
 | [Ficar com o carro]  [ Vender ]|
 +--------------------------------+
 ```
 
-R$ 400 é só exemplo. O preço vem das regras, e o botão não entra no jogo antes de o dono defini-lo.
+O preço, R$ 450, está em um lugar só: `PRECO_DO_CARRO`, em `src/regras/carro.ts`. O automático da dívida e a falência não contam o carro como dinheiro: quem quiser usá-lo precisa vendê-lo antes.
 
 | Ação | Resultado |
 |---|---|
 | Ficar com o carro, X, Esc, botão direito ou toque fora | Fecha. Nada muda. Foco no botão do carro |
-| Vender | O dinheiro entra uma vez só, o carro some, o lugar fica livre na hora para andar e construir. Recado (seção 26): "Carro vendido por R$ 400.". O painel do dinheiro ganha a borda de 1 s. Foco em nenhum elemento |
+| Vender | O dinheiro entra uma vez só, o carro some, o lugar fica livre na hora para andar e construir. Recado (seção 26): "Carro vendido por R$ 450.". O painel do dinheiro ganha a borda de 1 s. Foco em nenhum elemento |
 
 - Proteção de 400 ms ao abrir e ao fechar a janela (seção 22).
 - Com o carro vendido, não sobra alvo, botão no Tab nem opção de menu.
-- O leitor de tela ouve "Carro vendido. Saldo: R$ 1.100.".
+- O leitor de tela ouve "Carro vendido. Saldo: R$ 1.150.".
 
 **Conferir:** vender com dois toques rápidos, com Enter segurado e durante a caminhada; tocar no lugar vazio logo depois da venda (vira destino no chão); HUD sem cobrir o direcional em 568 × 320; colocar um móvel onde o carro estava; nova partida traz o carro de volta.
 
@@ -1489,18 +1488,18 @@ Tocar no computador não faz o personagem andar. Abre a HUD contextual com os bo
 
 | Situação | Botões, de cima para baixo |
 |---|---|
-| Sem trabalho aceito | **Trabalhos rápidos** (primário), **Fechar** |
-| Trabalho aceito, personagem longe ou em pé | **Continuar trabalho** (primário), **Trabalhos rápidos**, **Fechar** |
-| Trabalhando | **Trabalhos rápidos** (primário), **Fechar** |
+| Sem trabalho aceito | **Trabalhos rápidos** (primário), **Criar jogo** (apagado), **Sair** |
+| Trabalho aceito, personagem longe ou em pé | **Continuar trabalho** (primário), **Trabalhos rápidos**, **Criar jogo** (apagado), **Sair** |
+| Trabalhando | **Trabalhos rápidos** (primário), **Criar jogo** (apagado), **Sair** |
 
-Mede 201 × 104, ou 209 × 152 com três botões. Em coluna porque três botões lado a lado não cabem em 320 px.
+Em coluna porque três botões lado a lado não cabem em 320 px. O fundo é quase opaco: em 320 × 568 e 568 × 320, conforme o lugar do computador, não sobra espaço livre para ela, que então fica por cima dele.
 
 - **"Andar até" sai do computador.** No chão, nada muda. Quem quiser só ir até lá toca no chão.
-- **Criar jogo não aparece até a Etapa 4C,** nem bloqueado, nem com "em breve". Entra como segundo botão quando funcionar; a coluna já comporta quatro.
+- **Criar jogo aparece apagado até a Etapa 4C,** com "Em breve" ao lado do nome. Tocar nele não faz nada, e a HUD continua aberta. O Tab chega até ele, e o leitor de tela diz "Criar jogo, Em breve, indisponível" (`aria-disabled`).
 - **Trabalhos rápidos** abre a janela na hora, de qualquer lugar da garagem. O personagem só vai ao computador para trabalhar.
-- **Aceitar ou Continuar trabalho** leva o personagem ao computador tocado. É a caminhada da seção 14, com marca, contorno e Parar, e ao chegar ele se senta e começa. Se for interrompida, ele fica em pé e o trabalho, em pausa.
+- **Aceitar ou Continuar trabalho** leva o personagem ao computador tocado. É a caminhada da seção 14, com contorno e Parar, e ao chegar ele se senta e começa. Se for interrompida, ele fica em pé e o trabalho, em pausa.
 - **Sem caminho:** o trabalho continua aceito. Vale o aviso "Não há caminho até aqui" da seção 13.
-- Com mais de um computador, o trabalho é do jogador, não da máquina: pode continuar em qualquer uma.
+- Com mais de um computador, o trabalho é do jogador, não da máquina: pode continuar em qualquer uma. Se não houver caminho até a tocada, ou se a lista foi aberta por um aviso, ele vai à mais próxima que alcança. O progresso fica sobre a última usada.
 - **Dica:** depois do primeiro computador colocado e até o primeiro trabalho aceito, o lugar da dica mostra "Clique no computador para trabalhar" ("Toque", no celular), com as condições da seção 21.
 
 ## 44. Lista de trabalhos
@@ -1535,7 +1534,7 @@ Janela grande, com o quadro da seção 34. Título "Trabalhos rápidos".
 | Tela baixa | Duas colunas; reputação, multa e trabalho atual na largura toda |
 
 - Pagamento e tempo **já contam o nível do jogador**. É o que ele vai receber e gastar.
-- **Linha de alerta,** uma só: "Não dá tempo de terminar", se o tempo for maior que o prazo; senão, "Difícil para você". Nenhuma impede de aceitar.
+- **Linha de alerta,** uma só: "Não dá tempo de terminar", se o tempo for maior que o prazo; senão, "Difícil para você". Nenhuma impede de aceitar. Entra na parte 3: os trabalhos de agora sempre cabem no prazo.
 - A ordem é a de chegada, com os novos no fim, para nada trocar de lugar.
 - O meio rola, com o esmaecido da seção 23. Não há filtros: são no máximo 6.
 - **A lista não muda com a janela aberta,** porque o tempo para. Nenhum trabalho some na frente do jogador nem entre ver e aceitar. Fechar e abrir em seguida mostra a mesma lista.
@@ -1575,7 +1574,7 @@ Janela grande, com o quadro da seção 34. Título "Trabalhos rápidos".
 
 | Ação | Resultado |
 |---|---|
-| **Aceitar trabalho** | Fecha a janela e o personagem vai ao computador. Recado: "Trabalho aceito." |
+| **Aceitar trabalho** | Fecha a janela e o personagem vai ao computador. Só o leitor de tela ouve "Trabalho aceito.": Parar ocupa o lugar do recado |
 | Aceitar com outro em andamento | Bloqueado (seção 3). Linha acima dos botões: "Termine o trabalho atual antes". Na parte 4: "Termine ou desista do trabalho atual antes" |
 | Voltar, Esc, botão direito ou toque fora | Lista, na mesma rolagem |
 | X | Fecha a janela |
@@ -1643,7 +1642,7 @@ Tocar no trabalho atual, na lista, abre:
 | Se vencer | só a parte pronta, com desconto |
 | No prazo | +3 pontos |
 
-Botões: **Desistir** (parte 4) e **Continuar** (primário). Continuar fecha a janela e o personagem vai trabalhar; se já estiver sentado, só fecha.
+Botões: **Desistir** (parte 4; até lá, **Voltar**) e **Continuar** (primário). Continuar fecha a janela e o personagem vai trabalhar; se já estiver sentado, só fecha.
 
 **Desistir do trabalho?** Nada é cobrado antes de confirmar.
 
@@ -1704,6 +1703,7 @@ Cartões da seção 33, na mesma fila. Um resultado de trabalho ocupa **um cart�
 - Um aviso de trabalho novo substitui outro do mesmo tipo que ainda espera. O resultado descarta "Volte ao trabalho" e "Não dá mais tempo".
 - Abrir a lista descarta "Trabalho novo". Desistir descarta os avisos daquele trabalho.
 - O painel do dinheiro ganha a borda de 1 s quando entra um pagamento.
+- A pergunta do vencimento adia o resultado de um trabalho, mas não o descarta: o cartão vem depois dela.
 - Entrega no último instante da semana: o pagamento entra e o cartão vem antes de "Semana 13".
 
 **Conta do trabalho** (Ver a conta), janela grande:
@@ -1760,8 +1760,8 @@ Botões: **Ver trabalhos** e **Fechar** (primário). "Valor combinado" já conta
 Nas telas da seção 10 e em 768 × 1024, só com o que existe em cada parte:
 
 1. Nada é cortado nem se sobrepõe, com "Mecânica simples de luta", "Modo para dois jogadores" e R$ 12.345.678,90. Só a lista rola.
-2. Em 568 × 320, o painel de trabalho não cobre o piso, e a HUD do computador cabe com três botões.
-3. Nenhum botão sem função: "Criar jogo" não existe antes da 4C.
+2. Em 568 × 320, o painel de trabalho não cobre o piso, e a HUD do computador cabe com quatro botões, mesmo que por cima dele.
+3. "Criar jogo" não faz nada antes da 4C, nem por toque, nem por Enter.
 4. A lista não muda com a janela aberta, e fechar e abrir não sorteia de novo.
 5. Aceitar leva o personagem ao computador e começa sozinho. Interromper a caminhada deixa o trabalho em pausa, com 0%.
 6. Levantar por cada caminho da seção 46 e continuar retoma do mesmo ponto. Janelas não levantam.
