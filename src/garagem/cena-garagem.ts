@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import carro from '../assets/carro.png';
 import exterior from '../assets/exterior.png';
 import ferramentas from '../assets/ferramentas.png';
 import janela from '../assets/janela.png';
@@ -18,6 +19,7 @@ import type { Teclado } from '../entrada/teclado';
 import type { Hud } from '../hud/hud';
 import { deveIgnorar, protegerTudo } from '../hud/pecas';
 import type { Margens } from '../regras/camera';
+import { retirarCarro } from '../regras/carro';
 import { obstaculosDe } from '../regras/construcao';
 import { areaPiso, areaTotal } from '../regras/garagem';
 import type { Retangulo, Vetor } from '../regras/geometria';
@@ -27,6 +29,7 @@ import { criarPartida, type Partida } from '../regras/partida';
 import { Relogio, type Acontecimento } from '../regras/relogio';
 import { Andar } from './andar';
 import { CAMADA } from './camadas';
+import { DesenhoCarro } from './carro';
 import { Construcao } from './construcao';
 import { Divida } from './divida';
 import { desenharGaragem } from './desenho';
@@ -56,6 +59,9 @@ export class CenaGaragem extends Phaser.Scene {
   loja!: Loja;
   divida!: Divida;
   moveis!: Moveis;
+  private carro!: DesenhoCarro;
+  /** Ainda não há como selecionar o carro: falta a HUD com as opções dele. */
+  carroSelecionado = false;
   private janelas!: Janelas;
   private falencia!: JanelaGrande;
   private relogio!: Relogio;
@@ -81,7 +87,7 @@ export class CenaGaragem extends Phaser.Scene {
 
   preload(): void {
     const imagens = {
-      exterior, ferramentas, janela, mancha, parede, piso, portao, sombra, topo,
+      carro, exterior, ferramentas, janela, mancha, parede, piso, portao, sombra, topo,
       'quadro-luz': quadroLuz,
     };
     for (const [chave, url] of Object.entries(imagens)) this.load.image(chave, url);
@@ -113,14 +119,15 @@ export class CenaGaragem extends Phaser.Scene {
     textura.refresh();
     this.add.image(total.x, total.y, 'garagem').setOrigin(0).setDepth(CAMADA.garagem);
 
-    this.obstaculos = obstaculosDe(garagem, this.partida.objetos);
+    this.atualizarObstaculos();
     this.personagem = new Personagem(this, this.partida.personagem);
 
     this.camera = new ControleCamera(this.game.canvas, this.cenario());
     const { hud, teclado, joystick } = this.deps;
     this.moveis = new Moveis(this);
+    this.carro = new DesenhoCarro(this);
     this.naTela = new NaTela(
-      this, this.partida, this.camera, this.moveis, hud.contextual, this.deps.densidade,
+      this, this.partida, this.camera, this.moveis, this.carro, hud.contextual, this.deps.densidade,
     );
     const comum = {
       cena: this,
@@ -143,7 +150,7 @@ export class CenaGaragem extends Phaser.Scene {
       hud: hud.construcao,
       aoEntrar: () => this.andar.interromper(),
       aoConfirmar: () => {
-        this.obstaculos = obstaculosDe(this.partida.garagem, this.partida.objetos);
+        this.atualizarObstaculos();
         const { x, y } = this.partida.personagem;
         this.personagem.posicao = { x, y };
       },
@@ -230,6 +237,15 @@ export class CenaGaragem extends Phaser.Scene {
     });
   }
 
+  /** O carro sai, e o lugar dele fica livre na hora. */
+  retirarCarro(): void {
+    if (retirarCarro(this.partida)) this.atualizarObstaculos();
+  }
+
+  private atualizarObstaculos(): void {
+    this.obstaculos = obstaculosDe(this.partida.garagem, this.partida.objetos);
+  }
+
   /** Mostra o que as regras contaram, no relógio ou em uma resposta do jogador. */
   private contar(acontecimentos: readonly Acontecimento[]): void {
     this.deps.hud.contar(acontecimentos);
@@ -289,6 +305,8 @@ export class CenaGaragem extends Phaser.Scene {
   /** Marcas, contorno e HUD ao lado do alvo, com a câmera já no lugar. */
   private desenharMarcas(dt: number): void {
     this.construcao.desenhar();
+    this.carro.mostrar(this.partida.garagem.carro, this.construcao.modo.estado.tipo === 'movendo');
+    this.carro.contornar(this.carroSelecionado, this.naTela.px * 2);
     this.andar.desenhar(dt);
     this.moveis.contornar(this.quemManda.contornado, this.naTela.px * 2);
     this.deps.hud.moveis.posicionar(

@@ -438,7 +438,7 @@ test('com vários móveis, cada motivo aparece no caso certo e dá para andar at
     }
   }, lugar);
   const texto = jogo.locator('.situacao > span');
-  await preparar(jogo, [[1, 0, 'sul'], [5, 0, 'sul']]);
+  await preparar(jogo, [[1, 0, 'sul'], [5, 0, 'sul']], { garagem: { colunas: 16, linhas: 10, carro: null } });
   await comprar(jogo);
   await mover([2, 0, 'sul']);
   await expect(texto).toHaveText('Ocupado por outro móvel');

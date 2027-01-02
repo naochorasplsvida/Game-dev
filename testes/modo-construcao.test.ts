@@ -7,6 +7,8 @@ import { criarPartida, type Partida } from '../src/regras/partida';
 
 function iniciar() {
   const partida = criarPartida();
+  partida.garagem.carro = null;
+  Object.assign(partida.personagem, { x: 256, y: 160 });
   partida.objetos = [
     { id: 1, tipo: 'kit-basico', coluna: 1, linha: 1, rotacao: 'sul' },
     { id: 2, tipo: 'kit-basico', coluna: 10, linha: 5, rotacao: 'leste' },
@@ -152,8 +154,8 @@ describe('colocar um móvel comprado', () => {
   });
 
   it('sugere um lugar válido perto do personagem, sem cobri-lo e sem tocar na partida', () => {
-    for (const personagem of [{ x: 256, y: 160 }, { x: 12, y: 8 }, { x: 500, y: 312 }]) {
-      const { partida, modo } = comprado([{ id: 7, tipo: 'kit-basico', coluna: 6, linha: 2, rotacao: 'sul' }]);
+    for (const personagem of [{ x: 256, y: 240 }, { x: 12, y: 8 }, { x: 500, y: 312 }]) {
+      const { partida, modo } = comprado([{ id: 7, tipo: 'kit-basico', coluna: 6, linha: 6, rotacao: 'sul' }]);
       Object.assign(partida.personagem, personagem);
       modo.colocarCompra();
       const { objeto, validade, previa: p, semLugar } = previa(modo);
@@ -173,11 +175,11 @@ describe('colocar um móvel comprado', () => {
       modo.levarPara(-1, 0);
       expect(modo.confirmar()).toBe(false);
       expect(partida.compraPendente).not.toBeNull();
-      modo.levarPara(7, 4); // em cima do personagem
+      modo.levarPara(7, 6); // em cima do personagem
       expect(modo.confirmar()).toBe(true);
       expect(modo.confirmar()).toBe(false);
-      expect(partida.objetos).toEqual([{ id: 1, tipo: 'kit-basico', coluna: 7, linha: 4, rotacao: 'sul' }]);
-      expect(partida).toMatchObject({ dinheiro: 700_00, compraPendente: null, personagem: { x: 256, y: 196 } });
+      expect(partida.objetos).toEqual([{ id: 1, tipo: 'kit-basico', coluna: 7, linha: 6, rotacao: 'sul' }]);
+      expect(partida).toMatchObject({ dinheiro: 700_00, compraPendente: null, personagem: { x: 256, y: 260 } });
       expect(modo.estado.tipo).toBe(dentro ? 'construcao' : 'normal');
     }
   });

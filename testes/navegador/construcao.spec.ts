@@ -91,14 +91,14 @@ test('toque duplo em Construir entra ou sai uma vez só', async ({ jogo, hasTouc
 test('seleciona, arrasta, gira e confirma, sem mexer na câmera', async ({ jogo, hasTouch }) => {
   const antes = await estado(jogo);
   await pegar(jogo, hasTouch);
-  await arrastar(jogo, 8, 3, hasTouch);
+  await arrastar(jogo, 9, 4, hasTouch);
   await botao(jogo, 'Girar').click();
-  expect(await situacao(jogo)).toMatchObject({ lugar: [9, 3, 'oeste'], validade: 'valido' });
+  expect(await situacao(jogo)).toMatchObject({ lugar: [10, 4, 'oeste'], validade: 'valido' });
   await expect(jogo.locator('.situacao span')).toHaveText('Pode ficar aqui');
   expect(JSON.parse((await situacao(jogo)).gravado)[0]).toMatchObject({ coluna: 1, linha: 0 });
 
   await botao(jogo, 'Confirmar').click();
-  expect(await situacao(jogo)).toMatchObject({ modo: 'construcao', lugar: [9, 3, 'oeste'] });
+  expect(await situacao(jogo)).toMatchObject({ modo: 'construcao', lugar: [10, 4, 'oeste'] });
   await expect(jogo.locator('.canto')).toContainText('Móvel posicionado.');
   await expect(jogo.locator('.canto')).toContainText('em um móvel para mudá-lo de lugar.');
   await botao(jogo, 'Sair da construção').click();
@@ -173,21 +173,21 @@ test('o que está fora do móvel continua movendo a câmera', async ({ jogo, has
 
 test('confirmar sobre o personagem o afasta, e o móvel segura quem anda', async ({ jogo, hasTouch }) => {
   await pegar(jogo, hasTouch);
-  await arrastar(jogo, 6, 4, hasTouch); // mesa de x = 224 a 320 e y = 128 a 166; ele está em 256, 160
+  await arrastar(jogo, 6, 6, hasTouch); // mesa de x = 224 a 320 e y = 192 a 230; ele está em 256, 240
   await botao(jogo, 'Confirmar').click();
-  // Vai para a frente do kit, fora de toda a área dele, que termina em y = 192.
-  await expect.poll(async () => (await estado(jogo)).y).toBe(192 + 4);
+  // Vai para a frente do kit, fora de toda a área dele, que termina em y = 256.
+  await expect.poll(async () => (await estado(jogo)).y).toBe(256 + 4);
   expect((await estado(jogo)).x).toBe(256);
   await botao(jogo, 'Sair da construção').click();
 
   await jogo.keyboard.down('KeyW');
-  await expect.poll(async () => (await estado(jogo)).y).toBe(185 + 4); // encostado na cadeira
+  await expect.poll(async () => (await estado(jogo)).y).toBe(249 + 4); // encostado na cadeira
   await expect.poll(async () => (await estado(jogo)).animacao).toBe('parado-4');
   await jogo.keyboard.up('KeyW');
 
   // Sai pela esquerda, sobe e volta: a lateral da mesa também segura.
   await jogo.evaluate(() => {
-    window.__jogo.cena.personagem.posicao = { x: 190, y: 140 };
+    window.__jogo.cena.personagem.posicao = { x: 190, y: 204 };
   });
   await jogo.keyboard.down('KeyD');
   await expect.poll(async () => (await estado(jogo)).x).toBe(224 - 9);
@@ -334,10 +334,10 @@ test.describe('mouse e teclado', () => {
     await jogo.mouse.move(x, y);
     await jogo.mouse.down();
     await semQuadros(jogo, async () => {
-      await jogo.mouse.move(x + celula * 5, y + celula * 3);
+      await jogo.mouse.move(x + celula * 5, y + celula * 5);
       await jogo.mouse.up();
     });
-    expect(await lugar(jogo)).toEqual([6, 3, 'sul']);
+    expect(await lugar(jogo)).toEqual([6, 5, 'sul']);
 
     // Enter no meio do arraste também confirma onde o ponteiro está.
     const agora = await movel(jogo);
@@ -348,7 +348,7 @@ test.describe('mouse e teclado', () => {
       await jogo.keyboard.press('Enter');
     });
     await jogo.mouse.up();
-    expect(await situacao(jogo)).toMatchObject({ modo: 'construcao', lugar: [8, 3, 'sul'] });
+    expect(await situacao(jogo)).toMatchObject({ modo: 'construcao', lugar: [8, 5, 'sul'] });
   });
 
   test('girar ou usar as setas antes de o arraste começar não faz o móvel saltar', async ({ jogo }) => {

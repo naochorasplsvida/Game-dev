@@ -72,7 +72,7 @@ describe('mover', () => {
   });
 
   it('acompanha uma garagem ampliada', () => {
-    const maior = { colunas: 24, linhas: 14 };
+    const maior = { colunas: 24, linhas: 14, carro: null };
     const p = mover(centro(maior), { x: 9999, y: 0 }, paredes(maior));
     expect(p.x).toBe(24 * 32 - CORPO.largura / 2);
   });

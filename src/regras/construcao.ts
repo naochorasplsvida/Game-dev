@@ -1,3 +1,4 @@
+import { areaDoCarro, solidoDoCarro } from './carro';
 import { direcaoDe, type Direcao } from './direcao';
 import { CELULA, areaPiso, paredes, type Garagem } from './garagem';
 import type { Retangulo, Vetor } from './geometria';
@@ -54,7 +55,7 @@ export interface Objeto {
 }
 
 export type Validade =
-  | 'valido' | 'fora' | 'ocupado'
+  | 'valido' | 'fora' | 'ocupado' | 'no-carro'
   /** O corpo do personagem não alcança a frente do próprio objeto, ou a de outro. */
   | 'sem-acesso' | 'bloqueia-outro'
   /** O piso fica dividido em partes sem passagem entre elas. */
@@ -142,8 +143,12 @@ function manterCentro(inicio: number, antes: number, depois: number, limite: num
 }
 
 export function obstaculosDe(g: Garagem, objetos: readonly Objeto[]): Retangulo[] {
-  return [...paredes(g), ...objetos.flatMap(solidosDe)];
+  return [...paredes(g), ...(g.carro ? [solidoDoCarro(g.carro)] : []), ...objetos.flatMap(solidosDe)];
 }
+
+/** Tudo o que ocupa o piso e onde nenhum móvel novo pode ficar. */
+const areasOcupadas = (g: Garagem, objetos: readonly Objeto[]): Retangulo[] =>
+  [...(g.carro ? [areaDoCarro(g.carro)] : []), ...objetos.map(retanguloDe)];
 
 /** O piso em que se pode andar, já separado em regiões que não se comunicam. */
 export function analisarPiso(g: Garagem, objetos: readonly Objeto[]) {
@@ -173,13 +178,14 @@ export function validarPosicao(objeto: Objeto, objetos: readonly Objeto[], g: Ga
   }
 
   const outros = objetos.filter((o) => o.id !== objeto.id);
+  if (g.carro && sobrepoe(r, areaDoCarro(g.carro))) return 'no-carro';
   if (outros.some((o) => sobrepoe(r, retanguloDe(o)))) return 'ocupado';
 
   const todos = [...outros, objeto];
   const { malha, doNo, principal, alcancavel } = analisarPiso(g, todos);
   if (!alcancavel(pontoDeUso(objeto))) return 'sem-acesso';
   if (!outros.every((o) => alcancavel(pontoDeUso(o)))) return 'bloqueia-outro';
-  const areas = todos.map(retanguloDe);
+  const areas = areasOcupadas(g, todos);
   const dividido = doNo.some(
     (regiao, no) =>
       regiao !== -1 && regiao !== principal && !areas.some((a) => contem(a, posicaoDoNo(malha, no))),
@@ -237,7 +243,7 @@ export function posicaoLivre(
   const { obstaculos, alcancavel } = analisarPiso(g, objetos);
   if (alcancavel(posicao) && !encontrarColisao(posicao, [retanguloDe(posto)])) return { ...posicao };
 
-  const areas = objetos.map(retanguloDe);
+  const areas = areasOcupadas(g, objetos);
   const piso = areaPiso(g);
   const candidatos = pontosEncostados(posicao, [...obstaculos, ...areas]).filter((p) => contem(piso, p));
   const livre =

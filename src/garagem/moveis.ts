@@ -1,32 +1,27 @@
 import type Phaser from 'phaser';
 import { CATALOGO, ROTACOES, retanguloDe, type Objeto, type Rotacao } from '../regras/construcao';
 import type { Retangulo, Vetor } from '../regras/geometria';
+import { Contorno } from './contorno';
 
 /** Quadros de src/assets/kit-basico.png, um por rotação, na ordem de ROTACOES. */
 export const QUADRO_KIT = { largura: 128, altura: 144 };
 /** Borda de baixo da área ocupada dentro do quadro. */
 const BASE = 140;
-const SILHUETA = 'kit-silhueta';
 const DURACAO_VOLTA = 150;
-
-const VIZINHOS = [
-  [-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1],
-] as const;
 
 /** Desenho dos objetos da partida e do contorno do que está selecionado. */
 export class Moveis {
   private readonly sprites = new Map<number, Phaser.GameObjects.Sprite>();
-  private readonly contorno: Phaser.GameObjects.Image[];
+  private readonly contorno: Contorno;
   /** Onde há desenho em cada quadro, em pixels a partir da base central. */
   private readonly desenho: Record<Rotacao, Retangulo>;
 
   constructor(private readonly cena: Phaser.Scene) {
-    this.desenho = this.criarSilhueta();
-    this.contorno = [0x241b2e, 0xf7efe2].flatMap((cor) =>
-      VIZINHOS.map(() =>
-        cena.add.image(0, 0, SILHUETA).setOrigin(0.5, BASE / QUADRO_KIT.altura).setTint(cor).setVisible(false),
-      ),
-    );
+    this.contorno = new Contorno(cena, 'kit-basico', QUADRO_KIT, BASE / QUADRO_KIT.altura);
+    this.desenho = Object.fromEntries(ROTACOES.map((rotacao, i) => {
+      const caixa = this.contorno.caixas[i]!;
+      return [rotacao, { ...caixa, x: caixa.x - QUADRO_KIT.largura / 2, y: caixa.y - BASE }];
+    })) as Record<Rotacao, Retangulo>;
   }
 
   /**
@@ -66,16 +61,7 @@ export class Moveis {
   /** `espessura` é a de cada uma das duas linhas, em pixels do mundo. */
   contornar(o: Objeto | null, espessura: number): void {
     const sprite = o && this.sprites.get(o.id);
-    this.contorno.forEach((imagem, i) => {
-      imagem.setVisible(Boolean(sprite));
-      if (!sprite) return;
-      const [dx, dy] = VIZINHOS[i % VIZINHOS.length]!;
-      const distancia = espessura * (i < VIZINHOS.length ? 2 : 1);
-      imagem
-        .setFrame(sprite.frame.name)
-        .setPosition(sprite.x + dx * distancia, sprite.y + dy * distancia)
-        .setDepth(sprite.depth - 0.1);
-    });
+    this.contorno.mostrar(sprite ?? null, espessura);
   }
 
   /** Desenho inteiro mais a base, em pixels do mundo. */
@@ -99,34 +85,6 @@ export class Moveis {
       .setOrigin(0.5, BASE / QUADRO_KIT.altura);
     this.sprites.set(id, sprite);
     return sprite;
-  }
-
-  /** Versão branca e sem a sombra do chão, que serve de contorno e de medida do desenho. */
-  private criarSilhueta(): Record<Rotacao, Retangulo> {
-    const { largura, altura } = QUADRO_KIT;
-    const { textures } = this.cena;
-    if (textures.exists(SILHUETA)) textures.remove(SILHUETA);
-    const textura = textures.createCanvas(SILHUETA, largura * ROTACOES.length, altura)!;
-    const ctx = textura.getContext();
-    ctx.drawImage(textures.get('kit-basico').getSourceImage() as HTMLImageElement, 0, 0);
-    const imagem = ctx.getImageData(0, 0, largura * ROTACOES.length, altura);
-    const caixas = ROTACOES.map((rotacao, i) => {
-      textura.add(i, 0, i * largura, 0, largura, altura);
-      let [x0, y0, x1, y1] = [largura, altura, 0, 0];
-      for (let y = 0; y < altura; y++) {
-        for (let x = 0; x < largura; x++) {
-          const p = (y * largura * ROTACOES.length + i * largura + x) * 4;
-          const cheio = imagem.data[p + 3]! > 200;
-          imagem.data.fill(cheio ? 255 : 0, p, p + 4);
-          if (!cheio) continue;
-          [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x + 1), Math.max(y1, y + 1)];
-        }
-      }
-      return [rotacao, { x: x0 - largura / 2, y: y0 - BASE, largura: x1 - x0, altura: y1 - y0 }];
-    });
-    ctx.putImageData(imagem, 0, 0);
-    textura.refresh();
-    return Object.fromEntries(caixas) as Record<Rotacao, Retangulo>;
   }
 }
 

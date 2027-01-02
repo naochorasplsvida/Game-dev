@@ -44,6 +44,7 @@ const SITUACAO: Record<Validade, string> = {
   valido: 'Pode ficar aqui',
   fora: 'Fora da garagem',
   ocupado: 'Ocupado por outro móvel',
+  'no-carro': 'O carro ocupa este lugar',
   'sem-acesso': 'Sem acesso ao computador',
   'bloqueia-outro': 'Bloqueia outro computador',
   'bloqueia-passagem': 'Bloqueia a passagem',

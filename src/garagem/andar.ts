@@ -135,13 +135,15 @@ export class Andar {
 
   private clicavel(ponto: Vetor): boolean {
     const { camera, naTela, partida } = this.amb;
-    return Boolean(naTela.objetoEm(ponto)) || contem(areaPiso(partida.garagem), camera.paraMundo(ponto));
+    if (naTela.objetoEm(ponto)) return true;
+    return !naTela.noCarro(ponto) && contem(areaPiso(partida.garagem), camera.paraMundo(ponto));
   }
 
   private tocar(naTela: Vetor, { fim: instante, comMouse }: Toque): void {
     const ponto = this.amb.camera.paraMundo(naTela);
     if (this.repetir(ponto, instante)) return;
     const objeto = this.amb.naTela.objetoEm(naTela);
+    if (!objeto && this.amb.naTela.noCarro(naTela)) return this.tocarNoCarro();
     this.escolher(() => {
       if (objeto) this.modo.escolherObjeto(objeto.id);
       else this.modo.escolherPonto(ponto);
@@ -149,6 +151,11 @@ export class Andar {
     const { estado } = this.modo;
     const limites = comMouse ? DUPLO.mouse : DUPLO.toque;
     this.ultimo = objeto || estado.tipo !== 'destino' ? null : { estado, ponto, instante, limites };
+  }
+
+  /** O carro ainda não tem opções: o toque só desfaz a escolha de um lugar, como fora da garagem. */
+  private tocarNoCarro(): void {
+    if (this.modo.estado.tipo === 'destino') this.desistir();
   }
 
   /**

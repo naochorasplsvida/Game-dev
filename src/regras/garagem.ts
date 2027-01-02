@@ -1,3 +1,4 @@
+import type { Carro } from './carro';
 import type { Retangulo, Vetor } from './geometria';
 
 /** Lado de uma célula do piso, em pixels do mundo. */
@@ -10,15 +11,18 @@ export const ESPESSURA_PAREDE = 16;
 const ESPESSURA_SOLIDA = 64;
 
 /**
- * Tamanho da garagem em células. Piso, paredes, colisão, câmera e desenho
- * derivam daqui, então ampliar a garagem é só mudar estes números.
+ * Tamanho da garagem em células, e o que já faz parte dela. Piso, paredes, colisão,
+ * câmera e desenho derivam daqui, então ampliar a garagem é só mudar estes números.
  */
 export interface Garagem {
   colunas: number;
   linhas: number;
+  /** Ocupa parte do piso. Nulo depois de sair. */
+  carro: Carro | null;
 }
 
-export const GARAGEM_INICIAL: Garagem = { colunas: 16, linhas: 10 };
+/** Ainda sem o carro, que entra com a partida. */
+export const GARAGEM_INICIAL: Garagem = { colunas: 16, linhas: 10, carro: null };
 
 /** Área em que se pode andar. A origem do mundo é o canto superior esquerdo do piso. */
 export function areaPiso(g: Garagem): Retangulo {

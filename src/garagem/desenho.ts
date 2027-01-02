@@ -61,7 +61,7 @@ export function desenharGaragem(
       ctx.fillRect(x, y, gasto === 9 ? 3 : 4, 2);
     }
   }
-  ctx.drawImage(imagem('mancha'), meio - 66, 96);
+  ctx.drawImage(imagem('mancha'), meio - 28, 96); // sob o motor do carro, e só aparece quando ele sai
 
   // Claridade da janela, desenhada linha a linha para manter os pixels inteiros.
   const xJanela = largura - 112;

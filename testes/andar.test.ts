@@ -202,6 +202,7 @@ describe('Caminhada', () => {
 describe('ModoAndar', () => {
   const iniciar = (objetos = [kit(7, 4)], posicao: Vetor = { x: 100, y: 160 }) => {
     const partida = criarPartida();
+    partida.garagem = { ...G };
     partida.objetos = objetos;
     Object.assign(partida.personagem, posicao);
     const modo = new ModoAndar(partida);

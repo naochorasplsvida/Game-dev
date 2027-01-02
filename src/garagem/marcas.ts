@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { areaDoCarro } from '../regras/carro';
 import { pontoDeUso, retanguloDe, type Objeto, type Rotacao } from '../regras/construcao';
 import { CELULA, areaPiso, type Garagem } from '../regras/garagem';
 import type { Retangulo } from '../regras/geometria';
@@ -46,6 +47,7 @@ export class Marcas {
       }
     }
 
+    if (garagem.carro) this.area(areaDoCarro(garagem.carro), VERMELHO, true);
     const valido = validade === 'valido';
     this.area(base, valido ? VERDE : VERMELHO, !valido);
 

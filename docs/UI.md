@@ -199,6 +199,7 @@ Uma por vez. A prioridade é a da tabela, igual à de `validarPosicao`.
 |---|---|---|---|
 | `fora` | Fora da garagem | Triângulo com exclamação | `#ff9d94` |
 | `ocupado` | Ocupado por outro móvel | Triângulo com exclamação | `#ff9d94` |
+| `no-carro` | O carro ocupa este lugar | Triângulo com exclamação | `#ff9d94` |
 | `sem-acesso` | Sem acesso ao computador | Triângulo com exclamação | `#ff9d94` |
 | `valido` | Pode ficar aqui | Marca de certo | `#7ddba3` |
 
@@ -781,6 +782,7 @@ Substitui a tabela da seção 7. A prioridade é a ordem das linhas.
 | A compra não cabe em nenhum lugar (`semLugar`), com a posição inválida | Não cabe na garagem |
 | `fora` | Fora da garagem |
 | `ocupado` | Ocupado por outro móvel |
+| `no-carro` | O carro ocupa este lugar |
 | Frente do próprio móvel sem acesso | Sem acesso ao computador |
 | Frente de outro móvel sem acesso | Bloqueia outro computador |
 | Piso dividido em partes sem passagem | Bloqueia a passagem |

@@ -15,6 +15,7 @@ it('a partida nova sobrevive a JSON e não divide dados com outra', () => {
   const original = structuredClone(partida);
   partida.objetos.push({ id: 9, tipo: 'kit-basico', coluna: 0, linha: 0, rotacao: 'sul' });
   partida.garagem.colunas = 99;
+  partida.garagem.carro!.coluna = 0;
   partida.divida.pago = 1;
   partida.estoque['kit-basico'] = 0;
   expect(criarPartida()).toEqual(original);

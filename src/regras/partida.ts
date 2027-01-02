@@ -1,10 +1,11 @@
+import { CARRO_INICIAL } from './carro';
 import type { Objeto, TipoObjeto } from './construcao';
 import type { Direcao } from './direcao';
-import { GARAGEM_INICIAL, centro, type Garagem } from './garagem';
+import { GARAGEM_INICIAL, type Garagem } from './garagem';
 import { ESTOQUE_INICIAL, type CompraPendente } from './loja';
 
 /** Aumentar sempre que o formato de `Partida` mudar. */
-export const VERSAO_PARTIDA = 4;
+export const VERSAO_PARTIDA = 5;
 
 /** Estado da partida, só com dados que cabem em JSON. Dinheiro é sempre em centavos inteiros. */
 export interface Partida {
@@ -46,6 +47,9 @@ export const restante = ({ total, pago }: Divida): number => total - pago;
 /** O dinheiro do começo é o do empréstimo. */
 export const EMPRESTIMO = 1000_00;
 
+/** Na frente do carro, no meio do piso que sobra até a parede. */
+const INICIO = { x: 256, y: 240 };
+
 export function criarPartida(): Partida {
   return {
     versao: VERSAO_PARTIDA,
@@ -56,8 +60,8 @@ export function criarPartida(): Partida {
     divida: { total: EMPRESTIMO, multa: 0, pago: 0, automatico: false },
     estoque: { ...ESTOQUE_INICIAL },
     compraPendente: null,
-    personagem: { ...centro(GARAGEM_INICIAL), direcao: 'sul' },
-    garagem: { ...GARAGEM_INICIAL },
+    personagem: { ...INICIO, direcao: 'sul' },
+    garagem: { ...GARAGEM_INICIAL, carro: { ...CARRO_INICIAL } },
     objetos: [],
   };
 }

@@ -2,10 +2,11 @@ import type Phaser from 'phaser';
 import type { ControleCamera } from '../entrada/controle-camera';
 import type { HudContextual } from '../hud/hud-contextual';
 import type { Tela } from '../regras/camera';
-import { retanguloDe, type Objeto } from '../regras/construcao';
+import { contem, retanguloDe, type Objeto } from '../regras/construcao';
 import { deslocamentoParaMostrar } from '../regras/espaco-tela';
 import type { Retangulo, Vetor } from '../regras/geometria';
 import type { Partida } from '../regras/partida';
+import type { DesenhoCarro } from './carro';
 import { profundidade, type Moveis } from './moveis';
 
 /** Em pixels CSS. */
@@ -18,6 +19,7 @@ export class NaTela {
     private readonly partida: Partida,
     private readonly camera: ControleCamera,
     private readonly moveis: Moveis,
+    private readonly carro: DesenhoCarro,
     private readonly hud: HudContextual,
     /** Pixels do canvas por pixel CSS. */
     readonly densidade: () => number,
@@ -33,6 +35,11 @@ export class NaTela {
     return this.partida.objetos
       .filter((o) => this.acerta(o, ponto))
       .sort((a, b) => profundidade(b) - profundidade(a))[0];
+  }
+
+  /** Um móvel na frente do carro vem antes: consultar `objetoEm` primeiro. */
+  noCarro(ponto: Vetor): boolean {
+    return this.partida.garagem.carro !== null && contem(this.camera.paraTela(this.carro.area()), ponto);
   }
 
   acerta(o: Objeto, ponto: Vetor): boolean {

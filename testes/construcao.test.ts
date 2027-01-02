@@ -201,7 +201,7 @@ describe('validarPosicao', () => {
   });
 
   it('recusa dividir a garagem em duas', () => {
-    const estreita = { colunas: 9, linhas: 5 };
+    const estreita = { colunas: 9, linhas: 5, carro: null };
     const parede = kit(3, 0, 'leste');
     expect(validarPosicao(kit(3, 3, 'norte'), [parede], estreita)).toBe('bloqueia-passagem');
     expect(validarPosicao(kit(6, 3, 'norte'), [parede], estreita)).toBe('valido');
@@ -224,7 +224,7 @@ describe('posicaoLivre', () => {
 
   it('fica ao lado da cadeira se não houver piso fora da área', () => {
     const o = kit(0, 0);
-    expect(posicaoLivre({ x: 20, y: 20 }, o, [o], { colunas: 3, linhas: 2 })).toEqual({ x: 20, y: 42 });
+    expect(posicaoLivre({ x: 20, y: 20 }, o, [o], { colunas: 3, linhas: 2, carro: null })).toEqual({ x: 20, y: 42 });
   });
 
   it('nunca escolhe um canto fechado, mesmo que seja o mais perto', () => {

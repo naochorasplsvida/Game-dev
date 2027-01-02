@@ -23,6 +23,8 @@ const recomecar = (page: Page, kits?: Kit[], personagem?: Ponto) =>
       partida: {
         ...partida,
         personagem: { ...partida.personagem, ...personagem },
+        // Os kits destes testes ficam no meio do piso, no lugar do carro.
+        garagem: { ...partida.garagem, carro: kits ? null : partida.garagem.carro },
         objetos: kits?.map(([coluna, linha, rotacao], i) => ({ id: i + 1, tipo: 'kit-basico', coluna, linha, rotacao }))
           ?? partida.objetos,
       },
@@ -58,7 +60,7 @@ const botao = (page: Page, nome: string) => page.getByRole('button', { name: nom
 /** Um lugar visível fora da garagem: abaixo dela na tela em pé, ao lado na deitada. */
 const foraDaGaragem = (page: Page): Ponto => {
   const { width, height } = page.viewportSize()!;
-  return width > height ? { x: -60, y: 100 } : { x: 256, y: 380 };
+  return width > height ? { x: -60, y: 100 } : { x: 256, y: 430 };
 };
 
 /**
@@ -89,7 +91,7 @@ async function semRastro(page: Page) {
   const desenhado = await page.evaluate(() =>
     window.__jogo.cena.children.list.filter((o) => {
       if (o.type === 'Graphics') return (o as Phaser.GameObjects.Graphics).commandBuffer.length > 0;
-      return o.type === 'Image' && (o as Phaser.GameObjects.Image).texture.key === 'kit-silhueta'
+      return o.type === 'Image' && (o as Phaser.GameObjects.Image).texture.key === 'kit-basico-silhueta'
         && (o as Phaser.GameObjects.Image).visible;
     }).length,
   );
@@ -209,7 +211,7 @@ test('cada forma de cancelar e de parar', async ({ jogo, hasTouch }) => {
     await cancelar();
     await semRastro(jogo);
   }
-  expect(await pes(jogo)).toEqual({ x: 256, y: 160 });
+  expect(await pes(jogo)).toEqual({ x: 256, y: 240 });
 
   for (const parar of hasTouch ? [clicar('Parar')] : [clicar('Parar'), esc, direito]) {
     const { x } = await pes(jogo);
@@ -224,7 +226,7 @@ test('cada forma de cancelar e de parar', async ({ jogo, hasTouch }) => {
   }
 
   // O comando do jogador vale na hora, e a caminhada não volta.
-  await recomecar(jogo, undefined, { x: 256, y: 160 });
+  await recomecar(jogo, undefined, { x: 256, y: 240 });
   await andarAte(jogo, longe, hasTouch);
   await expect.poll(async () => (await pes(jogo)).x).toBeGreaterThan(260);
   const soltar = hasTouch ? await direcional(jogo) : () => jogo.keyboard.up('KeyA');
@@ -257,14 +259,14 @@ async function tocarNoPiso(page: Page) {
 test('tocar em outro ponto no meio do caminho para e pergunta de novo', async ({ jogo, hasTouch }) => {
   await andarAte(jogo, { x: 480, y: 300 }, hasTouch);
   await expect.poll(async () => (await pes(jogo)).x).toBeGreaterThan(262);
-  await tocar(jogo, { x: 250, y: 100 }, hasTouch); // longe de onde estava Andar até
+  await tocar(jogo, { x: 100, y: 120 }, hasTouch); // longe de onde estava Andar até
   await expect.poll(() => modo(jogo)).toBe('destino');
   await expect(botao(jogo, 'Parar')).toBeHidden();
   await continuaParado(jogo);
   await botao(jogo, 'Andar até').click();
   await ateChegar(jogo);
-  expect((await pes(jogo)).x).toBeCloseTo(250, 0);
-  expect((await pes(jogo)).y).toBeCloseTo(100, 0);
+  expect((await pes(jogo)).x).toBeCloseTo(100, 0);
+  expect((await pes(jogo)).y).toBeCloseTo(120, 0);
 });
 
 test('entrar na construção e recomeçar no meio da caminhada não deixam nada para trás', async ({ jogo, hasTouch }) => {

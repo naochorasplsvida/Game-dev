@@ -1,8 +1,8 @@
 import { estado, expect, garagemInteiraVisivel, test } from './apoio';
 
-test('começa no centro, com a garagem inteira visível e o dinheiro na tela', async ({ jogo }) => {
+test('começa na frente do carro, com a garagem inteira visível e o dinheiro na tela', async ({ jogo }) => {
   const s = await estado(jogo);
-  expect([s.x, s.y]).toEqual([256, 160]);
+  expect([s.x, s.y]).toEqual([256, 240]);
   expect(s.animacao).toBe('parado-0');
   await expect.poll(() => garagemInteiraVisivel(jogo)).toBe(true);
   await expect(jogo.locator('.dinheiro strong')).toHaveText(/R\$\s1\.000/);

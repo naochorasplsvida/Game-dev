@@ -229,6 +229,7 @@ it('em sequências longas, dinheiro, móveis e estoque sempre fecham', () => {
   for (let semente = 1; semente <= 40; semente++) {
     const ate = sorteio(semente);
     const partida = iniciar({ divida: { ...QUITADA } });
+    if (semente % 2) partida.garagem.carro = null; // o piso livre é outro
     const relogio = new Relogio(partida);
     const modo = new ModoConstrucao(partida);
     // Contas feitas por fora, sem usar o que está sendo testado.

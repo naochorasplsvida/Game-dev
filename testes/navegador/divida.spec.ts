@@ -177,7 +177,7 @@ test('cada aviso aparece depois da semana, espera quem está ocupado e leva à d
     const r = e.getBoundingClientRect();
     const { camera } = window.__jogo.cena;
     // Com o zoom aumentado, há piso embaixo do texto.
-    Object.assign(camera.vista, { zoom: camera.vista.zoom * 2.5, y: 250 });
+    Object.assign(camera.vista, { zoom: camera.vista.zoom * 2.5, x: 400, y: 250 });
     return { x: r.left + r.width / 2, y: r.top + 10 };
   });
   await tempoDeJogo(jogo, 50);
@@ -939,7 +939,7 @@ for (const [width, height, projeto] of TAMANHOS) test(`em ${width} x ${height}, 
     const { camera, andar } = window.__jogo.cena;
     const erros: string[] = [];
     window.__jogo.desproteger();
-    for (const [x, y] of [[80, 20], [40, 40], [256, 30], [480, 40], [256, 160], [60, 290], [470, 290]] as const) {
+    for (const [x, y] of [[80, 20], [40, 40], [256, 180], [480, 40], [256, 240], [60, 290], [470, 290]] as const) {
       andar.interromper(); // para não parecer o segundo toque de um duplo
       const p = camera.paraTela({ x, y, largura: 0, altura: 0 });
       camera.gestos.aoTocar!(p, { comeco: performance.now(), fim: performance.now(), comMouse: false });
