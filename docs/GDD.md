@@ -615,6 +615,12 @@ Fora do modo de construção, clicar no computador abre uma pequena HUD ao lado 
 
 No computador, essas opções substituem "Andar até": se o personagem estiver longe, ele vai até lá sozinho antes de começar a trabalhar.
 
+### Carro
+
+**[decidido]** A garagem começa com um carro entre as faixas amarelas, na frente do portão: colunas 6 a 9 e linhas 0 a 4 da grade. O visual é de um carro antigo, dos anos 60 ou 70, levemente sujo e com ferrugem em algumas partes. Tocar nele abre a HUD contextual com duas opções: "Sair" e "Vender carro".
+
+*(pendente com o dono)* O que "Sair" faz e por quanto o carro é vendido.
+
 ### Habilidades
 
 O personagem tem três habilidades, cada uma com seu nível: **Programação**, **Arte** e **Design**. Elas sobem com o trabalho e valem tanto para os trabalhos rápidos quanto para os jogos próprios.

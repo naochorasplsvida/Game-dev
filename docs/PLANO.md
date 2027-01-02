@@ -87,7 +87,12 @@ Pronto quando: o menu geral abre a loja e a dívida, e só mostra seções que f
 
 Concluída. Falta testar em aparelho real, Safari, Firefox e leitor de tela real. Sem renda até a 4B, a partida normal não pode ser quitada depois de comprar o computador. Com a página ampliada a 300%, o cartão da multa ainda cobre a câmera.
 
+**Carro na garagem** (pedido do dono, antes da 4B): desenho (`designer-2d`), HUD com "Sair" e "Vender carro" (`ui-ux`), valor (`balanceamento`), lugar, colisão e venda (`programador`). Ver `docs/GDD.md`, seção 18.
+
 **Etapa 4B. Trabalhos rápidos e habilidades**
+
+Em partes, a pedido do dono, começando pelos menus e HUDs. O link só recebe botões que já funcionam.
+
 1. Regras da reputação (`game-designer`), valores simulados (`balanceamento`), telas (`ui-ux`), animações do personagem (sentar, digitar, mouse, coçar a cabeça, pensar, levantar) e do monitor, nas quatro rotações (`designer-2d`) e código (`programador`)
 
 Pronto quando: a lista muda sozinha com o tempo; o trabalho pausa ao levantar e continua ao voltar; prazo, parte pronta e dificuldade mudam o pagamento; a reputação muda os trabalhos oferecidos; as habilidades sobem; dá para comprar o kit e quitar a dívida no prazo jogando bem, e falir jogando mal.
