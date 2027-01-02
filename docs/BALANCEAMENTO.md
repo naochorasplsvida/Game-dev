@@ -25,29 +25,30 @@ O jogador começa com os R$ 1.000 que deve. Com um kit de R$ 300, precisa ganhar
 
 ## Trabalhos
 
-Valores de R$ 60 e R$ 100 e seus nomes: [dono]. O resto: [proposta]. Os outros nomes são provisórios.
+Nomes e valores da mecânica de luta (R$ 60) e do script de corrida (R$ 100): [dono]. O resto: [proposta], com nomes, habilidades e descrições do `game-designer`.
 
-| Trabalho | Faixa | Paga | Minutos de jogo | Prazo | Pontos | Minutos reais a 3x |
-|---|---|---|---|---|---|---|
-| Corrigir erro na pontuação | Fácil | R$ 15 | 1,5 | 1 semana | +1 | 0:30 |
-| Desenhar ícones | Fácil | R$ 20 | 2 | 1 | +1 | 0:40 |
-| Ajustar pulo | Fácil | R$ 30 | 3 | 2 | +2 | 1:00 |
-| Tela de menu | Fácil | R$ 45 | 5 | 2 | +3 | 1:40 |
-| Mecânica simples de luta | Fácil | R$ 60 | 6 | 3 | +3 | 2:00 |
-| Script básico de corrida | Fácil | R$ 100 | 10,5 | 4 | +5 | 3:30 |
-| Inventário | Médio | R$ 80 | 6 | 2 | +4 | 2:00 |
-| IA do goblin | Médio | R$ 120 | 8,5 | 3 | +5 | 2:50 |
-| Fase completa | Médio | R$ 160 | 11,5 | 4 | +6 | 3:50 |
-| Chefe com fases | Difícil | R$ 200 | 9,5 | 3 | +6 | 3:10 |
-| Multijogador local | Difícil | R$ 280 | 13 | 4 | +7 | 4:20 |
-| Sistema de missões | Difícil | R$ 400 | 18 | 6 | +8 | 6:00 |
-| Módulo de jogo | Grande | R$ 600 | 18 | 6 | +8 | 6:00 |
-| Jogo encomendado | Grande | R$ 1.000 | 28 | 9 | +10 | 9:20 |
+| Trabalho | Faixa | Habilidade | Paga | Minutos de jogo | Prazo | Pontos | Minutos reais a 3x | Descrição |
+|---|---|---|---|---|---|---|---|---|
+| Corrigir a pontuação | Fácil | Programação | R$ 15 | 1,5 | 1 semana | +1 | 0:30 | Os pontos somam errado. Ache o erro. |
+| Desenhar ícones | Fácil | Arte | R$ 20 | 2 | 1 | +1 | 0:40 | Ícones simples para os botões. |
+| Ajustar o pulo | Fácil | Design | R$ 30 | 3 | 2 | +2 | 1:00 | Deixe o pulo gostoso de controlar. |
+| Visual do menu | Fácil | Arte | R$ 45 | 5 | 2 | +3 | 1:40 | Fundo, título e botões do menu. |
+| Mecânica simples de luta | Fácil | Design | R$ 60 | 6 | 3 | +3 | 2:00 | Defina golpes, alcance e dano. |
+| Script básico de corrida | Fácil | Programação | R$ 100 | 10,5 | 4 | +5 | 3:30 | Faça o carro acelerar, frear e virar. |
+| Itens do inventário | Médio | Arte | R$ 80 | 6 | 2 | +4 | 2:00 | Desenhe poções, armas e chaves. |
+| IA do goblin | Médio | Programação | R$ 120 | 8,5 | 3 | +5 | 2:50 | O goblin deve perseguir e atacar. |
+| Fase completa | Médio | Design | R$ 160 | 11,5 | 4 | +6 | 3:50 | Monte uma fase do início ao fim. |
+| Animações do chefe | Difícil | Arte | R$ 200 | 9,5 | 3 | +6 | 3:10 | Anime os ataques de um chefe enorme. |
+| Modo para dois jogadores | Difícil | Programação | R$ 280 | 13 | 4 | +7 | 4:20 | Duas pessoas jogando na mesma tela. |
+| Sistema de missões | Difícil | Design | R$ 400 | 18 | 6 | +8 | 6:00 | Crie missões, objetivos e prêmios. |
+| Base de um jogo | Grande | Programação | R$ 600 | 18 | 6 | +8 | 6:00 | O código que faz o jogo funcionar. |
+| Arte completa de um jogo | Grande | Arte | R$ 800 | 24 | 8 | +9 | 8:00 | Personagens, cenários e telas. |
+| Jogo encomendado | Grande | Design | R$ 1.000 | 28 | 9 | +10 | 9:20 | Planeje um jogo inteiro para o cliente. |
 
 - **Minutos de jogo** são os minutos reais a 1x, trabalhando sem parar e com o nível pedido.
 - **Prazo:** conta a partir do momento em que o trabalho é aceito, não da virada da semana.
 - **Entrega:** automática ao chegar a 100%.
-- **Habilidade de cada trabalho:** pendente com o `game-designer`. A simulação sorteia uma das três, com a mesma chance, em toda faixa. Cada faixa precisa ter trabalhos das três.
+- **Habilidade:** fixa em cada trabalho, sem sorteio. Toda faixa tem trabalhos das três.
 
 ### Por que trabalhos tão longos
 
@@ -176,7 +177,7 @@ Minutos reais até quitar, sem contar o tempo em janelas e pausas (10% / metade 
 
 | Perfil | 1x | Sempre a 3x |
 |---|---|---|
-| Perfeito | 34 / 37 / 44 | 13 / 15 / 17 |
+| Perfeito | 34 / 38 / 44 | 13 / 15 / 17 |
 | Calmo | 44 / 48 / 56 | 23 / 26 / 30 |
 
 ## Resultado da simulação
@@ -185,38 +186,37 @@ Minutos reais até quitar, sem contar o tempo em janelas e pausas (10% / metade 
 
 | Perfil | Uso | Semana em que quita (10% / metade / 90%) | Entre 8 e 10 | Falência | Reputação no fim |
 |---|---|---|---|---|---|
-| Perfeito | 95% | 7 / 8 / 9 | 78% | 0% | 90 |
-| Calmo | 78% | 9 / 10 / 12 | 64% | 0,4% | 81 |
-| Só fáceis | 85% | 8 / 9 / 10 | 96% | 0% | 83 |
-| Mais caro, com calma | 78% | 10 / 12 / 14 | 13% | 3% | 59 |
+| Perfeito | 95% | 7 / 8 / 9 | 80% | 0% | 90 |
+| Calmo | 78% | 9 / 10 / 12 | 64% | 0,2% | 81 |
+| Só fáceis | 85% | 8 / 9 / 10 | 95% | 0% | 83 |
+| Mais caro, com calma | 78% | 10 / 12 / 14 | 15% | 3% | 60 |
 | Mais caro, sem terminar | 50% | 14 / 15 / 15 | 0% | 96% | 43 |
-| Desiste de 40% | 75% | 11 / 13 / 15 | 1% | 65% | 39 |
-| Distraído | 40% | não quita | 0% | 100% | 60 |
+| Desiste de 40% | 75% | 11 / 13 / 15 | 1% | 64% | 39 |
+| Distraído | 40% | não quita | 0% | 100% | 59 |
 | Calmo com 3 kits | 78% | não quita | 0% | 100% | 78 |
 | Parado | 0% | não quita | 0% | 100% | 53 |
 
-A meta é atingida na metade das partidas, não em todas: 22% dos perfeitos quitam já na semana 7 e cerca de um terço dos calmos passa da 10.
+A meta é atingida na metade das partidas, não em todas: 19% dos perfeitos quitam antes da semana 8 e cerca de um terço dos calmos passa da 10.
 
 **Desistir uma ou duas vezes, entre os cinco primeiros trabalhos:**
 
 | Perfil | Vezes | Semana em que quita | Entre 8 e 10 | Até a 12, sem a multa de 5% | Falência |
 |---|---|---|---|---|---|
-| Perfeito | 1 | 8 / 9 / 10 | 88% | 99% | 0% |
-| Perfeito | 2 | 8 / 10 / 12 | 72% | 96% | 0,2% |
-| Calmo | 1 | 10 / 11 / 13 | 26% | 79% | 3% |
+| Perfeito | 1 | 8 / 9 / 11 | 86% | 99% | 0% |
+| Perfeito | 2 | 8 / 10 / 12 | 71% | 95% | 0,1% |
+| Calmo | 1 | 10 / 11 / 13 | 24% | 79% | 3% |
 | Calmo | 2 | 11 / 12 / 14 | 5% | 55% | 7% |
 
 O perfeito ainda cumpre a meta. O calmo costuma passar da semana 10, mas quase sempre se recupera. O que atrasa é o tempo perdido, não a cobrança da multa: quem paga a dívida aos poucos e fica sem caixa, e portanto com multa pendente, teve o mesmo resultado.
 
-**Folga do calmo conforme o uso do tempo:** 80% → 0,3% de falência; 70% → 1%; 60% → 11%; 55% → 26%; 50% → 87%.
+**Folga do calmo conforme o uso do tempo:** 80% → 0,1% de falência; 70% → 2%; 60% → 10%; 55% → 26%; 50% → 87%.
 
 ### Limitações
 
 - Representa o modelo, não jogadores reais. O uso do tempo e as pausas de cada perfil são suposições.
 - Não inclui "Criar jogo". A Etapa 4C muda a renda e exige refazer as contas.
-- A habilidade de cada trabalho é sorteada, pois ainda não foi definida.
 - Não foi simulado quem larga um trabalho quando surge outro melhor.
-- Em uma análise separada, de 40 semanas: a quarta estrela vem perto da semana 12 para o perfeito; o R$ 1.000 apareceu em 72% das partidas dele, raramente antes da 14; a lista ficou vazia em cerca de 1% das vezes após a semana 8; quem só aceita fáceis passou 39% do tempo sem trabalho após a semana 8.
+- Em 40 semanas, com 1.000 partidas por perfil: a quarta estrela vem perto da semana 13 para o perfeito e da 17 para o calmo; o trabalho de R$ 1.000 apareceu em 64% das partidas do perfeito, raramente antes da 14; depois da semana 8, quem só aceita fáceis passou 39% do tempo sem trabalho que aceitasse, contra 12% do calmo e 1% do perfeito.
 
 Para refazer: `python3 ferramentas/simular_trabalhos.py`. Ao mudar um valor aqui, mudar lá também.
 

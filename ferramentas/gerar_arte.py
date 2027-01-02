@@ -607,6 +607,179 @@ def gerar_kit():
     folha.save(SAIDA / "kit-basico.png")
 
 
+# --- Carro antigo ---------------------------------------------------------------
+# Um quadro, parado na vertical, com a frente para a câmera. A área de 128x160 no
+# piso começa em y = CARRO_TOPO; acima dela fica só a altura do carro. Os números
+# abaixo são dentro da área, por isso a tampa do porta-malas tem y negativo.
+CARRO_L, CARRO_A, CARRO_TOPO = 128, 182, 18
+AZUL, AZUL_L, AZUL_S = CALCA, "#6d8bb5", CALCA_S
+FERRUGEM, FERRUGEM_E = MADEIRA_V, MADEIRA_E
+
+
+def desenhar_carro():
+    t = Tela(CARRO_L, CARRO_A)
+
+    def ret(x, y, l, a, c):
+        t.ret(x, y + CARRO_TOPO, l, a, c)
+
+    def par(x, y, l, a, c, direita=None):
+        """O mesmo retângulo nos dois lados do carro."""
+        ret(x, y, l, a, c)
+        ret(128 - x - l, y, l, a, direita or c)
+
+    def pol(pontos, c):
+        t.d.polygon([(x, y + CARRO_TOPO) for x, y in pontos], fill=cor(c))
+
+    def pol_par(pontos, c, direita=None):
+        pol(pontos, c)
+        pol([(127 - x, y) for x, y in pontos], direita or c)
+
+    # Pneus e carroceria.
+    par(23, 144, 14, 12, TOPO_S)
+    par(24, 156, 12, 1, TOPO_S)
+    ret(37, 144, 54, 9, CONTORNO)
+    cantos = {-14: 9, -13: 6, -12: 4, -11: 3, -10: 2, -9: 2, -8: 1, -7: 1, -6: 1, 148: 1, 149: 2}
+    cantos.update({y: 1 if y in (20, 21, 22, 23, 66, 67, 68, 69) else 2 for y in range(20, 70)})   # cintura
+    for y in range(-14, 150):
+        r = 18 + cantos.get(y, 0)
+        ret(r, y, 128 - r * 2, 1, AZUL)
+        ret(r, y, 2, 1, AZUL_L)
+        ret(125 - r, y, 3, 1, AZUL_S)
+    ret(27, -14, 74, 1, AZUL_L)
+
+    par(14, 70, 5, 5, CONTORNO)                      # retrovisores
+    par(15, 71, 3, 3, METAL), par(15, 71, 3, 1, METAL_L)
+
+    # Porta-malas.
+    ret(33, -11, 62, 1, AZUL_S)
+    par(32, -10, 1, 18, AZUL_S)
+    ret(34, -10, 60, 1, AZUL_L)
+
+    # Portas: emendas vistas de cima, no ombro da carroceria.
+    for y in (22, 44, 67):
+        par(21, y, 4, 1, AZUL_S, CONTORNO)
+    par(25, 8, 1, 68, AZUL_S)
+
+    # Cabine: colunas, vidros laterais, para-brisa e teto.
+    pol_par(((32, 6), (26, 7), (26, 75), (32, 52)), PLASTICO_S, PLASTICO_E)
+    pol_par(((31, 12), (26, 21), (26, 69), (31, 51)), VIDRO_S, AZUL_S)
+    pol_par(((31, 32), (26, 42), (26, 45), (31, 35)), PLASTICO_S, PLASTICO_E)
+    for y in range(52, 76):                          # para-brisa, mais largo embaixo
+        r = 32 - (y - 52) * 7 // 23
+        ret(r - 1, y, 130 - r * 2, 1, CONTORNO)
+        ret(r, y, 128 - r * 2, 1, METAL_L)
+        ret(r + 2, y, 124 - r * 2, 1, VIDRO_S if y < 60 else VIDRO)
+    ret(32, 52, 64, 2, TOPO_S)
+    for i in range(14):                              # reflexo
+        ret(50 - i // 2, 57 + i, 4, 1, VIDRO_L)
+        ret(56 - i // 2, 57 + i, 1, 1, VIDRO_L)
+    for y in range(6, 52):                           # teto
+        r = 32 + {6: 5, 7: 3, 8: 2, 9: 1, 10: 1, 51: 1}.get(y, 0)
+        ret(r - 1, y, 130 - r * 2, 1, CONTORNO)
+        ret(r, y, 128 - r * 2, 1, PLASTICO)
+        ret(r, y, 2, 1, PLASTICO_L)
+        ret(125 - r, y, 3, 1, PLASTICO_S)
+    ret(37, 5, 54, 1, CONTORNO)
+    ret(37, 6, 54, 1, PLASTICO_L)
+    par(40, 11, 1, 35, PLASTICO_S)
+    ret(33, 50, 62, 2, PLASTICO_S)
+    ret(33, 49, 62, 1, PLASTICO_L)
+
+    # Capô entre os para-lamas, com vinco no meio.
+    ret(25, 76, 78, 1, CONTORNO)
+    ret(27, 77, 74, 2, AZUL_S)
+    for x in range(40, 88, 4):
+        ret(x, 78, 2, 1, CONTORNO)
+    for x0, x1 in ((62, 46), (80, 66)):              # limpadores
+        t.d.line((x0, 76 + CARRO_TOPO, x1, 72 + CARRO_TOPO), fill=cor(CONTORNO))
+    ret(33, 80, 1, 49, AZUL_S), ret(34, 80, 1, 49, AZUL_L)
+    ret(93, 80, 1, 49, AZUL_L), ret(94, 80, 1, 49, AZUL_S)
+    ret(34, 80, 60, 1, AZUL_L)
+    ret(62, 82, 1, 46, AZUL_L), ret(63, 82, 2, 46, METAL_L), ret(65, 82, 1, 46, AZUL_S)
+    for i in range(18):                              # brilho
+        ret(50 - i // 2, 84 + i, 4 if i < 12 else 3, 1, AZUL_L)
+        if 3 < i < 14:
+            ret(56 - i // 2, 84 + i, 1, 1, AZUL_L)
+
+    # Frente: borda do capô, grade e faróis redondos.
+    ret(18, 129, 92, 1, AZUL_L)
+    ret(18, 130, 92, 20, AZUL_S)
+    ret(40, 131, 48, 14, CONTORNO)
+    ret(41, 132, 46, 12, METAL_E)
+    for y in range(133, 144, 3):
+        ret(41, y, 46, 1, METAL_L)
+        ret(41, y + 1, 46, 1, TOPO_S)
+    ret(61, 131, 6, 14, CONTORNO), ret(62, 132, 4, 12, METAL), ret(62, 132, 1, 12, METAL_L)
+    par(36, 135, 3, 6, CONTORNO), par(37, 136, 2, 4, "#e0b04c")       # piscas
+    for x in (22, 92):
+        for margem, c in ((0, CONTORNO), (1, METAL_L), (3, TENIS)):
+            y0 = 131 + CARRO_TOPO
+            t.d.ellipse((x + margem, y0 + margem, x + 13 - margem, y0 + 13 - margem), fill=cor(c))
+        ret(x + 7, 139, 3, 2, TENIS_S), ret(x + 4, 135, 3, 2, VIDRO_L)
+
+    # Para-choque cromado, com garras e placa lisa.
+    ret(17, 145, 94, 8, CONTORNO), ret(16, 146, 96, 6, CONTORNO)
+    ret(17, 146, 94, 6, METAL)
+    ret(17, 146, 94, 2, METAL_L)
+    ret(17, 149, 94, 1, METAL_E), ret(17, 150, 94, 2, METAL_S)
+    par(40, 144, 6, 10, CONTORNO), par(41, 145, 4, 8, METAL), par(41, 145, 1, 8, METAL_L, METAL)
+    ret(54, 146, 20, 8, CONTORNO), ret(55, 147, 18, 6, PLASTICO), ret(55, 152, 18, 1, PLASTICO_S)
+
+    sujar_carro(t, ret)
+    t.contornar(CONTORNO)
+
+    final = Tela(CARRO_L, CARRO_A)                   # sombra um pouco para a direita
+    final.d.rectangle((20, 14 + CARRO_TOPO, 113, 157 + CARRO_TOPO), fill=cor(CONTORNO, 90))
+    final.d.rectangle((23, 158 + CARRO_TOPO, 110, 158 + CARRO_TOPO), fill=cor(CONTORNO, 90))
+    final.img.alpha_composite(t.img)
+    return final.img
+
+
+def sujar_carro(t, ret):
+    """Poeira e ferrugem, só em alguns pontos. Nada cai fora do que já está pintado."""
+    rnd = random.Random(1967)
+
+    def salpico(x, y, l, a, quantidade, troca):
+        """Respinga só sobre as cores de `troca`, para não sujar contornos."""
+        for _ in range(quantidade):
+            px, py = rnd.randrange(x, x + l), rnd.randrange(y, y + a) + CARRO_TOPO
+            for i in range(rnd.choice((1, 2, 2, 3))):
+                nova = troca.get("#%02x%02x%02x" % t.img.getpixel((px + i, py))[:3])
+                if nova:
+                    t.px(px + i, py, nova)
+
+    poeira_azul = {AZUL: "#5f677a", AZUL_L: METAL_S, AZUL_S: "#5f677a"}
+    salpico(33, 7, 62, 43, 24, {PLASTICO: PLASTICO_E})
+    salpico(20, -12, 88, 18, 22, poeira_azul)
+    salpico(20, 104, 88, 25, 50, poeira_azul)
+    salpico(18, 130, 90, 14, 26, poeira_azul)
+    for y in range(64, 75):                          # vidro empoeirado fora do alcance dos limpadores
+        for x in range(28, 100):
+            perto = min(math.hypot(x - 62, (y - 78) * 1.5), math.hypot(x - 80, (y - 78) * 1.5))
+            if perto > 19 and (x + y * 2) % 5 == 0 and t.img.getpixel((x, y + CARRO_TOPO)) == cor(VIDRO):
+                t.px(x, y + CARRO_TOPO, VIDRO_L)
+
+    def ferrugem(x, y, *linhas):
+        """Cada linha: # ferrugem, o ferrugem funda, . nada."""
+        for j, linha in enumerate(linhas):
+            for i, c in enumerate(linha):
+                if c != ".":
+                    ret(x + i, y + j, 1, 1, FERRUGEM if c == "#" else FERRUGEM_E)
+
+    ferrugem(18, 113, "#..", "##.", "#o#", "#oo#", "##o##.#", "#o##", "###.#", "##", "#..#")     # para-lamas
+    ferrugem(98, 121, "....#", "..###.#", ".##o##", "###oo###", ".#.####", "...#.##")
+    ferrugem(72, 124, ".#...##", "###.#####", "##o###oo##.#", ".#####.##")                         # beira do capô
+    ferrugem(105, 56, "..#", ".##", "#o#", "##", ".##", "..#")                                      # porta
+    ferrugem(20, -6, "##.#", "#o##", "##", "#.#")                                                   # traseira
+    ferrugem(92, 146, "..##.#", ".#o###", "#.##o#", "..#.#")                                        # para-choque
+    ferrugem(23, 148, "#.##", "##o##.#", ".####", "..#")
+    ferrugem(20, 141, "#", "##.#", "####")
+
+
+def gerar_carro():
+    desenhar_carro().save(SAIDA / "carro.png")
+
+
 if __name__ == "__main__":
     SAIDA.mkdir(parents=True, exist_ok=True)
     gerar_personagem()
@@ -614,4 +787,5 @@ if __name__ == "__main__":
     gerar_paredes()
     gerar_decoracao()
     gerar_kit()
+    gerar_carro()
     print("Arte gerada em", SAIDA)

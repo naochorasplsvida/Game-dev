@@ -17,14 +17,24 @@ CHANCES = ((90, 10, 0, 0), (75, 25, 0, 0), (60, 35, 5, 0), (50, 40, 10, 0), (40,
 ENTRE_OFERTAS, VIDA_OFERTA = (1.5, 5.5), (5, 15)
 MAXIMO_OFERTAS, FACEIS_GARANTIDOS, SEMANAS_GARANTIDAS = 6, 2, 8
 
-Trabalho = namedtuple('Trabalho', 'faixa valor minutos prazo pontos')
-TRABALHOS = [Trabalho(f, v * 100, m, p * SEMANA, n) for f, v, m, p, n in (
-    ('fácil', 15, 1.5, 1, 1), ('fácil', 20, 2, 1, 1), ('fácil', 30, 3, 2, 2),
-    ('fácil', 45, 5, 2, 3), ('fácil', 60, 6, 3, 3), ('fácil', 100, 10.5, 4, 5),
-    ('médio', 80, 6, 2, 4), ('médio', 120, 8.5, 3, 5), ('médio', 160, 11.5, 4, 6),
-    ('difícil', 200, 9.5, 3, 6), ('difícil', 280, 13, 4, 7), ('difícil', 400, 18, 6, 8),
-    ('grande', 600, 18, 6, 8), ('grande', 1000, 28, 9, 10))]
-Oferta = namedtuple('Oferta', 'trabalho habilidade some')
+Trabalho = namedtuple('Trabalho', 'nome faixa habilidade valor minutos prazo pontos')
+TRABALHOS = [Trabalho(nome, f, h, v * 100, m, p * SEMANA, n) for nome, f, h, v, m, p, n in (
+    ('Corrigir a pontuação', 'fácil', 'Programação', 15, 1.5, 1, 1),
+    ('Desenhar ícones', 'fácil', 'Arte', 20, 2, 1, 1),
+    ('Ajustar o pulo', 'fácil', 'Design', 30, 3, 2, 2),
+    ('Visual do menu', 'fácil', 'Arte', 45, 5, 2, 3),
+    ('Mecânica simples de luta', 'fácil', 'Design', 60, 6, 3, 3),
+    ('Script básico de corrida', 'fácil', 'Programação', 100, 10.5, 4, 5),
+    ('Itens do inventário', 'médio', 'Arte', 80, 6, 2, 4),
+    ('IA do goblin', 'médio', 'Programação', 120, 8.5, 3, 5),
+    ('Fase completa', 'médio', 'Design', 160, 11.5, 4, 6),
+    ('Animações do chefe', 'difícil', 'Arte', 200, 9.5, 3, 6),
+    ('Modo para dois jogadores', 'difícil', 'Programação', 280, 13, 4, 7),
+    ('Sistema de missões', 'difícil', 'Design', 400, 18, 6, 8),
+    ('Base de um jogo', 'grande', 'Programação', 600, 18, 6, 8),
+    ('Arte completa de um jogo', 'grande', 'Arte', 800, 24, 8, 9),
+    ('Jogo encomendado', 'grande', 'Design', 1000, 28, 9, 10))]
+Oferta = namedtuple('Oferta', 'trabalho some')
 # uso: parte do tempo trabalhada; pausa: minutos entre trabalhos; desiste: chance por trabalho.
 Perfil = namedtuple('Perfil', 'nome uso inicio pausa escolher desiste kits', defaults=(0, 1))
 
@@ -58,10 +68,11 @@ def simular(perfil, semente, semanas=15, desistencias=0, paga_logo=False):
     """`desistencias`: quantas das 5 primeiras escolhas são abandonadas. `paga_logo`: não guarda dinheiro."""
     r = random.Random(semente)
     caixa, divida, pendente, nota = DIVIDA - KIT * perfil.kits, DIVIDA, 0, NOTA_INICIAL
-    habilidades, ofertas = [0.0, 0.0, 0.0], []
+    habilidades, ofertas = {'Programação': 0.0, 'Arte': 0.0, 'Design': 0.0}, []
     t, proxima, trabalhado, escolhas = perfil.inicio, 0.0, 0.0, 0
     abandonar = set(r.sample(range(5), desistencias))
     quitou = tempo_real = None
+    marcos, parado = {}, 0.0
     multado = falida = False
     if paga_logo:
         divida, caixa = divida - caixa, 0
@@ -81,7 +92,9 @@ def simular(perfil, semente, semanas=15, desistencias=0, paga_logo=False):
 
     def ofertar(faixa, quando):
         trabalho = r.choice([x for x in TRABALHOS if x.faixa == faixa])
-        ofertas.append(Oferta(trabalho, r.randrange(3), quando + r.uniform(*VIDA_OFERTA)))
+        ofertas.append(Oferta(trabalho, quando + r.uniform(*VIDA_OFERTA)))
+        if trabalho.valor == 1000_00:
+            marcos.setdefault('mil', quando / SEMANA + 1)
 
     while t < semanas * SEMANA and not falida:
         while proxima <= t:
@@ -94,11 +107,12 @@ def simular(perfil, semente, semanas=15, desistencias=0, paga_logo=False):
             ofertar('fácil', t)
         oferta = perfil.escolher(ofertas, habilidades, r, perfil) if perfil.uso else None
         if not oferta:
-            t = max(proxima, t + .1)
+            antes, t = t, max(proxima, t + .1)
+            parado += t - max(antes, SEMANAS_GARANTIDAS * SEMANA) if t > SEMANAS_GARANTIDAS * SEMANA else 0
             vencimentos(t)
             continue
         ofertas.remove(oferta)
-        trabalho, h = oferta.trabalho, oferta.habilidade
+        trabalho, h = oferta.trabalho, oferta.trabalho.habilidade
         total, qualidade = efeito(trabalho, nivel(habilidades[h]))
         uso = min(1, max(.05, r.gauss(perfil.uso, .05)))
         gasto = min(total / uso, trabalho.prazo)
@@ -130,15 +144,18 @@ def simular(perfil, semente, semanas=15, desistencias=0, paga_logo=False):
             tempo_real = {v: fim - trabalhado + trabalhado / v for v in (1, 2, 3)}
         elif not quitou and paga_logo:
             divida, caixa = divida - caixa, 0
+        if nota >= 80:
+            marcos.setdefault('quatro estrelas', fim / SEMANA + 1)
         t = fim + perfil.pausa
     if not quitou and not falida:
         vencimentos(t)
-    return dict(quitou=quitou, falida=falida, nota=nota, tempo_real=tempo_real)
+    return dict(quitou=quitou, falida=falida, nota=nota, tempo_real=tempo_real, marcos=marcos,
+                sem_trabalho=parado / SEMANA)
 
 
 def rende(oferta, habilidades, perfil):
     """Centavos por minuto, ou zero se não couber no prazo."""
-    total, qualidade = efeito(oferta.trabalho, nivel(habilidades[oferta.habilidade]))
+    total, qualidade = efeito(oferta.trabalho, nivel(habilidades[oferta.trabalho.habilidade]))
     dura = total / perfil.uso
     return oferta.trabalho.valor * qualidade / 100 / (dura + perfil.pausa) if dura <= oferta.trabalho.prazo * .97 else 0
 
@@ -149,7 +166,7 @@ def melhor(ofertas, habilidades, r, perfil):
 
 def no_nivel(ofertas, habilidades, r, perfil):
     cabem = [o for o in ofertas if rende(o, habilidades, perfil)
-             and nivel(habilidades[o.habilidade]) >= NIVEL_PEDIDO[o.trabalho.faixa]]
+             and nivel(habilidades[o.trabalho.habilidade]) >= NIVEL_PEDIDO[o.trabalho.faixa]]
     return r.choice(cabem) if cabem else None
 
 
@@ -198,3 +215,11 @@ if __name__ == '__main__':
                 resumo(nome, [simular(perfil, i, desistencias=vezes, paga_logo=paga) for i in range(n)])
     for uso in (.5, .55, .6, .7, .8, .9):
         resumo(f'Calmo usando {uso:.0%} do tempo', [simular(PERFIS[1]._replace(uso=uso), i) for i in range(n)])
+    print('\n40 semanas: semana em que acontece (10% / metade / 90% de quem chega lá) e tempo sem trabalho depois da 8.')
+    for perfil in PERFIS[:3]:
+        partidas = [simular(perfil, i, semanas=40) for i in range(n // 5)]
+        for marco in ('quatro estrelas', 'mil'):
+            v = sorted(p['marcos'][marco] for p in partidas if marco in p['marcos'])
+            print(f"{perfil.nome:12} {marco:16} {100 * len(v) / len(partidas):.0f}% das partidas:",
+                  ' / '.join(f'{v[int(x * (len(v) - 1))]:.0f}' for x in (.1, .5, .9)))
+        print(f"{perfil.nome:12} sem trabalho     {100 * sum(p['sem_trabalho'] for p in partidas) / len(partidas) / 32:.0f}%")

@@ -15,6 +15,7 @@ Descreve a pixel art que já está no jogo. Tudo é gerado por `ferramentas/gera
 | Parede do fundo | 32 × 80, repetida |
 | Personagem | quadro de 32 × 48, cerca de 38 de altura, linha dos pés em y = 43 |
 | Kit de computador básico | folha de 512 × 144, quatro quadros de 128 × 144 |
+| Carro | um quadro de 128 × 182 |
 
 PNG com transparência, no tamanho nativo. Ampliar só com vizinho mais próximo.
 
@@ -77,3 +78,15 @@ Coordenadas dentro de cada quadro de 128 × 144. No script são `ASSENTO`, `TELA
 - Mesa, tela, assento e encosto têm funções próprias no script e hoje são exportados juntos.
 
 **Etapa 4B, decisão do dono:** a animação da tela (código, jogo em teste) só aparece quando a frente do monitor está visível, ou seja, na frente sul. Em qualquer rotação, um painel acima do computador mostra só o progresso do trabalho rápido ou do jogo. Sem ninguém usando, a tela fica desligada.
+
+## Carro
+
+`carro.png`, um quadro parado, com a frente para a câmera. Modelo inventado, no jeito dos anos 60: teto creme, faróis redondos, grade e para-choque cromados. Azul da calça na lataria, para não competir com o laranja da HUD nem com o amarelo das faixas.
+
+- **Área no piso:** 128 × 160, de (0, 18) a (128, 178) no quadro. Âncora no meio da borda de baixo: x = 64, y = 178.
+- **Acima da área:** a traseira sobe 15 px sobre o portão. Para os lados, nada passa da área.
+- **Sólido:** x 17, y 0, 94 × 156, a partir do canto da área. Vai até a parede porque atrás do carro não cabe ninguém. Os retrovisores não colidem.
+- **Profundidade:** linha y = 156 da área. Quem está com os pés abaixo dela cobre o carro.
+- **Contorno de seleção:** como no kit, usar só os pixels opacos; a sombra tem alfa 90.
+- **Ferrugem e poeira:** ferrugem `#b0694b` com fundo `#7b4f3a`, em poucos pontos; poeira em respingos de 1 a 3 px, sem cobrir contornos.
+- **Mancha de óleo:** fica escondida sob o motor e só aparece quando o carro sai. Lugar no piso: 28 px à esquerda do meio da garagem, y = 96.
