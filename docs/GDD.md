@@ -619,13 +619,15 @@ No computador, essas opções substituem "Andar até": se o personagem estiver l
 
 **[decidido]** A garagem começa com um carro entre as faixas amarelas, na frente do portão: colunas 6 a 9 e linhas 0 a 4 da grade. O visual é de um carro antigo, dos anos 60 ou 70, levemente sujo e com ferrugem em algumas partes. Tocar nele abre a HUD contextual com duas opções: "Sair" e "Vender carro".
 
-*(pendente com o dono)* O que "Sair" faz e por quanto o carro é vendido.
+**[decidido]** "Sair" só fecha a HUD, como no chão e no computador. "Vender carro" paga R$ 450. O carro é um item inicial: o jogador vende se quiser, e depois de vendido ele não volta naquela partida.
 
 ### Habilidades
 
 O personagem tem três habilidades, cada uma com seu nível: **Programação**, **Arte** e **Design**. Elas sobem com o trabalho e valem tanto para os trabalhos rápidos quanto para os jogos próprios.
 
 ### Trabalhos rápidos
+
+**[decidido]** "Trabalhos rápidos" abre uma interface própria, para o jogador focar nela. Até a Etapa 4C, "Criar jogo" aparece no computador, mas sem poder ser tocado.
 
 Uma interface lista os trabalhos disponíveis no momento, com tipo, tempo, dificuldade, habilidade usada, prazo e pagamento. Exemplos de tipo: mecânica de velocidade, ataque simples, IA do goblin.
 
