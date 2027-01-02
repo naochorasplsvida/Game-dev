@@ -558,6 +558,8 @@ Nas mesmas telas da seção 10:
 
 ## 20. Decisões do dono para a Etapa 4B
 
+O projeto dessas telas está nas seções 42 a 51.
+
 - **O computador deixa de ter "Andar até"** quando mostrar "Trabalhos rápidos" e "Criar jogo". Até lá continua, porque é a única opção dele. No chão, nada muda.
 - **O painel acima do computador mostra só o progresso** do trabalho rápido ou da criação do jogo.
 
@@ -1408,3 +1410,365 @@ A bolinha do menu aparece também com o cartão da multa, mas não com os do aut
 10. A chave liga e desliga pelo resumo, com toque, Enter e Espaço, e o estado não depende só da cor.
 11. A virada da semana com menu aberto, caminhando, na construção e durante a colocação de uma compra segue a fila.
 12. Segurar Enter ou uma tecla de andar quando a janela surge não responde nada, e a tecla só volta a valer depois de solta.
+
+# Carro na garagem
+
+## 41. HUD do carro
+
+Tocar no carro, ou Tab até ele e Enter, abre a HUD contextual (seção 13), com o carro contornado. O nome lido é "Carro antigo".
+
+| Botão | Situação |
+|---|---|
+| **Vender carro** (ícone de carro) | Abre a confirmação. Sem destaque: não é o que se espera que todos façam |
+| **Fechar** (ícone X) | Provisório, no lugar de "Sair", até o dono dizer o que ele faz |
+
+**"Sair", pendente com o dono.** Não crie o botão antes da resposta.
+
+| Se quiser dizer | Como fica |
+|---|---|
+| Fechar o menu | "Sair" toma o lugar de "Fechar", igual em tudo. Nada mais muda |
+| Sair da garagem de carro | "Sair" é uma ação nova, e "Fechar" continua como terceiro botão, só com o ícone X. Antes, falta definir aonde ele vai, o que acontece lá, se o tempo corre e o que ocorre com um trabalho em andamento |
+
+- **Distância:** vender não exige ir até o carro, como comprar não exige ir à loja. O personagem não anda.
+- **Abre e fecha** como a HUD de destino: tocar no carro durante a caminhada para o personagem; Esc, botão direito, toque em outro lugar, WASD e direcional a fecham. Toque duplo no carro vale por um.
+- A HUD não para o tempo. A confirmação é janela grande e para.
+- **Na construção,** o carro não é escolhido nem movido. O lugar dele aparece como ocupado, com "O carro ocupa este lugar".
+
+**Confirmação** (quadro da seção 34, foco no título)
+
+```
++--------------------------------+
+| Vender o carro?            [x] |
+|--------------------------------|
+| A venda não tem volta, e o     |
+| carro não pode ser comprado de |
+| novo. O lugar dele fica livre  |
+| para móveis.                   |
+| Você recebe  R$ 400            |
+| Seu saldo    R$ 700 > R$ 1.100 |
+|--------------------------------|
+| [Ficar com o carro]  [ Vender ]|
++--------------------------------+
+```
+
+R$ 400 é só exemplo. O preço vem das regras, e o botão não entra no jogo antes de o dono defini-lo.
+
+| Ação | Resultado |
+|---|---|
+| Ficar com o carro, X, Esc, botão direito ou toque fora | Fecha. Nada muda. Foco no botão do carro |
+| Vender | O dinheiro entra uma vez só, o carro some, o lugar fica livre na hora para andar e construir. Recado (seção 26): "Carro vendido por R$ 400.". O painel do dinheiro ganha a borda de 1 s. Foco em nenhum elemento |
+
+- Proteção de 400 ms ao abrir e ao fechar a janela (seção 22).
+- Com o carro vendido, não sobra alvo, botão no Tab nem opção de menu.
+- O leitor de tela ouve "Carro vendido. Saldo: R$ 1.100.".
+
+**Conferir:** vender com dois toques rápidos, com Enter segurado e durante a caminhada; tocar no lugar vazio logo depois da venda (vira destino no chão); HUD sem cobrir o direcional em 568 × 320; colocar um móvel onde o carro estava; nova partida traz o carro de volta.
+
+# Trabalhos rápidos (Etapa 4B)
+
+Os valores vêm de `BALANCEAMENTO.md`. "Tempo", "falta" e "prazo" são sempre tempo de jogo a 1x.
+
+## 42. Partes, na ordem de implementar
+
+Cada parte é jogável e não mostra nada que ainda não funcione.
+
+| Parte | O que entra | O que ainda não aparece |
+|---|---|---|
+| **1. Trabalhar** | HUD do computador, lista, detalhe, aceitar, trabalhar, levantar, continuar, entrega e prazo vencido com a conta. Só trabalhos fáceis | Velocidade, pontos, estrelas, dificuldade além de "Fácil", desistir |
+| **2. Acelerar** | Botão de tempo 1x, 2x e 3x | |
+| **3. Crescer** | Reputação, habilidades, a janela delas, todas as faixas e "Difícil para você" | |
+| **4. Desistir** | Desistir, multa, multa pendente e os avisos que restam (seção 49) | |
+
+Nas partes 1 a 3, quem aceitou pode terminar ou deixar o prazo vencer: ninguém fica preso. As linhas de pontos entram na parte 3, e a linha "Desistir" do detalhe, na 4.
+
+## 43. HUD do computador
+
+Tocar no computador não faz o personagem andar. Abre a HUD contextual com os botões **em coluna**, 46 de altura cada um, alinhados à esquerda.
+
+| Situação | Botões, de cima para baixo |
+|---|---|
+| Sem trabalho aceito | **Trabalhos rápidos** (primário), **Fechar** |
+| Trabalho aceito, personagem longe ou em pé | **Continuar trabalho** (primário), **Trabalhos rápidos**, **Fechar** |
+| Trabalhando | **Trabalhos rápidos** (primário), **Fechar** |
+
+Mede 201 × 104, ou 209 × 152 com três botões. Em coluna porque três botões lado a lado não cabem em 320 px.
+
+- **"Andar até" sai do computador.** No chão, nada muda. Quem quiser só ir até lá toca no chão.
+- **Criar jogo não aparece até a Etapa 4C,** nem bloqueado, nem com "em breve". Entra como segundo botão quando funcionar; a coluna já comporta quatro.
+- **Trabalhos rápidos** abre a janela na hora, de qualquer lugar da garagem. O personagem só vai ao computador para trabalhar.
+- **Aceitar ou Continuar trabalho** leva o personagem ao computador tocado. É a caminhada da seção 14, com marca, contorno e Parar, e ao chegar ele se senta e começa. Se for interrompida, ele fica em pé e o trabalho, em pausa.
+- **Sem caminho:** o trabalho continua aceito. Vale o aviso "Não há caminho até aqui" da seção 13.
+- Com mais de um computador, o trabalho é do jogador, não da máquina: pode continuar em qualquer uma.
+- **Dica:** depois do primeiro computador colocado e até o primeiro trabalho aceito, o lugar da dica mostra "Clique no computador para trabalhar" ("Toque", no celular), com as condições da seção 21.
+
+## 44. Lista de trabalhos
+
+Janela grande, com o quadro da seção 34. Título "Trabalhos rápidos".
+
+```
++--------------------------------+
+| Trabalhos rápidos          [x] |
+|--------------------------------|
+| * * o o o  53 pontos           |
+| +----------------------------+ |
+| | Script básico de    R$ 100 | |
+| | corrida                    | |
+| | Programação · Fácil        | |
+| | 10 min 30 s · prazo de 4 … | |
+| +----------------------------+ |
+| | IA do goblin         R$ 96 | |
+| | Programação · Médio        | |
+| | 12 min 45 s · prazo de 3 … | |
+| | ! Difícil para você        | |
+| +----------------------------+ |
++--------------------------------+
+```
+
+| Parte | Regra |
+|---|---|
+| Reputação (parte 3) | Cinco estrelas de 18, cheias em `#f6c453` ou só com contorno em `--apoio`, e "53 pontos". Lida como "2 de 5 estrelas, 53 pontos" |
+| Multa pendente (parte 4) | "Multa pendente: R$ 18. Metade de cada pagamento vai para ela." Só se houver |
+| Trabalho atual | Primeiro item, com borda `--destaque`: nome, 45%, barra e "Trabalho atual · faltam 3 min 18 s · prazo: 2 semanas" |
+| Ofertas | Botão por trabalho, 76 de altura ou mais: nome (600), pagamento à direita, "habilidade · dificuldade" e "tempo · prazo de N semanas" em 13/18. O nome quebra em duas linhas; nunca é cortado |
+| Tela baixa | Duas colunas; reputação, multa e trabalho atual na largura toda |
+
+- Pagamento e tempo **já contam o nível do jogador**. É o que ele vai receber e gastar.
+- **Linha de alerta,** uma só: "Não dá tempo de terminar", se o tempo for maior que o prazo; senão, "Difícil para você". Nenhuma impede de aceitar.
+- A ordem é a de chegada, com os novos no fim, para nada trocar de lugar.
+- O meio rola, com o esmaecido da seção 23. Não há filtros: são no máximo 6.
+- **A lista não muda com a janela aberta,** porque o tempo para. Nenhum trabalho some na frente do jogador nem entre ver e aceitar. Fechar e abrir em seguida mostra a mesma lista.
+
+**Vazia:** "Nenhum trabalho agora." e "Novos pedidos chegam com o tempo.", com o botão **Fechar**. Não mostre quando virá o próximo.
+
+## 45. Detalhe e aceite
+
+```
++--------------------------------+
+| IA do goblin               [x] |
+|--------------------------------|
+| O goblin deve perseguir e      |
+| atacar.                        |
+| ! Difícil para você: demora    |
+|   50% a mais e paga 20% a      |
+|   menos.                       |
+| Paga         R$ 96 (de R$ 120) |
+| Tempo        12 min 45 s       |
+| Prazo        3 semanas (15 min)|
+| Sai da lista em 8 min          |
+| Habilidade   Programação 1     |
+|              (pede 3)          |
+| Dificuldade  Médio             |
+| No prazo     +5 pontos         |
+| Desistir     multa desde R$ 12 |
+|--------------------------------|
+| [Voltar]   [ Aceitar trabalho ]|
++--------------------------------+
+```
+
+- O prazo vai também em minutos, para ser comparado com o tempo. Ele começa a contar ao aceitar.
+- "(de R$ 120)" e "(pede 3)" só aparecem quando há diferença. Com nível suficiente: "Programação 1".
+- "Multa desde" é a do início do trabalho, já com o mínimo de R$ 5.
+- **Alerta de prazo,** no lugar do outro: "Não dá tempo de terminar: são 26 min de trabalho e 20 min de prazo." Se também for difícil, as diferenças entre parênteses já mostram isso.
+- Em tela baixa, os dados ficam em duas colunas: Paga a Sai da lista; Habilidade a Desistir.
+
+| Ação | Resultado |
+|---|---|
+| **Aceitar trabalho** | Fecha a janela e o personagem vai ao computador. Recado: "Trabalho aceito." |
+| Aceitar com outro em andamento | Bloqueado (seção 3). Linha acima dos botões: "Termine o trabalho atual antes". Na parte 4: "Termine ou desista do trabalho atual antes" |
+| Voltar, Esc, botão direito ou toque fora | Lista, na mesma rolagem |
+| X | Fecha a janela |
+
+Não há segunda confirmação: o detalhe já mostra pagamento, prazo e multa, e aceitar não custa nada na hora.
+
+## 46. Trabalhando
+
+O personagem fica sentado. O que muda na HUD:
+
+| Elemento | Trabalhando |
+|---|---|
+| Direcional, dica e botão Parar | Somem |
+| **Painel de trabalho** | No lugar do painel de canto da construção: `left: 12`, `bottom: 12`, 240 × 128. Em tela baixa, 126 de largura e até 180 de altura, sem cobrir o piso |
+| **Progresso no computador** | Painel de 112 × 30, centralizado 4 px acima do desenho do computador: barra em `--destaque` e "45%". Não recebe toques |
+| Semana, dinheiro, menu, Construir e câmera | Não mudam |
+
+```
+Em pé                          Deitado
++--------------------------+   +--------------+
+| Mecânica simples de luta |   | Mecânica s...|
+| Falta: 3 min 18 s        |   | Falta: 3 min |
+| Prazo: 2 semanas         |   | Prazo: 2 sem.|
+| [ Tempo 3x ] [ Levantar ]|   | [ Tempo 3x ] |
++--------------------------+   | [ Levantar ] |
+                               +--------------+
+```
+
+No painel deitado, o nome termina em reticências e as outras linhas podem quebrar, por extenso. O nome completo está na lista.
+
+- **Prazo:** em semanas inteiras, para cima. Com menos de uma semana, em minutos: "Prazo: 4 min 10 s". Se já não der tempo, a linha ganha o alerta: "Não vai dar tempo".
+- **Progresso no computador:** acompanha a câmera, encosta a 12 das bordas laterais e some se o computador sair da tela. A HUD contextual trata computador e progresso como um só alvo.
+- **Em pé, com trabalho aceito,** o progresso continua lá, com o ícone de pausa. Sem trabalho, some.
+
+**Botão de tempo (parte 2).** Um só botão, que passa de 1x para 2x, 3x e volta a 1x. Em 2x e 3x fica com fundo `--destaque`. Três botões lado a lado não cabem em tela baixa com alvo de 44.
+
+- A proteção contra toque repetido não vale para ele: como nas teclas de número, cada toque conta.
+- Volta a 1x quando o trabalho termina, o prazo vence ou o personagem se levanta. Abrir uma janela para o tempo e mantém a velocidade para a volta.
+- Os avisos duram o mesmo em tempo real, em qualquer velocidade.
+
+**Levantar**
+
+| Como | Resultado |
+|---|---|
+| Botão Levantar ou Esc | Fica em pé ao lado da cadeira. Trabalho em pausa |
+| WASD, setas | Levanta e já anda |
+| Andar até, ou toque duplo no chão | Levanta e vai |
+| Construir ou B | Levanta. Ao sair da construção, não volta sozinho |
+| Loja, dívida, trabalhos, habilidades, venda do carro | **Não levanta.** O tempo para, e ele continua ao fechar |
+| Trabalho entregue ou vencido | Levanta sozinho |
+
+Levantar nunca perde progresso, mas o prazo continua correndo. Por isso Esc e as teclas não pedem confirmação. Tocar no chão só abre a HUD de destino; ele continua trabalhando até o jogador escolher Andar até.
+
+## 47. Trabalho atual e desistir
+
+Tocar no trabalho atual, na lista, abre:
+
+| Campo | Exemplo |
+|---|---|
+| Descrição e barra | Um soco, um chute e uma defesa. |
+| Pronto | 45% |
+| Falta | 3 min 18 s |
+| Prazo | 2 semanas (9 min 40 s) |
+| Paga | R$ 60 no prazo |
+| Se vencer | só a parte pronta, com desconto |
+| No prazo | +3 pontos |
+
+Botões: **Desistir** (parte 4) e **Continuar** (primário). Continuar fecha a janela e o personagem vai trabalhar; se já estiver sentado, só fecha.
+
+**Desistir do trabalho?** Nada é cobrado antes de confirmar.
+
+| Parte | Texto |
+|---|---|
+| Abertura | "O trabalho está no começo.", "...no meio." ou "...perto do fim.", seguido de "Você não recebe nada pela parte pronta." |
+| Se a fase vier do prazo, e não da parte pronta | "Grande parte do prazo já passou." no lugar da primeira frase |
+| Multa | R$ 32 (20% de R$ 160). No mínimo: "R$ 5 (valor mínimo)" |
+| Seu saldo | R$ 12 → R$ 0 |
+| Reputação | 43 → 37 pontos |
+| Alerta, se mudar de estrela | Você perde 1 estrela |
+| Se faltar dinheiro | Faltam R$ 20 da multa. Metade de cada pagamento vai para ela até quitar. |
+| Botões | **Voltar** (primário, à esquerda) e **Desistir** |
+
+Voltar fica onde estava Desistir, para um toque duplo não confirmar. Esc, botão direito e toque fora também voltam. Ao confirmar, a janela mostra a lista, com a linha "Você desistiu. Multa de R$ 32." em alerta acima das ofertas, até fechar.
+
+**Multa pendente** aparece em três lugares: na lista, na conta de cada pagamento e na janela da seção 48. Não entra na dívida do empréstimo nem muda o prazo dela.
+
+## 48. Reputação e habilidades
+
+Nova seção no menu geral, entre Empréstimos e dívidas e Controles (parte 3).
+
+| Parte | Regra |
+|---|---|
+| Item do menu | "Reputação e habilidades". Segunda linha: "2 estrelas · 53 pontos". Tecla P |
+| Reputação | Estrelas e "53 pontos". Abaixo: "Faltam 7 pontos para a próxima estrela. Mais estrelas trazem trabalhos maiores." Com 5 estrelas: "Reputação máxima." |
+| Habilidades | Uma linha para Programação, Arte e Design: nome, barra até o próximo nível e "Nível 2". No nível 6, barra cheia e "Nível 6 (máximo)" |
+| Explicação | "As habilidades sobem com o tempo de trabalho em cada uma." |
+| Multa pendente | Como na lista, se houver |
+| Último trabalho | "Mecânica simples de luta: R$ 45, −3 pontos." Toque abre a conta, se o prazo venceu |
+
+É janela grande e para o tempo. O jogador vê a mesma reputação no alto da lista, e o nível que importa, no detalhe de cada trabalho.
+
+## 49. Avisos
+
+Cartões da seção 33, na mesma fila. Um resultado de trabalho ocupa **um cartão só**: estrela e nível entram como frases nele.
+
+| Momento | Título | Texto | Botão |
+|---|---|---|---|
+| Entrega | Trabalho entregue: R$ 60 | Mecânica simples de luta. Reputação: +3 pontos. | Ver trabalhos |
+| Prazo vencido | O prazo acabou: R$ 45 | Mecânica simples de luta estava 80% pronto. Reputação: −3 pontos. | Ver a conta |
+| Prazo vencido, com 20% ou menos | O prazo acabou sem pagamento | Mecânica simples de luta estava 15% pronto. Reputação: −6 pontos. | Ver a conta |
+| Folga acabando | Volte ao trabalho | Faltam 4 min de trabalho e 5 min de prazo. | Ver trabalho |
+| Sem folga | Não dá mais tempo | Mecânica simples de luta não fica pronto no prazo. Você recebe pela parte pronta. | Ver trabalho |
+| Oferta na lista vazia | Trabalho novo | Chegou um pedido: Desenhar ícones, R$ 20. | Ver trabalhos |
+
+**Frases que se somam** à entrega e ao prazo vencido, nesta ordem:
+
+- "R$ 18 foram para a multa pendente." e, se sobrar, "Ainda faltam R$ 2." O valor do título é o que entrou no saldo.
+- "Você ganhou uma estrela: agora são 3." ou "Você perdeu uma estrela: agora são 2."
+- "Programação subiu para o nível 2." O nível pode subir no meio do trabalho, mas só vale para os próximos; o aviso espera o resultado.
+
+**Regras**
+
+- **Folga** é o prazo menos o trabalho que falta. "Volte ao trabalho" sai uma vez por trabalho, quando a folga chega a 1 minuto de jogo e o personagem não está trabalhando. "Não dá mais tempo" sai uma vez, quando ela acaba. Quem aceitou sabendo que não daria não recebe nenhum dos dois.
+- "Trabalho novo" só sai se a lista estava vazia e não há trabalho aceito. Nos outros casos, chega em silêncio.
+- Prazo vencido, "Volte ao trabalho" e "Não dá mais tempo" usam o triângulo de alerta. Perder estrela, também.
+- Um aviso de trabalho novo substitui outro do mesmo tipo que ainda espera. O resultado descarta "Volte ao trabalho" e "Não dá mais tempo".
+- Abrir a lista descarta "Trabalho novo". Desistir descarta os avisos daquele trabalho.
+- O painel do dinheiro ganha a borda de 1 s quando entra um pagamento.
+- Entrega no último instante da semana: o pagamento entra e o cartão vem antes de "Semana 13".
+
+**Conta do trabalho** (Ver a conta), janela grande:
+
+| Linha | Exemplo |
+|---|---|
+| Texto | Mecânica simples de luta: 80% pronto quando o prazo acabou. |
+| Valor combinado | R$ 60 |
+| Parte que faltou (20%) | − R$ 12 |
+| Desconto por atraso | − R$ 3 |
+| Multa pendente, se houver | − R$ 18 |
+| **Você recebeu** | R$ 27 |
+| Reputação | −3 pontos |
+
+Botões: **Ver trabalhos** e **Fechar** (primário). "Valor combinado" já conta o nível. O desconto por atraso é o que falta para a conta fechar em centavos, e nunca deixa o total abaixo de zero.
+
+## 50. Teclado, foco e leitor de tela
+
+| Tecla | Onde | Ação |
+|---|---|---|
+| Tab, Enter | Garagem | Chega ao computador e ao carro e abre a HUD deles |
+| P | Onde L e E funcionam | Abre e fecha Reputação e habilidades |
+| 1, 2, 3 | Trabalhando | Velocidade direta |
+| Esc | Trabalhando | Fecha menu, Controles ou HUD contextual; sem nenhum, levanta |
+
+| Momento | Foco (com `preventScroll`) |
+|---|---|
+| Abrir a lista | Título. Ao voltar do detalhe, o mesmo item |
+| Abrir detalhe, trabalho atual, desistir ou conta | Título |
+| Aceitar ou Continuar | Parar, durante a caminhada; Levantar, ao sentar |
+| Levantar | Botão do computador; nenhum, se foi por WASD ou pelo chão |
+| Trabalho terminou | Nenhum elemento, se estava em Levantar ou no tempo. Senão, não mexa |
+| Fechar a lista | Botão do computador. Se veio de um cartão, nenhum elemento |
+
+- Ordem do Tab ao trabalhar: a da seção 38, com Tempo e Levantar no lugar do painel de canto.
+- O botão de tempo se chama "Velocidade do tempo: 3 vezes" e anuncia só o novo valor.
+- As barras são decorativas; o texto ao lado diz o mesmo. Tempo e progresso **não** são anunciados enquanto correm.
+- Cada oferta é um botão com o nome completo: "IA do goblin, 96 reais, Programação, médio, 12 minutos e 45 segundos, prazo de 3 semanas, difícil para você".
+- Anúncios: "Trabalho aceito.", "Trabalhando.", "Trabalho em pausa.", "Você desistiu. Multa de R$ 32." e o texto dos cartões.
+- Com `prefers-reduced-motion`, as barras saltam para o valor e o personagem trabalha sem coçar a cabeça nem gestos extras.
+- Proteção de 400 ms em toda troca de tela, ao sentar e ao levantar. O toque em Aceitar não pode acionar Parar, nem o de Parar, Levantar.
+
+**Painel Controles**
+
+| | Teclado | Toque |
+|---|---|---|
+| Trabalhar | Clique no computador | Toque no computador |
+| Acelerar o tempo | 1, 2 e 3 | Botão Tempo |
+| Levantar | Esc, WASD ou setas | Botão Levantar |
+| Reputação e habilidades | P | No menu |
+
+## 51. Conferir depois de implementar
+
+Nas telas da seção 10 e em 768 × 1024, só com o que existe em cada parte:
+
+1. Nada é cortado nem se sobrepõe, com "Mecânica simples de luta", "Modo para dois jogadores" e R$ 12.345.678,90. Só a lista rola.
+2. Em 568 × 320, o painel de trabalho não cobre o piso, e a HUD do computador cabe com três botões.
+3. Nenhum botão sem função: "Criar jogo" não existe antes da 4C.
+4. A lista não muda com a janela aberta, e fechar e abrir não sorteia de novo.
+5. Aceitar leva o personagem ao computador e começa sozinho. Interromper a caminhada deixa o trabalho em pausa, com 0%.
+6. Levantar por cada caminho da seção 46 e continuar retoma do mesmo ponto. Janelas não levantam.
+7. Em 3x, prazo, semana e trabalho correm juntos; a velocidade volta a 1x ao terminar e ao levantar.
+8. Tocar rápido no botão de tempo muda um passo por toque.
+9. Entrega e vencimento pagam uma vez, com o cartão certo. A conta fecha em centavos, também com 20% ou menos.
+10. Um resultado com multa, estrela e nível ao mesmo tempo cabe em 320 × 568, em um cartão só.
+11. Desistir nas três fases mostra antes exatamente o que cobra depois. Toque duplo em Desistir não confirma.
+12. Sem saldo, a multa fica pendente, e cada pagamento retém no máximo metade.
+13. Entregar no último instante da semana 12 ou 15 paga antes da multa ou da falência. Falência encerra o trabalho sem outro aviso.
+14. Nova partida começa sem trabalho, com 53 pontos, nível 1 e o carro.
+15. Aceitar, acelerar, levantar, continuar, entregar e desistir só com o teclado, com foco visível.
