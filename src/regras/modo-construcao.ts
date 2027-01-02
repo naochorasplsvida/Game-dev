@@ -5,6 +5,7 @@ import {
 import { limitar } from './geometria';
 import { concluirCompra, desistirDaCompra } from './loja';
 import type { Partida } from './partida';
+import { pararDeTrabalhar } from './trabalhos';
 
 export type EstadoConstrucao =
   | { tipo: 'normal' }
@@ -24,7 +25,7 @@ export type EstadoConstrucao =
 
 /**
  * Estados do modo de construção. Só `confirmar` altera a partida, e também
- * `voltar` e `alternar` quando desistem de uma compra.
+ * `voltar` e `alternar` quando desistem de uma compra. Abrir o modo para o trabalho.
  */
 export class ModoConstrucao {
   estado: EstadoConstrucao = { tipo: 'normal' };
@@ -41,6 +42,7 @@ export class ModoConstrucao {
   /** Sair no meio de um movimento o desfaz. Se for uma compra, desiste dela. */
   alternar(): void {
     if (this.estado.tipo === 'movendo' && !this.estado.objeto) desistirDaCompra(this.partida);
+    if (!this.ativo) pararDeTrabalhar(this.partida);
     this.estado = this.ativo ? { tipo: 'normal' } : { tipo: 'construcao' };
   }
 
@@ -76,6 +78,7 @@ export class ModoConstrucao {
   colocarCompra(): void {
     const { compraPendente, objetos, personagem, garagem } = this.partida;
     if (!compraPendente || this.estado.tipo === 'movendo') return;
+    pararDeTrabalhar(this.partida);
     const id = Math.max(0, ...objetos.map((o) => o.id)) + 1;
     const { objeto: previa, temLugar } = sugerirLugar({ id, tipo: compraPendente.tipo }, personagem, objetos, garagem);
     this.depoisDaCompra = { tipo: this.ativo ? 'construcao' : 'normal' };

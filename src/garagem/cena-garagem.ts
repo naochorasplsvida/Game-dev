@@ -27,6 +27,7 @@ import { desistirDaCompra } from '../regras/loja';
 import { avisoDoVencimento } from '../regras/modo-divida';
 import { criarPartida, type Partida } from '../regras/partida';
 import { Relogio, type Acontecimento } from '../regras/relogio';
+import { sortearSemente } from '../regras/sorteio';
 import { Andar } from './andar';
 import { CAMADA } from './camadas';
 import { DesenhoCarro } from './carro';
@@ -74,7 +75,7 @@ export class CenaGaragem extends Phaser.Scene {
 
   /** `scene.restart({ partida })` troca de partida; sem dados, a cena continua com a atual. */
   init(dados: { partida?: Partida }): void {
-    this.partida = dados.partida ?? this.partida ?? criarPartida();
+    this.partida = dados.partida ?? this.partida ?? criarPartida(sortearSemente());
     // Uma compra que ficou sem lugar prenderia o dinheiro e bloquearia a loja.
     desistirDaCompra(this.partida);
     this.relogio = new Relogio(this.partida);
@@ -82,7 +83,7 @@ export class CenaGaragem extends Phaser.Scene {
 
   /** Recomeça do zero, sem recarregar a página. */
   novaPartida(): void {
-    this.scene.restart({ partida: criarPartida() });
+    this.scene.restart({ partida: criarPartida(sortearSemente()) });
   }
 
   preload(): void {

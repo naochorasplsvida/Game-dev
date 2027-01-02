@@ -6,7 +6,10 @@ import { criarPartida, type Partida } from '../src/regras/partida';
 import { SEMANA, passarTempo, prazoDaDivida } from '../src/regras/relogio';
 
 const KIT = { id: 1, tipo: 'kit-basico', coluna: 1, linha: 0, rotacao: 'sul' } as const;
-const iniciar = (mudancas: Partial<Partida> = {}): Partida => ({ ...criarPartida(), objetos: [KIT], ...mudancas });
+/** Sem pedidos novos, que têm testes próprios e acrescentariam acontecimentos. */
+const SEM_PEDIDOS = { ...criarPartida().trabalhos, proximaOferta: Number.MAX_SAFE_INTEGER };
+const iniciar = (mudancas: Partial<Partida> = {}): Partida =>
+  ({ ...criarPartida(), objetos: [KIT], trabalhos: structuredClone(SEM_PEDIDOS), ...mudancas });
 
 describe('janela da dívida', () => {
   it('paga uma parte só depois de confirmar, e volta ao resumo', () => {

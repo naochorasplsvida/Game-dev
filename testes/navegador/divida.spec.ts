@@ -747,8 +747,8 @@ test('a multa muda a dívida uma vez só, e quitar na última semana evita a fal
 test('a falência fecha tudo, e Nova partida volta ao começo sem recarregar', async ({ jogo, hasTouch }) => {
   const inicio = await jogo.evaluate(() => {
     document.body.dataset.pagina = 'a mesma';
-    const { tempo: _, ...resto } = window.__jogo.cena.partida;
-    return JSON.stringify(resto);
+    const { tempo: _, trabalhos, ...resto } = window.__jogo.cena.partida;
+    return { resto: JSON.stringify(resto), trabalhos };
   });
   const vista = (await estado(jogo)).vista;
   await preparar(jogo, KIT, { tempo: fimDa(13), dinheiro: 12_50, ...devendo(1047_50, 417_50, 47_50) });
@@ -794,10 +794,12 @@ test('a falência fecha tudo, e Nova partida volta ao começo sem recarregar', a
   await expect(jogo.locator('.dinheiro')).toHaveText(/R\$\s1\.000/);
   await tempoDeJogo(jogo, 300);
   const agora = await jogo.evaluate(() => {
-    const { tempo: _, ...resto } = window.__jogo.cena.partida;
-    return JSON.stringify(resto);
+    const { tempo: _, trabalhos, ...resto } = window.__jogo.cena.partida;
+    return { resto: JSON.stringify(resto), trabalhos };
   });
-  expect(agora).toBe(inicio); // inclusive o lugar do personagem: a tecla D de antes não vale
+  expect(agora.resto).toBe(inicio.resto); // inclusive o lugar do personagem: a tecla D de antes não vale
+  expect(agora.trabalhos.semente).not.toBe(inicio.trabalhos.semente); // outro sorteio
+  expect(agora.trabalhos).toMatchObject({ atual: null, ofertas: [{ id: 1 }, { id: 2 }] });
   expect((await estado(jogo)).vista).toEqual(vista);
   expect(await tempo(jogo)).toBeLessThan(10_000);
   expect(await jogo.evaluate(() => document.body.dataset.pagina)).toBe('a mesma');

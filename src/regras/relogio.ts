@@ -3,9 +3,12 @@ import {
 } from './divida';
 import { ESTOQUE_INICIAL, desistirDaCompra } from './loja';
 import { restante, type Partida } from './partida';
+import { SEMANA } from './tempo';
+import { atualizarTrabalhos, conferirLugar, proximoMomento, type ContaVencida } from './trabalhos';
+import type { IdTrabalho } from './catalogo-trabalhos';
 
-/** Durações em ms de jogo. */
-export const SEMANA = 5 * 60 * 1000;
+export { SEMANA };
+
 const SEMANAS_REPOSICAO = 7;
 export const CICLO_REPOSICAO = SEMANAS_REPOSICAO * SEMANA;
 /** Maior quadro que conta. Acima disso o aparelho esteve suspenso, e não com o jogo em execução. */
@@ -21,7 +24,13 @@ export type Acontecimento =
   | { tipo: 'falencia'; causa: CausaFalencia }
   /** O jogo quitou sozinho no fim de `semana`. Vem antes da `quitacao`. */
   | { tipo: 'pagamento-automatico'; centavos: number; semana: number }
-  | { tipo: 'quitacao' };
+  | { tipo: 'quitacao' }
+  /** Pronto no prazo. O dinheiro já entrou. */
+  | { tipo: 'trabalho-entregue'; trabalho: IdTrabalho; recebido: number }
+  /** O prazo acabou antes. O que foi recebido, que pode ser zero, já entrou. */
+  | ({ tipo: 'prazo-vencido' } & ContaVencida)
+  /** Chegou com a lista vazia, para quem tem computador e nenhum trabalho. As outras chegam em silêncio. */
+  | { tipo: 'trabalho-novo'; oferta: number; trabalho: IdTrabalho };
 
 /** `recusou` é ter como quitar e escolher encerrar a partida. */
 export type CausaFalencia = 'prazo' | 'automatico-sem-saldo' | 'recusou';
@@ -78,18 +87,21 @@ export function prazoDaDivida(partida: Partida): { semana: number; faltam: numbe
 }
 
 /**
- * Tudo o que muda com o tempo. Para em cada virada de semana do intervalo, para
- * várias vencidas de uma vez darem o mesmo que uma por uma. Se parar na última
- * chance, guarda o que faltava passar.
+ * Tudo o que muda com o tempo. Para em cada momento em que algo acontece, para
+ * vários de uma vez darem o mesmo que um por um. No mesmo instante, os trabalhos
+ * vêm antes da virada da semana, para o pagamento deles contar no vencimento da
+ * dívida. Se parar na última chance, guarda o que faltava passar.
  */
 export function passarTempo(partida: Partida, ms: number): Acontecimento[] {
   const acontecimentos: Acontecimento[] = [];
   if (!(ms > 0 && Number.isFinite(ms)) || noFimDoPrazo(partida)) return acontecimentos;
+  conferirLugar(partida);
   const fim = partida.tempo + ms;
   while (partida.tempo < fim && !noFimDoPrazo(partida)) {
     const terminada = semanaAtual(partida);
     const virada = terminada * SEMANA;
-    partida.tempo = Math.min(fim, virada);
+    partida.tempo = Math.max(partida.tempo, Math.min(fim, virada, proximoMomento(partida)));
+    acontecimentos.push(...atualizarTrabalhos(partida));
     if (partida.tempo === virada) acontecimentos.push(...virarSemana(partida, terminada));
   }
   if (partida.ultimaChance) partida.ultimaChance.sobra = fim - partida.tempo;
@@ -99,13 +111,19 @@ export function passarTempo(partida: Partida, ms: number): Acontecimento[] {
 function virarSemana(partida: Partida, terminada: number): Acontecimento[] {
   const daDivida = vencerSemana(partida, terminada);
   if (partida.falida) {
-    desistirDaCompra(partida); // o dinheiro do resumo final não fica preso em uma compra sem lugar
+    encerrarPendencias(partida);
     return daDivida; // a semana seguinte não começa
   }
   if (partida.ultimaChance) return daDivida;
   const nova = comecarSemana(partida, terminada + 1);
   // A quitação é da semana que terminou; a multa e o aviso do prazo, da que começa.
   return restante(partida.divida) === 0 ? [...daDivida, nova] : [nova, ...daDivida];
+}
+
+/** Na falência, o dinheiro de uma compra sem lugar volta para o resumo final, e o trabalho acaba sem pagamento. */
+function encerrarPendencias(partida: Partida): void {
+  desistirDaCompra(partida);
+  partida.trabalhos.atual = null;
 }
 
 function comecarSemana(partida: Partida, semana: number): Acontecimento {
@@ -137,6 +155,6 @@ export function encerrarPartida(partida: Partida): Acontecimento[] {
   if (!partida.ultimaChance) return [];
   partida.ultimaChance = null;
   partida.falida = true;
-  desistirDaCompra(partida);
+  encerrarPendencias(partida);
   return [{ tipo: 'falencia', causa: 'recusou' }];
 }

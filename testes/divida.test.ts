@@ -12,7 +12,10 @@ import {
 const KIT = 'kit-basico';
 const COMPUTADOR = { id: 1, tipo: KIT, coluna: 5, linha: 3, rotacao: 'sul' } as const;
 
-const iniciar = (mudancas: Partial<Partida> = {}): Partida => ({ ...criarPartida(), ...mudancas });
+/** Sem pedidos novos, que têm testes próprios e acrescentariam acontecimentos. */
+const SEM_PEDIDOS = { ...criarPartida().trabalhos, proximaOferta: Number.MAX_SAFE_INTEGER };
+const iniciar = (mudancas: Partial<Partida> = {}): Partida =>
+  ({ ...criarPartida(), trabalhos: structuredClone(SEM_PEDIDOS), ...mudancas });
 /** Com computador e dinheiro, para a reserva não entrar na conta. */
 const estabelecido = (mudancas: Partial<Partida> = {}): Partida =>
   iniciar({ objetos: [COMPUTADOR], dinheiro: 5000_00, ...mudancas });
