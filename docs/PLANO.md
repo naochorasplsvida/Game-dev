@@ -50,7 +50,7 @@ Confirmadas para a Etapa 3 (detalhes no `docs/GDD.md`, seção 11): "Desistir da
 
 Confirmadas para a Etapa 4 (detalhes no `docs/GDD.md`, seções 9, 10, 14 e 18): menu geral no lugar do botão da loja; pausa em toda janela grande e em segundo plano; multa ao fim da semana 12 e falência ao fim da 15, com aviso uma semana antes; trabalhos fáceis garantidos só nas 8 primeiras semanas; aviso "Difícil para você" sem impedir; pagamento proporcional ao que ficou pronto no prazo; reputação em nota, com uma estrela a cada 20 pontos e início em 53; multa e perda de nota ao desistir; escolha de pagamento no aviso de vencimento da dívida; quitação entre as semanas 8 e 10.
 
-Podem esperar: contratar pessoas, vender ou remover objetos, som e música, acelerar o tempo enquanto se trabalha.
+Podem esperar: contratar pessoas, vender ou remover objetos, som e música.
 
 ## Etapas detalhadas
 
@@ -90,6 +90,12 @@ Pronto quando: o menu geral abre a loja e a dívida, e só mostra seções que f
 
 Pronto quando: a lista muda sozinha com o tempo; o trabalho pausa ao levantar e continua ao voltar; prazo, parte pronta e dificuldade mudam o pagamento; a reputação muda os trabalhos oferecidos; as habilidades sobem; dá para comprar o kit e quitar a dívida no prazo jogando bem, e falir jogando mal.
 
+Decidido pelo dono: acelerar o tempo em até 3 vezes enquanto o personagem trabalha; manter a dificuldade da simulação e ajustar depois que ele jogar; multa por desistir sem saldo sai de metade dos pagamentos seguintes. Os valores propostos estão em `docs/BALANCEAMENTO.md`.
+
+Notas da revisão da Etapa 4A:
+- `passarTempo` precisa parar também no fim do trabalho e no prazo. O pagamento entra antes da virada da semana, para quem termina no último instante da semana 12 ou 15 poder quitar.
+- O tempo acelerado multiplica depois do limite de 5 s por quadro.
+
 Notas da revisão da Etapa 3 sobre o relógio:
 - `passarTempo` termina cedo quando ainda falta tempo para repor o estoque. Separar a reposição em função própria antes de acrescentar semana, prazos e trabalhos.
 - O progresso do trabalho avança dentro de `passarTempo`, não com o tempo limitado do `update`; senão, em aparelho lento, o prazo correria mais rápido que o trabalho.
@@ -108,6 +114,8 @@ Notas do balanceamento (conferência da Etapa 3, a confirmar com o dono):
 Pronto quando: um jogo passa pelas três fases, é lançado, recebe nota explicada e vende por algumas semanas; trabalho rápido e jogo próprio nunca avançam juntos e a prioridade pode ser trocada; nem os trabalhos nem os jogos são sempre a melhor escolha.
 
 **Etapa 5A. Salvamento automático de uma partida**
+Nota da revisão da Etapa 4A: guardar também a pergunta do vencimento ainda não mostrada e a causa da falência, que hoje se perdem ao recomeçar a cena.
+
 **Etapa 5B. Menu principal, três espaços, salvar, renomear, excluir e Configurações**
 
 Pronto quando: reabrir restaura tudo o que o GDD lista na seção 15; um salvamento corrompido recupera a cópia anterior; com três partidas nada é sobrescrito; sem armazenamento disponível, o jogo funciona e avisa que não vai salvar.
