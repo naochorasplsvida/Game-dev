@@ -16,6 +16,8 @@ Descreve a pixel art que já está no jogo. Tudo é gerado por `ferramentas/gera
 | Personagem | quadro de 32 × 48, cerca de 38 de altura, linha dos pés em y = 43 |
 | Kit de computador básico | folha de 512 × 144, quatro quadros de 128 × 144 |
 | Carro | um quadro de 128 × 182 |
+| Kit com o personagem trabalhando | folha de 1536 × 576, 12 colunas por 4 linhas de 128 × 144 |
+| Tela do monitor | folha de 416 × 15, 16 quadros de 26 × 15 |
 
 PNG com transparência, no tamanho nativo. Ampliar só com vizinho mais próximo.
 
@@ -69,13 +71,9 @@ Coordenadas dentro de cada quadro de 128 × 144. No script são `ASSENTO`, `TELA
 | Leste | 32, 44, 64, 96 | 80, 92 | não aparece |
 
 - **Assento** é o centro da cadeira no piso, onde vai a linha dos pés (y = 43) do quadro do personagem. O assento fica 10 px acima do piso e o tampo da mesa, 14 px.
-- **Ordem de desenho com alguém sentado**, de trás para a frente:
-  - Sul: mesa e equipamentos, assento, personagem, encosto.
-  - Norte: encosto, assento, personagem, mesa e equipamentos.
-  - Leste e oeste: assento, personagem, encosto, mesa e equipamentos. Mãos sobre o teclado precisam vir depois da mesa.
-- **Tela:** fica para dentro da moldura, então de lado e por trás o vidro não é desenhado. `kit-basico.png` sai com o monitor desligado: vidro escuro com reflexo e luzes apagadas. `desenhar_tela(..., ligada=True)` já desenha a tela com código, para a Etapa 4B.
+- **Tela:** fica para dentro da moldura, então de lado e por trás o vidro não é desenhado. `kit-basico.png` sai com o monitor desligado: vidro escuro com reflexo e luzes apagadas. Ligada, ela aparece nas folhas da seção "Trabalhando no computador".
 - **Sem fios** em nenhuma vista.
-- Mesa, tela, assento e encosto têm funções próprias no script e hoje são exportados juntos.
+- Mesa, tela, assento e encosto têm funções próprias no script, para o personagem ser desenhado entre eles.
 
 **Etapa 4B, decisão do dono:** a animação da tela (código, jogo em teste) só aparece quando a frente do monitor está visível, ou seja, na frente sul. Em qualquer rotação, um painel acima do computador mostra só o progresso do trabalho rápido ou do jogo. Sem ninguém usando, a tela fica desligada.
 
@@ -90,3 +88,33 @@ Coordenadas dentro de cada quadro de 128 × 144. No script são `ASSENTO`, `TELA
 - **Contorno de seleção:** como no kit, usar só os pixels opacos; a sombra tem alfa 90.
 - **Ferrugem e poeira:** ferrugem `#b0694b` com fundo `#7b4f3a`, em poucos pontos; poeira em respingos de 1 a 3 px, sem cobrir contornos.
 - **Mancha de óleo:** fica escondida sob o motor e só aparece quando o carro sai. Lugar no piso: 28 px à esquerda do meio da garagem, y = 96.
+
+## Trabalhando no computador
+
+`kit-trabalhando.png` traz o kit com o personagem já desenhado entre a cadeira e a mesa. Durante o trabalho ela **substitui** o quadro do kit e esconde o personagem do jogo. Não há camadas para montar: âncora (64, 140), posição e profundidade são as do kit.
+
+Linhas: sul, oeste, norte, leste, como no kit. Colunas e duração de cada quadro:
+
+| Ação | Colunas | Duração | Repetição |
+|---|---|---|---|
+| Sentar | 0, 1, 2 | 120, 180, 200 ms | uma vez |
+| Digitar | 3, 4 | 120 ms cada | 2 a 4 s |
+| Mouse | 5, 6 | 330 ms cada | 2 a 3 s |
+| Coçar a cabeça | 7, 8 | 160 ms cada | 4 vezes |
+| Pensar | 9, 10, 11, 10 | 500, 500, 160, 500 ms | uma ou duas vezes |
+| Levantar | 2, 1, 0 | 120, 180, 120 ms | uma vez |
+
+A coluna 2 é o descanso, com as mãos no teclado, e serve também de quadro parado.
+
+**Onde fica em pé.** Pés ao lado da cadeira, antes de sentar e depois de levantar. A coluna 0 o mostra exatamente ali, então a troca não dá salto.
+
+| Frente | No quadro (x, y) | A partir do canto da área (x, y) | Olhando para | Rosto | Tela |
+|---|---|---|---|---|---|
+| Sul | 42, 124 | 26, 48 | leste | não | sim |
+| Oeste | 47, 110 | 15, 66 | norte | perfil | não |
+| Norte | 42, 92 | 26, 16 | leste | sim | não |
+| Leste | 81, 110 | 49, 66 | norte | perfil | não |
+
+**Tela.** `tela-monitor.png` é desenhada sobre o kit, em (51, 61) do quadro, só na frente sul e só das colunas 2 a 11. Quadros 0 a 7: código sendo escrito, 240 ms cada. Quadros 8 a 15: jogo inventado em teste, 110 ms cada. Os dois repetem sem emenda. O código anda enquanto ele digita e para quando ele coça a cabeça ou pensa; o jogo roda com o mouse.
+
+**Espaço.** O balão de quem pensa passa até 12 px da área para o lado, no oeste e no leste. No norte, a cabeça e o balão sobem acima do kit, até y = 44 do quadro: o painel de progresso deve ficar acima disso.

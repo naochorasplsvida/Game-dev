@@ -131,6 +131,24 @@ def desenhar_cabeca(t, direcao, y, piscando):
         t.ret(15, y + 9, 1, 4, CABELO_S)
 
 
+def desenhar_tronco(t, direcao, corpo):
+    l = DIRECOES[direcao]["tronco"]
+    x = 16 - l // 2
+    y = 22 + corpo
+    t.ret(x, y, l, 13, CASACO)
+    t.ret(x + l - 3, y, 3, 13, CASACO_S)
+    t.ret(x + 1, y + 1, 2, 9, CASACO_L)
+    t.ret(x, y + 11, l, 2, CASACO_S)
+    if direcao in ("sul", "sudeste"):
+        meio = 16 if direcao == "sul" else 18
+        t.ret(meio - 3, y + 7, 6, 3, CASACO_S)       # bolso
+        t.ret(meio - 2, y + 1, 1, 3, TENIS)          # cordões
+        t.ret(meio + 1, y + 1, 1, 3, TENIS)
+    if direcao in ("norte", "nordeste"):
+        t.ret(11, y, 10, 4, CASACO_S)                # capuz
+        t.ret(12, y, 8, 3, CASACO_L)
+
+
 def desenhar_personagem(direcao, fase=None, respirando=False, piscando=False):
     """fase: posição no ciclo de caminhada (0 a 1) ou None quando parado."""
     p = DIRECOES[direcao]
@@ -165,21 +183,7 @@ def desenhar_personagem(direcao, fase=None, respirando=False, piscando=False):
     if direcao != "sul":
         braco(0, ang)
 
-    l = p["tronco"]
-    x = 16 - l // 2
-    y = 22 + corpo
-    t.ret(x, y, l, 13, CASACO)
-    t.ret(x + l - 3, y, 3, 13, CASACO_S)
-    t.ret(x + 1, y + 1, 2, 9, CASACO_L)
-    t.ret(x, y + 11, l, 2, CASACO_S)
-    if direcao in ("sul", "sudeste"):
-        meio = 16 if direcao == "sul" else 18
-        t.ret(meio - 3, y + 7, 6, 3, CASACO_S)       # bolso
-        t.ret(meio - 2, y + 1, 1, 3, TENIS)          # cordões
-        t.ret(meio + 1, y + 1, 1, 3, TENIS)
-    if direcao in ("norte", "nordeste"):
-        t.ret(11, y, 10, 4, CASACO_S)                # capuz
-        t.ret(12, y, 8, 3, CASACO_L)
+    desenhar_tronco(t, direcao, corpo)
     if direcao == "sul":
         braco(0, ang)
     braco(1, ang + math.pi)
@@ -780,6 +784,262 @@ def gerar_carro():
     desenhar_carro().save(SAIDA / "carro.png")
 
 
+# --- Trabalhando no computador ---------------------------------------------------
+# Folha do kit com o personagem já desenhado entre as partes da cadeira e da mesa.
+# Linhas: as mesmas frentes do kit. Colunas: QUADROS_TRABALHO.
+QUADROS_TRABALHO = (
+    "em-pe", "sentando", "parado", "digitar-1", "digitar-2", "mouse-1", "mouse-2",
+    "cocar-1", "cocar-2", "pensar-1", "pensar-2", "pensar-3",
+)
+# Pés ao lado da cadeira, antes de sentar e depois de levantar.
+AO_LADO = {"sul": (42, 124), "oeste": (47, 110), "norte": (42, 92), "leste": (81, 110)}
+# Cantos do balão de quem pensa, fora do desenho do computador.
+BALAO = {"sul": (85, 69), "oeste": (20, 43), "norte": (78, 44), "leste": (93, 43)}
+# Braços por frente: (esquerdo, direito) na tela; de lado, (o de trás, o da frente).
+# Cada um é ombro, cotovelo e mão. Só os que mudam em relação a "parado" aparecem.
+BRACOS = {
+    "sul": {
+        "parado": (((56, 105), (49, 103), (49, 96)), ((72, 105), (79, 103), (79, 96))),
+        "digitar-1": (((56, 105), (49, 102), (51, 93)), None),
+        "digitar-2": (None, ((72, 105), (79, 102), (77, 93))),
+        "mouse-1": (None, ((74, 105), (85, 102), (94, 95))),
+        "mouse-2": (None, ((74, 105), (85, 101), (96, 93))),
+        "cocar-1": (None, ((72, 105), (80, 98), (73, 90))),
+        "cocar-2": (None, ((72, 105), (80, 96), (71, 87))),
+        "pensar": (None, ((72, 105), (79, 105), (73, 99))),
+    },
+    "norte": {
+        "parado": (((56, 74), (46, 82), (44, 93)), ((72, 74), (81, 82), (84, 93))),
+        "digitar-1": (((56, 74), (45, 80), (43, 90)), None),
+        "digitar-2": (None, ((72, 74), (82, 80), (85, 90))),
+        "mouse-1": (((55, 74), (44, 83), (33, 96)), None),
+        "mouse-2": (((55, 74), (44, 82), (31, 94)), None),
+        "cocar-1": (((56, 74), (48, 68), (54, 60)), None),
+        "cocar-2": (((56, 74), (48, 66), (56, 57)), None),
+        "pensar": (None, ((72, 75), (74, 78), (67, 71))),
+    },
+    "leste": {
+        "parado": (((78, 74), (72, 78), (67, 75)), ((81, 75), (76, 83), (67, 83))),
+        "digitar-1": (((78, 74), (72, 76), (66, 72)), None),
+        "digitar-2": (None, ((81, 75), (76, 82), (66, 80))),
+        "mouse-1": (((78, 71), (71, 61), (65, 49)), None),
+        "mouse-2": (((78, 71), (71, 60), (63, 47)), None),
+        "cocar-1": (None, ((81, 76), (91, 69), (85, 60))),
+        "cocar-2": (None, ((81, 76), (91, 67), (83, 57))),
+        "pensar": (None, ((81, 75), (77, 83), (72, 74))),
+    },
+}
+BRACOS["oeste"] = {
+    pose: tuple(b and tuple((127 - x, y) for x, y in b) for b in bracos)
+    for pose, bracos in BRACOS["leste"].items()
+}
+BRACOS["oeste"]["mouse-1"] = (None, ((48, 82), (52, 93), (62, 104)))
+BRACOS["oeste"]["mouse-2"] = (None, ((48, 82), (53, 94), (64, 106)))
+
+
+def desenhar_braco(tela, pontos, atras):
+    """Braço em dois trechos, com contorno próprio para aparecer sobre a mesa."""
+    t = Tela(KIT_L, KIT_A)
+    ombro, cotovelo, mao = pontos
+    base, sombra = (CASACO_S, CASACO_S) if atras else (CASACO, CASACO_S)
+    for (x0, y0), (x1, y1) in ((ombro, cotovelo), (cotovelo, mao)):
+        passos = max(abs(x1 - x0), abs(y1 - y0), 1)
+        for i in range(passos + 1):
+            x, y = round(x0 + (x1 - x0) * i / passos), round(y0 + (y1 - y0) * i / passos)
+            t.ret(x - 2, y - 1, 4, 3, base)
+            t.ret(x - 2, y + 1, 4, 1, sombra)
+    x, y = mao
+    t.ret(x - 2, y - 2, 4, 4, PELE)
+    t.ret(x - 2, y + 1, 4, 1, PELE_S)
+    t.contornar(CONTORNO)
+    tela.img.alpha_composite(t.img)
+
+
+def desenhar_corpo_sentado(tela, frente, pose):
+    """Tronco, pernas e cabeça em duas partes, para os braços ficarem entre elas."""
+    direcao = {"sul": "norte", "norte": "sul"}.get(frente, "leste")
+    cx, cy = ASSENTO[frente]
+    mouse, pensar = pose.startswith("mouse"), pose.startswith("pensar")
+    dx = {"sul": 2, "norte": -2}.get(frente, 0) if mouse else 0
+    dy = {"leste": -2, "oeste": 6}.get(frente, 0) if mouse else 0
+
+    def colar(t, x, y):
+        t.contornar(CONTORNO)
+        img = t.img.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if frente == "leste" else t.img
+        tela.img.alpha_composite(img, (cx - 16 + x, cy - 43 + y))
+
+    def corpo():
+        t = Tela(QUADRO_L, QUADRO_A)
+        if direcao == "leste":                       # coxa na horizontal, perna à frente do assento
+            t.ret(12, 33, 13, 5, CALCA)
+            t.ret(12, 37, 13, 1, CALCA_S)
+            t.ret(21, 35, 4, 9, CALCA)
+            t.ret(24, 35, 1, 9, CALCA_S)
+            t.ret(21, 44, 5, 2, TENIS)
+            t.ret(21, 46, 5, 1, TENIS_S)
+            colar(t, 0, 0)                           # as pernas não acompanham o tronco
+            t = Tela(QUADRO_L, QUADRO_A)
+        desenhar_tronco(t, direcao, 0)
+        colar(t, dx, dy)
+
+    def cabeca():
+        t = Tela(QUADRO_L, QUADRO_A)
+        desenhar_cabeca(t, direcao, 7, pose == "pensar-3")
+        inclinar = (-1 if frente in ("sul", "norte") else 0, -1) if pensar else (0, 0)
+        colar(t, dx + inclinar[0], dy + inclinar[1])
+
+    return corpo, cabeca
+
+
+def desenhar_balao(t, frente, pontos):
+    x, y = BALAO[frente]
+    t.ret(x, y + 1, 15, 7, CONTORNO)
+    t.ret(x + 1, y, 13, 9, CONTORNO)
+    t.ret(x + 1, y + 1, 13, 7, TENIS)
+    rabo = x + (1 if frente != "oeste" else 11)
+    t.ret(rabo - 1, y + 9, 4, 2, CONTORNO), t.ret(rabo, y + 11, 2, 1, CONTORNO)
+    t.ret(rabo, y + 8, 2, 3, TENIS)
+    for i in range(3):
+        t.ret(x + 2 + i * 4, y + 3, 3, 3, TOPO if i < pontos else TENIS_S)
+
+
+def desenhar_trabalho(frente, pose):
+    if pose in ("em-pe", "sentando"):
+        return desenhar_subida(frente, pose)
+    t = Tela(KIT_L, KIT_A)
+    desenhar_sombras_do_kit(t, frente)
+    corpo, cabeca = desenhar_corpo_sentado(t, frente, pose)
+    chave = "pensar" if pose.startswith("pensar") else pose
+    mudancas = BRACOS[frente][chave]
+    atras, perto = (novo or base for novo, base in zip(mudancas, BRACOS[frente]["parado"]))
+    na_cabeca = pose.startswith("cocar")
+
+    if frente == "sul":
+        desenhar_mesa(t, frente)
+        desenhar_gabinete(t, frente)
+        desenhar_monitor(t, frente)
+        desenhar_tela(t, frente, ligada=True)
+        desenhar_teclado_e_mouse(t, frente)
+        desenhar_assento(t, frente)
+        corpo()
+        desenhar_braco(t, atras, False)
+        if not na_cabeca:
+            desenhar_braco(t, perto, False)
+        cabeca()
+        if na_cabeca:
+            desenhar_braco(t, perto, False)
+        desenhar_encosto(t, frente)
+    elif frente == "norte":
+        desenhar_encosto(t, frente)
+        desenhar_assento(t, frente)
+        corpo()
+        cabeca()
+        desenhar_mesa(t, frente)
+        desenhar_teclado_e_mouse(t, frente)
+        desenhar_braco(t, atras, False)
+        desenhar_braco(t, perto, False)
+        desenhar_monitor(t, frente)
+        desenhar_gabinete(t, frente)
+    else:
+        desenhar_assento(t, frente)
+        desenhar_encosto(t, frente)
+        desenhar_mesa(t, frente)
+        if frente == "oeste":
+            desenhar_gabinete(t, frente)
+            desenhar_monitor(t, frente)
+            desenhar_teclado_e_mouse(t, frente)
+        else:
+            desenhar_teclado_e_mouse(t, frente)
+            desenhar_monitor(t, frente)
+            desenhar_gabinete(t, frente)
+        desenhar_braco(t, atras, True)
+        corpo()
+        cabeca()
+        desenhar_braco(t, perto, False)
+    if chave == "pensar":
+        desenhar_balao(t, frente, int(pose[-1]))
+    return t.img
+
+
+def desenhar_subida(frente, pose):
+    """De pé ao lado da cadeira e a meio caminho do assento."""
+    t = Tela(KIT_L, KIT_A)
+    t.img.alpha_composite(desenhar_kit(frente))
+    (x, y), (ax, ay) = AO_LADO[frente], ASSENTO[frente]
+    olhar = "leste" if frente in ("sul", "norte") else "norte"
+    if pose == "sentando":
+        x, y = (x + ax) // 2, (y + ay) // 2 - (0 if frente == "norte" else 3)
+        olhar = {"sul": "nordeste", "norte": "sudeste"}.get(frente, "nordeste")
+    pessoa = desenhar_personagem(olhar)
+    if frente == "leste" and pose == "sentando":
+        pessoa = pessoa.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    if pose == "em-pe":
+        sombra = Tela(KIT_L, KIT_A)
+        sombra.d.ellipse((x - 12, y - 4, x + 11, y + 3), fill=cor(CONTORNO, 90))
+        t.img.alpha_composite(sombra.img)
+    t.img.alpha_composite(pessoa, (x - 16, y - 43))
+    if frente == "norte":                            # a mesa fica na frente de quem está atrás dela
+        desenhar_mesa(t, frente)
+        desenhar_teclado_e_mouse(t, frente)
+        desenhar_monitor(t, frente)
+        desenhar_gabinete(t, frente)
+    elif frente == "sul" and pose == "sentando":
+        desenhar_encosto(t, frente)
+    return t.img
+
+
+# Conteúdo do vidro: oito quadros de código e oito do jogo em teste.
+def desenhar_codigo(passo):
+    """A última linha é escrita em dois passos e o texto sobe; repete a cada 8."""
+    _, _, l, a = TELA_MONITOR
+    t = Tela(l, a, TOPO_S)
+    linhas = ((2, 8, VIDRO), (5, 15, "#e0b04c"), (5, 10, VIDRO_L), (8, 13, CASACO_L))
+    atual, metade = divmod(passo, 2)
+    for i in range(6):
+        x, largura, c = linhas[(atual + i) % 4]
+        y = 2 + i * 2
+        if i == 5:
+            largura = largura if metade else largura // 2
+            t.ret(x + largura + 1, y - 1, 1, 2, TENIS)   # cursor
+        t.ret(x, y, largura, 1, c)
+    return t.img
+
+
+def desenhar_jogo(passo):
+    """Um bonequinho corre e pula blocos; o cenário dá a volta em 8 passos."""
+    _, _, l, a = TELA_MONITOR
+    t = Tela(l, a, VIDRO)
+    for x in range(-24, 48, 12):                     # morros ao fundo
+        t.ret(x + 3 - passo * 3 // 2, 8, 6, 1, VIDRO_S), t.ret(x + 1 - passo * 3 // 2, 9, 10, 2, VIDRO_S)
+    t.ret(0, 11, l, 1, BARRA_L), t.ret(0, 12, l, 3, MADEIRA_S)
+    for x in range(-24, 72, 6):
+        t.ret(x - passo * 3, 13, 2, 1, MADEIRA_E)
+    pulo = (0, 0, 0, 1, 4, 6, 5, 2)[passo]
+    for x in (24 - passo * 3, 48 - passo * 3):
+        t.ret(x, 8, 3, 3, CALCA_S), t.ret(x, 8, 3, 1, AZUL_L)
+        if not (x == 24 - passo * 3 and passo >= 5):
+            t.ret(x, 3, 2, 2, "#e0b04c")             # moeda
+    t.ret(6, 7 - pulo, 3, 2, PELE), t.ret(6, 7 - pulo, 3, 1, CABELO)
+    t.ret(6, 9 - pulo, 3, 1, CASACO)
+    t.ret(6 + passo % 2, 10 - pulo, 2, 1, CONTORNO)
+    return t.img
+
+
+def gerar_trabalho():
+    folha = Image.new("RGBA", (KIT_L * len(QUADROS_TRABALHO), KIT_A * len(FRENTES)))
+    for linha, frente in enumerate(FRENTES):
+        for coluna, pose in enumerate(QUADROS_TRABALHO):
+            folha.paste(desenhar_trabalho(frente, pose), (coluna * KIT_L, linha * KIT_A))
+    folha.save(SAIDA / "kit-trabalhando.png")
+
+    _, _, l, a = TELA_MONITOR
+    folha = Image.new("RGBA", (l * 16, a))
+    for i in range(8):
+        folha.paste(desenhar_codigo(i), (i * l, 0))
+        folha.paste(desenhar_jogo(i), ((i + 8) * l, 0))
+    folha.save(SAIDA / "tela-monitor.png")
+
+
 if __name__ == "__main__":
     SAIDA.mkdir(parents=True, exist_ok=True)
     gerar_personagem()
@@ -788,4 +1048,5 @@ if __name__ == "__main__":
     gerar_decoracao()
     gerar_kit()
     gerar_carro()
+    gerar_trabalho()
     print("Arte gerada em", SAIDA)
