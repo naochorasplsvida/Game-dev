@@ -262,7 +262,7 @@ Ao fechar a loja ou desativar a construção, o cronômetro deverá continuar de
 
 Utilizar um sistema centralizado de pausa para evitar inconsistências.
 
-**[decidido]** O tempo também para em toda janela grande, como a da dívida e a lista de trabalhos, e quando o jogador troca de aba ou de aplicativo. Avisos rápidos não param o tempo.
+**[decidido]** O tempo também para em toda janela grande, como a da dívida e a lista de trabalhos, e quando o jogador sai do jogo ou mexe em qualquer outra coisa: outra aba, outro aplicativo ou outra janela, mesmo com o jogo ainda visível ao lado. Ele só volta a correr quando houver atividade do jogador no jogo. Ficar sem mexer, com o jogo em uso, não para o tempo. Avisos rápidos também não param.
 
 ## 10. EMPRÉSTIMO E PAGAMENTO
 
